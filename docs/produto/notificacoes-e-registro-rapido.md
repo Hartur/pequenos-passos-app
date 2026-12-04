@@ -8,6 +8,8 @@ Permitir que o usuário registre o cumprimento de um hábito diretamente pela no
 
 O princípio central é reduzir o atrito do registro diário: **um toque para registrar o resultado; detalhes adicionais somente quando desejado.**
 
+As regras de registro, complementação e histórico deste documento valem para todas as plataformas. As notificações com ações existem inicialmente apenas no aplicativo Android; as restrições técnicas estão em [notificações e persistência local](../../android-app/docs/arquitetura/notificacoes-e-persistencia-local.md) e os critérios de aceitação em [MVP de notificações](../../android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md). A quantidade de registros permitida por dia depende do plano, conforme [planos e limites](planos-e-limites.md).
+
 ### 2. Configuração dos lembretes
 
 Cada hábito poderá ter um lembrete configurável pelo usuário, com opções como:
@@ -28,6 +30,8 @@ No horário configurado, o sistema exibirá uma notificação relacionada ao há
 - **Adiar:** posterga o lembrete sem registrar sucesso ou falha.
 
 O comportamento deverá priorizar a rapidez, permitindo que o usuário registre o resultado sem precisar abrir o aplicativo.
+
+Se o limite de registros do dia já tiver sido atingido para o hábito, “Cumpri” e “Não cumpri” não criam um novo registro: o aplicativo abre o registro existente para correção ou complementação e explica o limite de forma neutra. *Decisão de proposta, a validar.*
 
 #### Ao selecionar “Cumpri”
 
@@ -114,7 +118,7 @@ Cada registro deverá preservar, no mínimo:
 - Quantidade realizada, quando aplicável.
 - Duração, quando aplicável.
 - Observações opcionais.
-- Origem do registro, como notificação ou aplicativo, quando útil para auditoria e análise.
+- Origem do registro, como notificação, aplicativo Android ou aplicação web, quando útil para auditoria e análise.
 
 É importante distinguir o horário em que a atividade ocorreu do horário em que o usuário informou o resultado. Quando esses horários não forem iguais, o aplicativo não deverá apresentar o horário do toque como se fosse necessariamente o horário exato da execução.
 
@@ -129,4 +133,4 @@ O histórico deverá permitir consultar as informações complementares e, futur
 - O usuário deve poder corrigir registros incorretos.
 - O aplicativo deve preservar o histórico de maneira consistente.
 - A experiência deve evitar culpa, pressão excessiva e punições por interrupções.
-- O aplicativo deve funcionar offline, utilizando os recursos locais do Android para notificações e persistência no MVP.
+- O registro pelo aplicativo Android deve funcionar offline, com ou sem conta. Com conta, os registros feitos offline são sincronizados depois, sem duplicação.

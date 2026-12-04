@@ -1,6 +1,6 @@
 # Notificações e persistência local
 
-Este documento registra os requisitos e as restrições técnicas da funcionalidade descrita em [notificações e registro rápido](../produto/notificacoes-e-registro-rapido.md).
+Este documento registra os requisitos e as restrições técnicas da funcionalidade descrita em [notificações e registro rápido](../../../docs/produto/notificacoes-e-registro-rapido.md).
 
 ## Considerações técnicas para o MVP
 

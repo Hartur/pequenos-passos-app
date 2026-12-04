@@ -1,28 +1,48 @@
 # Pequenos Passos — instruções para agentes
 
+## Estrutura do repositório
+
+| Pasta | Conteúdo |
+|---|---|
+| [docs/](docs/) | Regras de negócio, visão, planos, telas e roadmap, comuns a todas as aplicações. Sem decisões de tecnologia. |
+| [backend-api/](backend-api/AGENTS.md) | API backend (primeira versão): instruções e especificação técnica. |
+| [web-app/](web-app/AGENTS.md) | Aplicação web (primeira versão): instruções e especificação técnica. |
+| [android-app/](android-app/AGENTS.md) | Aplicativo Android (depois da web): instruções, arquitetura e planejamento específicos. |
+
+Ao trabalhar em uma aplicação, leia este arquivo e também o `AGENTS.md` da pasta dela. Em caso de conflito, as instruções da pasta da aplicação prevalecem para aquela aplicação.
+
+## Idioma e nomenclatura
+
+- A interface do frontend e toda a documentação do projeto devem ser escritas em português do Brasil.
+- No backend, nomes de variáveis, funções, classes, métodos e demais identificadores de código devem ser escritos em inglês.
+- Nomes de bancos de dados, tabelas, colunas, índices, migrações e demais objetos de persistência devem ser escritos em inglês.
+
 ## Documentação e escopo
 
 - Consulte [a visão e especificação do produto](docs/product-spec.md) para princípios, funcionalidades planejadas, evidências e hipóteses comerciais.
+- Consulte [planos e limites](docs/produto/planos-e-limites.md) para limites de hábitos e registros, regras de conta e transições entre planos.
 - Consulte [o roadmap](docs/roadmap.md) antes de iniciar uma etapa; implemente somente o escopo autorizado e priorizado para ela.
-- Para notificações e registro rápido, siga os documentos específicos: [regras de produto](docs/produto/notificacoes-e-registro-rapido.md), [restrições técnicas](docs/arquitetura/notificacoes-e-persistencia-local.md) e [critérios e priorização do MVP](docs/planejamento/mvp-notificacoes-e-registro-rapido.md).
-- As regras de produto definem o comportamento esperado; os documentos de arquitetura definem restrições técnicas; os documentos de planejamento definem escopo e validação. Evite repetir especificações: atualize o documento responsável e mantenha os demais como referências.
+- Para notificações e registro rápido, siga os documentos específicos: [regras de produto](docs/produto/notificacoes-e-registro-rapido.md), [restrições técnicas](android-app/docs/arquitetura/notificacoes-e-persistencia-local.md) e [critérios e priorização do MVP](android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md).
+- As regras de produto (em `docs/`) definem o comportamento esperado; os documentos de arquitetura e especificação técnica (nas pastas das aplicações) definem restrições técnicas; os documentos de planejamento definem escopo e validação. Evite repetir especificações: atualize o documento responsável e mantenha os demais como referências.
+- Regras de negócio não pertencem às pastas das aplicações, e decisões de tecnologia não pertencem a `docs/`.
 
 ## Contexto e objetivo
 
-Pequenos Passos é um aplicativo Android para ajudar pessoas a desenvolver hábitos e habilidades por meio de pequenas ações, acompanhamento consistente e recomendações baseadas em evidências científicas. O MVP deve evoluir incrementalmente, priorizando simplicidade, confiabilidade, privacidade e validação com usuários reais. Não implemente funcionalidades futuras só por estarem previstas na visão.
+Pequenos Passos ajuda pessoas a desenvolver hábitos e habilidades por meio de pequenas ações, acompanhamento consistente e recomendações baseadas em evidências científicas. O produto é composto por uma API backend e uma aplicação web, que formam a primeira versão e permitem acompanhar os dados de qualquer lugar com uma conta, e por um aplicativo Android, que vem em seguida e também funciona offline sem conta. O produto deve evoluir incrementalmente, priorizando simplicidade, confiabilidade, privacidade e validação com usuários reais. Não implemente funcionalidades futuras só por estarem previstas na visão.
 
-## Tecnologias e limites
+## Limites gerais
 
-- Kotlin, Jetpack Compose, Room com SQLite, ViewModel, StateFlow e Kotlin Coroutines.
-- Android Studio é o ambiente de desenvolvimento previsto.
-- Priorize funcionamento offline no MVP e separe interface, regras de negócio e persistência. Mantenha recomendações independentes da interface.
+- Separe interface, regras de negócio e persistência em todas as aplicações. Mantenha recomendações independentes da interface.
+- Os limites de plano são aplicados pela API; as interfaces os explicam, mas não são a única proteção.
 - Prefira soluções simples, testáveis e sem abstrações ou dependências desnecessárias; justifique novas bibliotecas.
-- Não introduza backend, autenticação, sincronização em nuvem ou pagamentos sem autorização explícita para a etapa.
+- Quando houver um gerador ou CLI oficial da tecnologia, use-o para criar projetos, arquivos, pastas e recursos, em vez de escrevê-los à mão. Depois, ajuste o resultado aos padrões do projeto. Os comandos de cada aplicação estão no `AGENTS.md` da pasta dela.
+- Use os wrappers versionados no repositório (`./mvnw`, `./gradlew`) para compilar e testar, em vez de ferramentas instaladas globalmente.
+- Não introduza funcionalidades fora da etapa autorizada no roadmap. Em especial, pagamentos reais só entram na etapa própria; até lá, o pagamento é simulado e sempre aprovado.
 
 ## Princípios de produto
 
 - O usuário controla hábitos, metas, lembretes e registros; recomendações são transparentes, compreensíveis e ignoráveis.
-- Ausência de registro não significa falha. Interrupções não apagam o progresso anterior.
+- Ausência de registro não significa falha. Interrupções não apagam o progresso anterior. A única remoção automática de dados é a dos hábitos não escolhidos no fim do premium, que ficam ocultos e são removidos após 3 meses, com aviso, conforme [planos e limites](docs/produto/planos-e-limites.md).
 - Não culpe ou envergonhe o usuário, não trate estimativas científicas como garantias universais e não invente evidências ou referências.
 
 ## Processo de implementação

@@ -1,6 +1,6 @@
 # MVP — Notificações e registro rápido
 
-Este documento define os critérios de aceitação e a ordem de implementação da funcionalidade especificada em [notificações e registro rápido](../produto/notificacoes-e-registro-rapido.md).
+Este documento define os critérios de aceitação e a ordem de implementação da funcionalidade especificada em [notificações e registro rápido](../../../docs/produto/notificacoes-e-registro-rapido.md).
 
 ## Critérios de aceitação
 
