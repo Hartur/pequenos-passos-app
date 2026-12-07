@@ -1,0 +1,11 @@
+{
+  "code": "req007",
+  "goal": "Implementar assinatura premium simulada e transição de plano",
+  "description": "Implementar consulta, contratação, cancelamento ao fim do período e retomada de assinatura premium com uma interface única de provedor e SimulatedPaymentGateway sempre aprovado, sem cobrança ou preço inventado. Informar no contrato que o pagamento é simulado. Processar expiração/renovação e, ao retornar ao gratuito, exigir escolha única de um hábito, bloquear operações enquanto pendente, ocultar os demais por três meses e permitir restauração ao assinar novamente antes da remoção. Implementar as tarefas agendadas necessárias e o tratamento de escolha não realizada conforme decisão de produto. Não integrar pagamentos reais.",
+  "depends_on": [
+    "req004",
+    "req005"
+  ],
+  "status": "done",
+  "completion_description": "Assinatura simulada, cancelamento/retomada, tarefas de expiração, escolha/ocultação por 3 meses e remoção/restauração foram implementados. Testes unitários/PostgreSQL escritos, sem execução por falta de JDK/DNS. Avisos por e-mail aguardam provedor."
+}

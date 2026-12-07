@@ -1,0 +1,10 @@
+{
+  "code": "req002",
+  "goal": "Implementar cadastro, autenticação e ciclo de vida da conta",
+  "description": "Implementar registro e login por e-mail e senha com hash forte e tokens de acesso curtos e refresh tokens rotativos armazenados somente como hash, revogação no logout e revogação de sessões na troca de senha. Incluir endpoints de perfil (/me), atualização de dados permitidos, alteração de senha e exclusão integral da conta, com isolamento por conta autenticada e sem expor dados sensíveis em logs. Definir a entrega de token adequada ao contrato web/API. Confirmação de e-mail e recuperação de senha ficam condicionadas à definição de serviço de e-mail; registrar essa decisão como dependência externa sem inventar integração.",
+  "depends_on": [
+    "req001"
+  ],
+  "status": "done",
+  "completion_description": "Cadastro, login, refresh rotativo hashed, perfil, troca de senha e exclusão foram implementados; confirmação/reset de e-mail ficaram pendentes da escolha de provedor. Testes PostgreSQL escritos, sem execução: falta JDK e o wrapper não acessa o cache Maven."
+}

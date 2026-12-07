@@ -1,0 +1,13 @@
+{
+  "code": "req008",
+  "goal": "Implementar solicitação e entrega dos dados em CSV",
+  "description": "Criar solicitação autenticada de dados pessoais para qualquer plano, registrar estado e permitir consultar andamento e baixar arquivo apenas pela própria conta, com expiração e remoção do arquivo após o prazo. Exportar dados de conta/perfil, plano/assinatura, hábitos ativos e arquivados (incluindo ocultados ainda retidos), histórico de metas e registros. Usar formato CSV conforme decisão final do ponto aberto na especificação; não oferecer importação de CSV. Aplicar controle de frequência da solicitação.",
+  "depends_on": [
+    "req002",
+    "req004",
+    "req005",
+    "req007"
+  ],
+  "status": "done",
+  "completion_description": "Solicitação assíncrona com ZIP de CSV, limite 24h, acesso por dono e expiração de 7 dias foram implementados; inclui ocultos retidos e histórico de metas desde a implantação. Testes escritos, sem execução por falta de JDK/DNS."
+}

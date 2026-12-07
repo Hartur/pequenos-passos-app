@@ -1,0 +1,17 @@
+{
+  "code": "req009",
+  "goal": "Consolidar contrato, segurança e documentação da API do MVP",
+  "description": "Completar documentação OpenAPI dos endpoints implementados, exemplos de sucesso e erros, configuração e execução local, variáveis necessárias e limites funcionais. Revisar autorização por proprietário, validação, Problem Details, cookies/tokens conforme contrato, CORS restrito por configuração, logs sem credenciais/dados sensíveis e endpoints de saúde. Verificar que recursos de etapas futuras (sincronização, backups/importação, relatórios avançados, push, login externo e pagamento real) não foram incluídos. Preparar validação integrada do fluxo MVP conforme a especificação técnica.",
+  "depends_on": [
+    "req001",
+    "req002",
+    "req003",
+    "req004",
+    "req005",
+    "req006",
+    "req007",
+    "req008"
+  ],
+  "status": "done",
+  "completion_description": "OpenAPI, README, configuração CORS por allowlist, correlação X-Request-Id e aviso do provedor simulado foram consolidados. Revisão estática concluída; build/testes não executados por falta de JDK e bloqueio DNS/cache Maven."
+}

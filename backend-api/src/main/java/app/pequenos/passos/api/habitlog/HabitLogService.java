@@ -1,0 +1,163 @@
+package app.pequenos.passos.api.habitlog;
+
+import app.pequenos.passos.api.account.UserAccount;
+import app.pequenos.passos.api.account.UserAccountRepository;
+import app.pequenos.passos.api.domain.habitlog.HabitLogPolicy;
+import app.pequenos.passos.api.domain.habitlog.HabitLogSource;
+import app.pequenos.passos.api.domain.habitlog.HabitLogStatus;
+import app.pequenos.passos.api.domain.plan.AccountPlan;
+import app.pequenos.passos.api.error.ApiException;
+import app.pequenos.passos.api.habit.Habit;
+import app.pequenos.passos.api.habit.HabitRepository;
+import app.pequenos.passos.api.plan.PlanLimitService;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.DateTimeException;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class HabitLogService {
+    private final HabitLogRepository logRepository;
+    private final HabitRepository habitRepository;
+    private final UserAccountRepository accountRepository;
+    private final PlanLimitService planLimitService;
+    private final HabitLogPolicy policy = new HabitLogPolicy();
+
+    public HabitLogService(HabitLogRepository logRepository, HabitRepository habitRepository,
+            UserAccountRepository accountRepository, PlanLimitService planLimitService) {
+        this.logRepository = logRepository;
+        this.habitRepository = habitRepository;
+        this.accountRepository = accountRepository;
+        this.planLimitService = planLimitService;
+    }
+
+    @Transactional(readOnly = true)
+    public List<HabitLog> list(UUID accountId, UUID habitId, LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE", "O início do período deve anteceder o fim.");
+        }
+        UserAccount account = findAccount(accountId);
+        requireChoiceResolved(account);
+        findOwnedHabit(accountId, habitId);
+        return logRepository.findByAccountIdAndHabitIdAndRecordDateBetweenOrderByRecordDateAscCreatedAtAsc(
+                accountId, habitId, from, to);
+    }
+
+    @Transactional
+    public UpsertResult upsert(UUID accountId, UUID habitId, UUID logId, LogData data) {
+        AccountPlan plan = planLimitService.lockPlanForLimitCheck(accountId);
+        UserAccount account = findAccount(accountId);
+        requireChoiceResolved(account);
+        Habit habit = findOwnedHabitForUpdate(accountId, habitId);
+
+        ZoneId zoneId = resolveZone(data.timezone(), account.getTimezone());
+        LocalDate today = LocalDate.now(zoneId);
+        try {
+            policy.requireAllowedActivityDate(data.date(), today);
+        } catch (HabitLogPolicy.InvalidHabitLogDateException exception) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LOG_DATE_TOO_FAR_IN_FUTURE", exception.getMessage());
+        }
+
+        HabitLogSource source = data.source() == null ? HabitLogSource.WEB : data.source();
+        Instant declaredAt = Instant.now();
+        HabitLog existing = logRepository.findByIdAndAccountIdAndHabitId(logId, accountId, habitId).orElse(null);
+        if (existing != null) {
+            // Archived habits remain readable and their existing logs may be corrected, but no new log is accepted.
+            if (!existing.getRecordDate().equals(data.date())) {
+                long targetDayLogs = logRepository.countByAccountIdAndHabitIdAndRecordDateAndIdNot(
+                        accountId, habitId, data.date(), logId);
+                planLimitService.requireDailyLogCapacity(plan, targetDayLogs);
+            }
+            existing.update(data.date(), data.status(), data.quantity(), data.durationMinutes(),
+                    normalizeObservation(data.observation()), source, declaredAt, data.occurredAt());
+            return new UpsertResult(existing, false);
+        }
+
+        if (logRepository.existsById(logId)) {
+            throw logIdConflict();
+        }
+        if (habit.isArchived()) {
+            throw new ApiException(HttpStatus.CONFLICT, "HABIT_ARCHIVED", "Não é possível registrar um hábito arquivado.");
+        }
+        long existingLogs = logRepository.countByAccountIdAndHabitIdAndRecordDate(accountId, habitId, data.date());
+        planLimitService.requireDailyLogCapacity(plan, existingLogs);
+        HabitLog newLog = new HabitLog(logId, accountId, habit, data.date(), data.status(), data.quantity(),
+                data.durationMinutes(), normalizeObservation(data.observation()), source, declaredAt, data.occurredAt());
+        try {
+            return new UpsertResult(logRepository.saveAndFlush(newLog), true);
+        } catch (DataIntegrityViolationException exception) {
+            throw logIdConflict();
+        }
+    }
+
+    @Transactional
+    public void delete(UUID accountId, UUID habitId, UUID logId) {
+        planLimitService.lockPlanForLimitCheck(accountId);
+        UserAccount account = findAccount(accountId);
+        requireChoiceResolved(account);
+        Habit habit = findOwnedHabitForUpdate(accountId, habitId);
+        HabitLog log = logRepository.findByIdAndAccountIdAndHabitId(logId, accountId, habitId)
+                .orElseThrow(this::logNotFound);
+        logRepository.delete(log);
+    }
+
+    private UserAccount findAccount(UUID accountId) {
+        return accountRepository.findById(accountId).orElseThrow(this::unauthorized);
+    }
+
+    private Habit findOwnedHabit(UUID accountId, UUID habitId) {
+        return habitRepository.findByIdAndAccountIdAndHiddenAtIsNull(habitId, accountId).orElseThrow(this::habitNotFound);
+    }
+
+    private Habit findOwnedHabitForUpdate(UUID accountId, UUID habitId) {
+        return habitRepository.findByIdAndAccountIdForUpdate(habitId, accountId).orElseThrow(this::habitNotFound);
+    }
+
+    private void requireChoiceResolved(UserAccount account) {
+        if (account.isActiveHabitChoicePending()) {
+            throw new ApiException(HttpStatus.CONFLICT, "ACTIVE_HABIT_CHOICE_REQUIRED",
+                    "Escolha um hábito para continuar usando o plano gratuito.");
+        }
+    }
+
+    private ZoneId resolveZone(String requestedTimezone, String accountTimezone) {
+        try {
+            return ZoneId.of(requestedTimezone == null || requestedTimezone.isBlank()
+                    ? accountTimezone : requestedTimezone);
+        } catch (DateTimeException exception) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TIMEZONE", "O fuso horário informado é inválido.");
+        }
+    }
+
+    private String normalizeObservation(String observation) {
+        if (observation == null || observation.isBlank()) return null;
+        return observation.trim();
+    }
+
+    private ApiException unauthorized() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "As credenciais informadas são inválidas.");
+    }
+
+    private ApiException habitNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "HABIT_NOT_FOUND", "O hábito solicitado não foi encontrado.");
+    }
+
+    private ApiException logNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "HABIT_LOG_NOT_FOUND", "O registro solicitado não foi encontrado.");
+    }
+
+    private ApiException logIdConflict() {
+        return new ApiException(HttpStatus.CONFLICT, "HABIT_LOG_ID_ALREADY_EXISTS",
+                "O identificador do registro já está em uso.");
+    }
+
+    public record LogData(LocalDate date, String timezone, HabitLogStatus status, java.math.BigDecimal quantity,
+            Integer durationMinutes, String observation, HabitLogSource source, Instant occurredAt) { }
+    public record UpsertResult(HabitLog log, boolean created) { }
+}

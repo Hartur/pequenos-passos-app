@@ -1,0 +1,103 @@
+package app.pequenos.passos.api.habitlog;
+
+import app.pequenos.passos.api.domain.habitlog.HabitLogSource;
+import app.pequenos.passos.api.domain.habitlog.HabitLogStatus;
+import app.pequenos.passos.api.habit.Habit;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Entity
+@Table(name = "habit_log", schema = "app")
+public class HabitLog {
+    @Id
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "habit_id", nullable = false)
+    private Habit habit;
+
+    @Column(name = "account_id", nullable = false)
+    private UUID accountId;
+
+    @Column(name = "record_date", nullable = false)
+    private LocalDate recordDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 24)
+    private HabitLogStatus status;
+
+    @Column(precision = 12, scale = 3)
+    private BigDecimal quantity;
+
+    @Column(name = "duration_minutes")
+    private Integer durationMinutes;
+
+    @Column(length = 1000)
+    private String observation;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private HabitLogSource source;
+
+    @Column(name = "declared_at", nullable = false)
+    private Instant declaredAt;
+
+    @Column(name = "occurred_at")
+    private Instant occurredAt;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected HabitLog() { }
+
+    public HabitLog(UUID id, UUID accountId, Habit habit, LocalDate recordDate, HabitLogStatus status,
+            BigDecimal quantity, Integer durationMinutes, String observation, HabitLogSource source,
+            Instant declaredAt, Instant occurredAt) {
+        this.id = id;
+        this.accountId = accountId;
+        this.habit = habit;
+        this.createdAt = declaredAt;
+        update(recordDate, status, quantity, durationMinutes, observation, source, declaredAt, occurredAt);
+    }
+
+    public void update(LocalDate recordDate, HabitLogStatus status, BigDecimal quantity, Integer durationMinutes,
+            String observation, HabitLogSource source, Instant declaredAt, Instant occurredAt) {
+        this.recordDate = recordDate;
+        this.status = status;
+        this.quantity = quantity;
+        this.durationMinutes = durationMinutes;
+        this.observation = observation;
+        this.source = source;
+        this.declaredAt = declaredAt;
+        this.occurredAt = occurredAt;
+        this.updatedAt = declaredAt;
+    }
+
+    public UUID getId() { return id; }
+    public Habit getHabit() { return habit; }
+    public UUID getAccountId() { return accountId; }
+    public LocalDate getRecordDate() { return recordDate; }
+    public HabitLogStatus getStatus() { return status; }
+    public BigDecimal getQuantity() { return quantity; }
+    public Integer getDurationMinutes() { return durationMinutes; }
+    public String getObservation() { return observation; }
+    public HabitLogSource getSource() { return source; }
+    public Instant getDeclaredAt() { return declaredAt; }
+    public Instant getOccurredAt() { return occurredAt; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}

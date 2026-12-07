@@ -1,0 +1,119 @@
+package app.pequenos.passos.api.auth;
+
+import app.pequenos.passos.api.account.UserAccount;
+import app.pequenos.passos.api.account.UserAccountRepository;
+import app.pequenos.passos.api.error.ApiException;
+import app.pequenos.passos.api.security.AccessTokenService;
+import app.pequenos.passos.api.security.AccessTokenService.IssuedAccessToken;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthService {
+    private final UserAccountRepository accountRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AccessTokenService tokenService;
+
+    public AuthService(UserAccountRepository accountRepository, RefreshTokenRepository refreshTokenRepository,
+            PasswordEncoder passwordEncoder, AccessTokenService tokenService) {
+        this.accountRepository = accountRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
+    }
+
+    @Transactional
+    public SessionTokens register(String email, String password, String displayName, String timezone) {
+        String normalizedEmail = normalizeEmail(email);
+        validatePassword(password);
+        if (accountRepository.existsByEmail(normalizedEmail)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ACCOUNT_EMAIL_ALREADY_REGISTERED", "Já existe uma conta com este e-mail.");
+        }
+        UserAccount account = new UserAccount(UUID.randomUUID(), normalizedEmail, passwordEncoder.encode(password),
+                displayName, normalizeTimezone(timezone));
+        accountRepository.save(account);
+        return issueSession(account);
+    }
+
+    @Transactional
+    public SessionTokens login(String email, String password) {
+        UserAccount account = accountRepository.findByEmail(normalizeEmail(email))
+                .orElseThrow(this::invalidCredentials);
+        if (!passwordEncoder.matches(password, account.getPasswordHash())) throw invalidCredentials();
+        return issueSession(account);
+    }
+
+    @Transactional
+    public SessionTokens refresh(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) throw invalidCredentials();
+        String hash = tokenService.hashRefreshToken(refreshToken);
+        RefreshToken stored = refreshTokenRepository.findForUpdateByTokenHash(hash)
+                .orElseThrow(this::invalidCredentials);
+        Instant now = Instant.now();
+        if (!stored.isUsableAt(now)) throw invalidCredentials();
+        stored.revoke(now);
+        return issueSession(stored.getAccount());
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) return;
+        refreshTokenRepository.findForUpdateByTokenHash(tokenService.hashRefreshToken(refreshToken))
+                .ifPresent(token -> token.revoke(Instant.now()));
+    }
+
+    @Transactional
+    public void changePassword(UUID accountId, String currentPassword, String newPassword) {
+        UserAccount account = accountRepository.findById(accountId).orElseThrow(this::unauthorized);
+        validatePassword(newPassword);
+        if (!passwordEncoder.matches(currentPassword, account.getPasswordHash())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "As credenciais informadas são inválidas.");
+        }
+        account.changePassword(passwordEncoder.encode(newPassword));
+        refreshTokenRepository.revokeAllActiveForAccount(accountId);
+    }
+
+    private SessionTokens issueSession(UserAccount account) {
+        IssuedAccessToken accessToken = tokenService.issueAccessToken(account.getId());
+        String refreshValue = tokenService.newRefreshToken();
+        refreshTokenRepository.save(new RefreshToken(UUID.randomUUID(), account,
+                tokenService.hashRefreshToken(refreshValue), tokenService.refreshTokenExpiry()));
+        return new SessionTokens(accessToken.value(), accessToken.expiresAt(), refreshValue);
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String normalizeTimezone(String timezone) {
+        if (timezone == null || timezone.isBlank()) return "UTC";
+        try {
+            return java.time.ZoneId.of(timezone).getId();
+        } catch (Exception exception) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TIMEZONE", "O fuso horário informado é inválido.");
+        }
+    }
+
+    private void validatePassword(String password) {
+        if (password == null || password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "A senha deve ter pelo menos 12 caracteres e no máximo 72 bytes UTF-8.");
+        }
+    }
+
+    private ApiException invalidCredentials() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "As credenciais informadas são inválidas.");
+    }
+
+    private ApiException unauthorized() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "As credenciais informadas são inválidas.");
+    }
+
+    public record SessionTokens(String accessToken, Instant accessTokenExpiresAt, String refreshToken) { }
+}

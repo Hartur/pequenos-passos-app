@@ -51,23 +51,27 @@ Toda consulta é filtrada pela conta autenticada. Nenhum endpoint aceita o ident
 - Exclusão de conta remove hábitos, registros, sessões, assinatura, arquivos de exportação pendentes e dados de perfil. O prazo de expiração de cópias de segurança do provedor deve ser informado na política de privacidade.
 - Login com provedores externos (Google e outros) é evolução posterior.
 
+O cadastro e o login não confirmam e-mail nem oferecem recuperação de senha até a escolha de um serviço de envio. A API não deve fingir confirmação ou recuperação concluída. Os endpoints correspondentes ficam indisponíveis até que o provedor e os fluxos de segurança sejam definidos. Na entrega inicial, as sessões usam `clientType=WEB` (padrão) ou `ANDROID`: ambos recebem access token no JSON; a web recebe o refresh token somente em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, e o Android recebe o refresh token no corpo. Requisições web de refresh/logout enviam `X-Refresh-Request: true` e o cookie.
+
+No contrato inicial de `/me`, os dados editáveis são nome de exibição e fuso horário. Foto e preferências ainda não têm formato/campos de produto definidos e ficam fora desta entrega; não armazenar URLs ou JSON arbitrário como substituto.
+
 ## 5. Recursos da API
 
 Prefixo `/api/v1`. Formato JSON. Erros no formato *Problem Details* (RFC 9457), com um campo `code` estável para os clientes.
 
 | Recurso | Operações | Etapa |
 |---|---|---|
-| `/auth` | `register`, `login`, `refresh`, `logout`, `verify-email`, `password-reset` | 7 |
-| `/me` | consultar e alterar perfil e preferências; `DELETE` exclui a conta | 7 |
+| `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` | cadastro, autenticação, renovação e revogação de sessão | 7 |
+| `/me`, `/me/password` | consultar/alterar nome e fuso horário; alterar senha; `DELETE /me` exclui a conta | 7 |
 | `/me/plan` | plano atual, limites e uso atual (hábitos ativos, registros do dia) | 7 |
 | `/me/subscription` | consultar; `POST` assina; `POST /cancel` cancela ao fim do período; `POST /resume` desfaz o cancelamento antes do fim | 7 |
 | `/me/active-habit` | `GET` informa se a escolha está pendente e lista os candidatos; `POST` registra a escolha, aceita uma única vez por mudança de plano | 7 |
-| `/me/data-requests` | `POST` solicita os dados pela LGPD; `GET` consulta o andamento e o link de download | 7 |
+| `/me/data-requests` | `POST` solicita; `GET /{requestId}` consulta o andamento; `GET /{requestId}/download` baixa o arquivo | 7 |
 | `/habits` | listar, criar, consultar, alterar, excluir | 7 |
 | `/habits/{id}/archive` e `/unarchive` | arquivar e reativar, respeitando o limite de hábitos ativos | 7 |
 | `/habits/{id}/logs` | listar por período | 7 |
 | `/habits/{id}/logs/{logId}` | `PUT` cria ou atualiza o registro com identificador gerado pelo cliente; `DELETE` exclui | 7 |
-| `/reports/daily` | relatório simples: estado de cada hábito por dia em um período | 7 |
+| `/reports/daily` | relatório simples por hábito/dia; o Premium pode retornar vários status no mesmo dia | 7 |
 | `/sync/changes` | alterações desde um marcador, incluindo exclusões | 10 |
 | `/backups` | `POST` gera um backup; `POST /import` importa um backup | 11 |
 
@@ -92,6 +96,8 @@ Até a etapa 13 do roadmap, todo pagamento é simulado e sempre aprovado.
 - Uma tarefa agendada processa os fins de período: renova as assinaturas não canceladas (com o provedor simulado, sempre com sucesso) e expira as canceladas, executando a mudança para o gratuito descrita abaixo.
 - As respostas de assinatura informam que o pagamento é simulado, para que os clientes mostrem esse aviso.
 - Preços não estão definidos; o provedor simulado não registra valores cobrados.
+- A duração do período é configurada por `SUBSCRIPTION_PERIOD` (padrão técnico de 30 dias; testes podem usar minutos). A renovação e a expiração são processadas por tarefa agendada.
+- `GET /me/active-habit` lista somente hábitos que estavam ativos. Se não houver nenhum hábito ativo na expiração, a conta muda para gratuito sem ficar bloqueada numa escolha sem candidatos; hábitos arquivados ficam ocultos e seguem o prazo de remoção.
 
 ### Mudança para o gratuito
 
@@ -117,6 +123,7 @@ Conforme [planos e limites](../../docs/produto/planos-e-limites.md#cancelar-ou-d
 - Nenhuma operação permite reativar, desarquivar ou registrar em um hábito ocultado enquanto a conta estiver no gratuito. A recusa vale para qualquer cliente, não só para as interfaces oficiais.
 - Ao assinar novamente antes da remoção, os hábitos ocultados passam a arquivados, voltam a aparecer e perdem a data de remoção.
 - *Proposta:* se a escolha não for feita até a data de remoção, a tarefa de remoção mantém o hábito com o registro mais recente e remove os demais.
+- Se houver empate ou todos os hábitos estiverem sem registro, a tarefa desempata por criação mais antiga e UUID.
 
 ## 8. Remoção de hábitos ocultados
 
@@ -124,15 +131,19 @@ Conforme [planos e limites](../../docs/produto/planos-e-limites.md#cancelar-ou-d
 - A tarefa é idempotente e processa em lotes pequenos, para não bloquear o banco.
 - Os aparelhos Android já apagam a cópia local no momento da ocultação (ver seção 13); a remoção definitiva não exige nova sincronização.
 - *Proposta:* outra tarefa diária envia os avisos por e-mail 30 e 7 dias antes da remoção, registrando o envio para não repetir avisos.
+- Os avisos por e-mail ainda não são enviados: dependem da escolha de um serviço de e-mail, que permanece em aberto. A data de remoção é disponibilizada pela API para a interface informar a pessoa.
 - Os logs da tarefa registram quantidades e identificadores técnicos, nunca nomes de hábitos ou observações.
 
 ## 9. Solicitação de dados pela LGPD (CSV)
 
 - Disponível para qualquer conta, em qualquer plano.
 - A geração é assíncrona: a solicitação é registrada, o arquivo é montado em segundo plano e a pessoa baixa pela aplicação quando estiver pronto.
-- *Proposta de formato:* um arquivo ZIP com um CSV por tipo de dado (`conta.csv`, `assinatura.csv`, `habitos.csv`, `metas.csv`, `registros.csv`), em UTF-8 com BOM e separador ponto e vírgula, para abrir corretamente em planilhas configuradas em português.
-- O download exige autenticação, expira em 7 dias e o arquivo é apagado depois disso.
-- *Proposta:* no máximo uma solicitação a cada 24 horas por conta, para evitar abuso.
+- O formato é um arquivo ZIP com um CSV por tipo de dado (`conta.csv`, `assinaturas.csv`, `habitos.csv`, `metas.csv`, `registros.csv`), em UTF-8 com BOM e separador ponto e vírgula, para abrir corretamente em planilhas configuradas em português.
+- O arquivo é armazenado como `BYTEA` na linha da solicitação, com acesso somente por conta autenticada; a exclusão da conta remove a linha pelo vínculo `ON DELETE CASCADE`.
+- O download exige autenticação, expira em 7 dias e a tarefa diária remove a solicitação e o conteúdo armazenado depois disso.
+- É permitida no máximo uma solicitação a cada 24 horas por conta, usando o bloqueio transacional da linha da conta para evitar duplicidade concorrente.
+- Valores de texto que possam ser interpretados como fórmula por planilhas recebem escape no CSV. O conteúdo dos campos é sempre citado e aspas internas são escapadas.
+- O histórico de metas registra os valores configurados desde a implantação da tabela; a API não cria histórico retroativo que não tenha sido persistido.
 - Nenhum endpoint importa CSV. O arquivo é somente para consulta.
 
 ## 10. Backup e importação (JSON criptografado)
@@ -201,7 +212,7 @@ Tabelas iniciais, derivadas das estruturas conceituais da [visão do produto](..
 - **habit:** id (UUID do cliente), conta, nome, descrição, categoria, unidade, meta, frequência, dias da semana, contexto, início, arquivado em, ocultado em, motivo da ocultação, data de remoção agendada, versão, datas de criação, atualização e exclusão.
 - **habit_log:** id (UUID do cliente), hábito, conta, data local, status, quantidade, duração, observação, origem (notificação, Android, web, importação), horário da declaração, horário da atividade quando informado, versão, datas de criação, atualização e exclusão.
 - **habit_goal_history:** hábito, meta, início e fim da vigência.
-- **data_export_request:** id, conta, estado, local do arquivo, data de expiração.
+- **data_export_request:** id, conta, estado, arquivo ZIP, criação e expiração.
 - **removal_notice:** hábito, tipo de aviso (30 ou 7 dias), data de envio.
 - **change_sequence:** número crescente associado a cada alteração, usado como marcador de sincronização.
 
@@ -251,8 +262,17 @@ Usada pelo aplicativo Android a partir da etapa 10; a web lê diretamente os rec
 
 - Provedor de hospedagem, de banco de dados gerenciado e de gerenciamento de segredos.
 - Serviço de envio de e-mail.
-- Formato final do CSV da LGPD (ZIP com vários CSV ou um único CSV).
 - Teto de hábitos armazenados por conta.
 - Local de aplicação do limite de requisições (aplicação ou infraestrutura).
 - Prazo de retenção das marcações de exclusão e das cópias de segurança do provedor.
-- Duração do período da assinatura simulada.
+- Duração do período da assinatura simulada (padrão técnico de 30 dias, configurável por `SUBSCRIPTION_PERIOD`).
+- Origem oficial de produção para `CORS_ALLOWED_ORIGINS`.
+
+## 19. Implementação e dependências do MVP
+
+- A allowlist CORS vem de `CORS_ALLOWED_ORIGINS`, com origens exatas separadas por vírgulas. Vazia por padrão significa que nenhuma origem cross-origin é liberada; curingas não são aceitos.
+- O cookie web `refresh_token` é `HttpOnly`, `SameSite=Strict` e usa `Secure` por padrão. Refresh/logout por cookie também exigem `X-Refresh-Request: true`; o navegador deve usar uma origem CORS configurada.
+- Cada resposta recebe `X-Request-Id` gerado pela API. O padrão de log inclui esse identificador e não registra senha, token, e-mail nem conteúdo de hábito.
+- `/actuator/health` é o endpoint de saúde público. Os demais endpoints Actuator não são públicos.
+- Confirmação/recuperação por e-mail e avisos de remoção dependem da escolha de um provedor e não são simulados. Limitação de requisições deve ser configurada na infraestrutura ou em etapa própria.
+- O MVP não implementa verificação de e-mail, recuperação de senha, importação CSV, backup, sincronização, relatórios avançados, login externo, notificações push ou pagamento real. A compra Premium é sempre simulada.

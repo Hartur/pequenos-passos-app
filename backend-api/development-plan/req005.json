@@ -1,0 +1,10 @@
+{
+  "code": "req005",
+  "goal": "Implementar registros de hábitos e histórico",
+  "description": "Criar listagem de registros por período e operações PUT idempotentes por UUID do cliente e DELETE. Suportar realizado, parcialmente realizado e não realizado, quantidade, duração e observação conforme modelo acordado. Validar data local, fuso horário, rejeitar datas futuras além da tolerância especificada e aplicar o limite diário na mesma transação da gravação. Atualizações de registros existentes não consomem nova vaga; exclusão libera vaga. Não interpretar ausência de registro como falha.",
+  "depends_on": [
+    "req004"
+  ],
+  "status": "done",
+  "completion_description": "PUT idempotente, listagem e exclusão de registros com validação de fuso/data e limite diário foram implementados. Testes PostgreSQL cobrem concorrência e isolamento, mas não foram executados por falta de JDK/rede para o Maven Wrapper."
+}

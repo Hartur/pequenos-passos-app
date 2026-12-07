@@ -1,0 +1,10 @@
+{
+  "code": "req006",
+  "goal": "Implementar relatório diário simples",
+  "description": "Criar /reports/daily para apresentar, por hábito visível e dia no período solicitado, o estado realizado, parcial, não realizado ou sem registro. Incluir os dados necessários para web exibir relatório simples para ambos os planos. Excluir hábitos ocultados da resposta e não converter ausência de registro em não realização. Validar intervalos e garantir isolamento entre contas.",
+  "depends_on": [
+    "req005"
+  ],
+  "status": "done",
+  "completion_description": "Relatório diário retorna todos os estados por hábito/dia, preserva registros múltiplos, diferencia NO_RECORD e NOT_DONE e filtra por conta/visibilidade. Testes PostgreSQL escritos, não executados por falta de JDK/DNS do Maven."
+}

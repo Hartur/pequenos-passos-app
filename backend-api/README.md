@@ -1,0 +1,70 @@
+# API Pequenos Passos
+
+API REST do MVP web do Pequenos Passos. O contrato OpenAPI é gerado do código pelo SpringDoc e fica em `/api/v1/api-docs`; a interface Swagger fica em `/api/v1/docs`.
+
+## Requisitos
+
+- JDK 25.
+- PostgreSQL 18, ou versão compatível com os tipos e migrações usados.
+- Docker disponível para os testes de integração com Testcontainers.
+
+## Configuração local
+
+Crie um banco `pequenos_passos` e um usuário local com permissão para criar o schema `app`. Defina as variáveis antes de executar a API. Não use credenciais de produção nem armazene segredos no repositório.
+
+```powershell
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/pequenos_passos'
+$env:DB_USERNAME = 'seu_usuario_local'
+$env:DB_PASSWORD = 'sua_senha_local'
+$env:SECURITY_JWT_SECRET = 'chave-base64-com-no-minimo-32-bytes-aleatorios'
+$env:SECURE_COOKIES = 'false' # somente para desenvolvimento local por HTTP
+$env:CORS_ALLOWED_ORIGINS = 'http://localhost:5173'
+```
+
+Gere `SECURITY_JWT_SECRET` com uma fonte criptograficamente segura, por exemplo `openssl rand -base64 32`. A API recusa iniciar sem uma chave Base64 válida de pelo menos 256 bits. Em produção, injete a chave pelo gerenciador de segredos e mantenha `SECURE_COOKIES=true`.
+
+`CORS_ALLOWED_ORIGINS` é uma lista separada por vírgulas de origens exatas, incluindo esquema e porta, sem caminhos. Quando omitida ou vazia, nenhuma origem cross-origin é liberada. Não use `*`; credenciais de cookie são habilitadas somente para a allowlist configurada. A origem oficial da aplicação web ainda deve ser definida no ambiente de hospedagem.
+
+Configurações adicionais:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `PAYMENT_PROVIDER` | `simulated` | O único provedor disponível no MVP; sempre aprova sem cobrança. |
+| `SUBSCRIPTION_PERIOD` | `30d` | Duração técnica configurável da assinatura simulada. |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/pequenos_passos` | JDBC do PostgreSQL. |
+| `DB_USERNAME`, `DB_PASSWORD` | sem valor padrão | Credenciais do banco. |
+
+Flyway cria e atualiza o schema `app`. O Hibernate usa `ddl-auto=validate` e não altera tabelas fora das migrações versionadas em `src/main/resources/db/migration`.
+
+## Executar
+
+No PowerShell:
+
+```powershell
+cd backend-api
+.\mvnw.cmd verify
+.\mvnw.cmd spring-boot:run
+```
+
+O health check público do Actuator fica em `/actuator/health`. O restante da API exige access token Bearer, exceto cadastro, login, refresh/logout e documentação OpenAPI.
+
+Cadastro e login recebem `clientType` (`WEB` ou `ANDROID`; omissão equivale a `WEB`). As respostas entregam o access token no JSON. Navegadores que enviam `Origin` recebem o refresh token somente em cookie `HttpOnly`, `SameSite=Strict` e `Secure` conforme `SECURE_COOKIES`; Android nativo sem `Origin` recebe-o no corpo. Refresh/logout do navegador enviam o cookie e `X-Refresh-Request: true`; Android envia o refresh token no corpo.
+
+## Recursos do MVP
+
+- Cadastro, login, refresh rotativo, logout, perfil, troca de senha e exclusão de conta.
+- Consulta de plano e limites, hábitos, registros idempotentes e relatório diário.
+- Assinatura Premium simulada, cancelamento/retomada e transição para o plano gratuito.
+- Solicitação, consulta e download dos próprios dados em ZIP com CSVs.
+
+Confirmação de e-mail, recuperação de senha e avisos de remoção por e-mail aguardam a escolha de um provedor. A API não simula esses envios. Foto e preferências de perfil estão fora do contrato atual.
+
+Sincronização Android, backups/importação, relatórios avançados, notificações push, autenticação por provedores externos e pagamentos reais não fazem parte desta etapa. O limite total de hábitos armazenados e a origem CORS de produção precisam ser definidos antes de abertura pública. Contas online e procedimento LGPD também devem passar pela revisão jurídica indicada na documentação do produto.
+
+## Organização do código
+
+- `api` por recurso (`account`, `auth`, `habit`, `habitlog`, `plan`, `report`, `subscription`, `dataexport`): controladores e contratos HTTP.
+- `domain`: políticas e enums sem dependência de persistência para regras centrais.
+- Repositórios JPA e entidades ficam próximos ao recurso a que pertencem.
+- Migrações Flyway em `src/main/resources/db/migration`.
+- Testes unitários e de integração em `src/test/java`; integrações usam PostgreSQL Testcontainers.

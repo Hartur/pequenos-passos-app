@@ -1,0 +1,10 @@
+{
+  "code": "req004",
+  "goal": "Implementar gestão de hábitos",
+  "description": "Criar endpoints autenticados para listar, consultar, criar, editar, arquivar, desarquivar e excluir hábitos, sempre filtrados pelo proprietário. Persistir os atributos definidos no escopo inicial e aplicar validações de tamanho/campos, limite de hábitos ativos e bloqueios do estado de escolha pendente. Hábitos arquivados permanecem consultáveis e não aceitam novos registros. Criar migrações Flyway versionadas.",
+  "depends_on": [
+    "req003"
+  ],
+  "status": "done",
+  "completion_description": "CRUD, arquivamento e reativação de hábitos com isolamento por conta e limite transacional foram implementados. /me/plan mostra hábitos ativos reais. Testes PostgreSQL escritos, não executados por falta de JDK/DNS para o wrapper."
+}

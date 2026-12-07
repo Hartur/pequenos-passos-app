@@ -1,0 +1,11 @@
+{
+  "code": "req003",
+  "goal": "Implementar planos, limites e consulta de uso",
+  "description": "Criar regras de domínio independentes de Spring e banco para plano gratuito (1 hábito ativo, 1 registro por hábito por dia) e premium (30 hábitos ativos, 5 registros por hábito por dia), além de consulta de plano, limites e uso atual. Centralizar os valores e aplicar validação transacional contra requisições concorrentes. Implementar recusas 409 com codes PLAN_LIMIT_ACTIVE_HABITS e PLAN_LIMIT_DAILY_LOGS e valores de limite. O teto total de hábitos armazenados está em aberto nos documentos de produto e deve ser decidido antes de impor um valor.",
+  "depends_on": [
+    "req001",
+    "req002"
+  ],
+  "status": "done",
+  "completion_description": "Limites FREE/PREMIUM, lock transacional e codes de 409 foram implementados. /me/plan agora informa hábitos ativos e registros de hoje reais. Não foi definido teto total de hábitos."
+}

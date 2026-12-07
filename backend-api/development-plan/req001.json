@@ -1,0 +1,8 @@
+{
+  "code": "req001",
+  "goal": "Preparar a fundação executável da API",
+  "description": "Criar o projeto Spring Boot com Java LTS, Maven Wrapper e dependências previstas na especificação técnica (Web MVC, Security, Data JPA, Validation, Actuator, PostgreSQL, Flyway, OpenAPI e testes). Configurar perfis de execução, variáveis de ambiente sem segredos versionados, conexão PostgreSQL local documentada, migração inicial e tratamento padrão de erros Problem Details com code estável. Delimitar a estrutura em API, aplicação, domínio e persistência. Não incluir backup, sincronização, Android, relatórios avançados ou pagamentos reais.",
+  "depends_on": [],
+  "status": "done",
+  "completion_description": "Projeto gerado pelo Spring Initializr com wrapper, dependências, configuração por ambiente, migração inicial, tratamento Problem Details e README. A compilação não foi validada: ambiente sem JDK e download do Maven bloqueado por DNS."
+}
