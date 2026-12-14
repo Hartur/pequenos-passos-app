@@ -1,0 +1,31 @@
+meta {
+  name: Atualizar hábito
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}{{apiPrefix}}/habits/{{habitId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "id": "{{habitId}}",
+    "name": "Ler",
+    "description": "Ler algumas páginas",
+    "category": "aprendizado",
+    "unit": "páginas",
+    "goal": 12,
+    "frequency": "DAILY",
+    "daysOfWeek": [],
+    "context": "Após o café da manhã",
+    "preferredTime": "08:00:00",
+    "startDate": "2026-12-07"
+  }
+}

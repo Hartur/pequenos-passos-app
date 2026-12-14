@@ -1,0 +1,15 @@
+meta {
+  name: Reativar hábito
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/habits/{{habitId}}/unarchive
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

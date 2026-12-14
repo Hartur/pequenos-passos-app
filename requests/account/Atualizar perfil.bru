@@ -1,0 +1,19 @@
+meta {
+  name: Atualizar perfil
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}{{apiPrefix}}/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  { "displayName": "Pessoa de teste", "timezone": "America/Fortaleza" }
+}

@@ -10,12 +10,18 @@ API REST do MVP web do Pequenos Passos. O contrato OpenAPI é gerado do código 
 
 ## Configuração local
 
-Crie um banco `pequenos_passos` e um usuário local com permissão para criar o schema `app`. Defina as variáveis antes de executar a API. Não use credenciais de produção nem armazene segredos no repositório.
+O arquivo `compose.yaml`, na raiz do repositório, inicia o PostgreSQL 18 local com banco e usuário `pequenos_passos`. Execute na raiz:
+
+```sh
+docker compose up -d
+```
+
+O volume nomeado mantém os dados entre reinicializações. Para parar o banco sem apagar os dados, execute `docker compose down`; para apagar também os dados locais, use `docker compose down --volumes`. A senha configurada no Compose (`pequenos_passos_local`) é exclusiva para desenvolvimento local; não a use em produção.
 
 ```powershell
 $env:DB_URL = 'jdbc:postgresql://localhost:5432/pequenos_passos'
-$env:DB_USERNAME = 'seu_usuario_local'
-$env:DB_PASSWORD = 'sua_senha_local'
+$env:DB_USERNAME = 'pequenos_passos'
+$env:DB_PASSWORD = 'pequenos_passos_local'
 $env:SECURITY_JWT_SECRET = 'chave-base64-com-no-minimo-32-bytes-aleatorios'
 $env:SECURE_COOKIES = 'false' # somente para desenvolvimento local por HTTP
 $env:CORS_ALLOWED_ORIGINS = 'http://localhost:5173'

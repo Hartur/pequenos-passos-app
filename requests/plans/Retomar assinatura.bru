@@ -1,0 +1,15 @@
+meta {
+  name: Retomar assinatura
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/me/subscription/resume
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

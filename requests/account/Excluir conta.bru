@@ -1,0 +1,19 @@
+meta {
+  name: Excluir conta
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}{{apiPrefix}}/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  { "password": "senha-local-com-12" }
+}

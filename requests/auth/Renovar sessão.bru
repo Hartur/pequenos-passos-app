@@ -1,0 +1,19 @@
+meta {
+  name: Renovar sessão (Android)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/refresh
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "refreshToken": "{{refreshToken}}" }
+}

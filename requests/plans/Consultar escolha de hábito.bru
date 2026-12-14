@@ -1,0 +1,15 @@
+meta {
+  name: Consultar escolha de hábito
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/me/active-habit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

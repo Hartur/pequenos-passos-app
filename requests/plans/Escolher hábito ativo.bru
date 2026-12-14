@@ -1,0 +1,19 @@
+meta {
+  name: Escolher hábito ativo
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/me/active-habit
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  { "habitId": "{{habitId}}" }
+}

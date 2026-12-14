@@ -1,0 +1,15 @@
+meta {
+  name: Listar registros
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/habits/{{habitId}}/logs?from=2026-12-01&to=2026-12-31
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Baixar exportação de dados
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/me/data-requests/{{dataRequestId}}/download
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

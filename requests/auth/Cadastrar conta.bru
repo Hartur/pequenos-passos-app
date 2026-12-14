@@ -1,0 +1,25 @@
+meta {
+  name: Cadastrar conta
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/register
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "pessoa@example.com",
+    "password": "senha-local-com-12",
+    "displayName": "Pessoa de teste",
+    "timezone": "America/Fortaleza",
+    "clientType": "ANDROID"
+  }
+}

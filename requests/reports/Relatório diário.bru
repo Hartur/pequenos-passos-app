@@ -1,0 +1,15 @@
+meta {
+  name: Relatório diário
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/reports/daily?from=2026-12-01&to=2026-12-31
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

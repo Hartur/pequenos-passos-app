@@ -1,0 +1,7 @@
+{
+  "email": "pessoa@example.com",
+  "password": "senha-local-com-12",
+  "displayName": "Pessoa de teste",
+  "timezone": "America/Fortaleza",
+  "clientType": "ANDROID"
+}

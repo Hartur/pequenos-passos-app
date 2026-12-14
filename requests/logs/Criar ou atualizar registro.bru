@@ -1,0 +1,28 @@
+meta {
+  name: Criar ou atualizar registro
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}{{apiPrefix}}/habits/{{habitId}}/logs/{{logId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "date": "2026-12-07",
+    "timezone": "America/Fortaleza",
+    "status": "DONE",
+    "quantity": 10,
+    "durationMinutes": 15,
+    "observation": "Exemplo de registro",
+    "source": "WEB",
+    "occurredAt": "2026-12-07T12:00:00Z"
+  }
+}

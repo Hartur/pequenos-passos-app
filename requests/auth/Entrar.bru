@@ -1,0 +1,23 @@
+meta {
+  name: Entrar
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "pessoa@example.com",
+    "password": "senha-local-com-12",
+    "clientType": "ANDROID"
+  }
+}

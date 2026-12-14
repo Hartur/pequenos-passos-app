@@ -1,0 +1,19 @@
+meta {
+  name: Sair (Android)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/logout
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { "refreshToken": "{{refreshToken}}" }
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Alterar senha
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}{{apiPrefix}}/me/password
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  { "currentPassword": "senha-local-com-12", "newPassword": "nova-senha-local-com-12" }
+}
