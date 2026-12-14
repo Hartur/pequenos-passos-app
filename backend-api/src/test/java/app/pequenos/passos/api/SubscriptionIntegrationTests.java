@@ -17,6 +17,7 @@ import app.pequenos.passos.api.subscription.SubscriptionRepository;
 import app.pequenos.passos.api.subscription.SubscriptionService;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -69,7 +70,8 @@ class SubscriptionIntegrationTests {
 
         var renewed = subscriptionRepository.findById(started.id()).orElseThrow();
         assertThat(renewed.getStatus().name()).isEqualTo("ACTIVE");
-        assertThat(renewed.getPeriodStartAt()).isEqualTo(oldEnd.plusSeconds(1));
+        assertThat(renewed.getPeriodStartAt()).isCloseTo(oldEnd.plusSeconds(1),
+                org.assertj.core.api.Assertions.within(1, ChronoUnit.MICROS));
         assertThat(renewed.getPeriodEndAt()).isAfter(renewed.getPeriodStartAt());
         assertThat(accountRepository.findById(accountId).orElseThrow().getPlan()).isEqualTo(AccountPlan.PREMIUM);
     }

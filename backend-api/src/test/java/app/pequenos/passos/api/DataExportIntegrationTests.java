@@ -60,7 +60,7 @@ class DataExportIntegrationTests {
                 "metas.csv", "registros.csv");
         for (byte[] bytes : files.values()) {
             assertThat(bytes).startsWith(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
-            assertThat(new String(bytes, 3, bytes.length - 3, java.nio.charset.StandardCharsets.UTF_8)).contains(';');
+            assertThat(new String(bytes, 3, bytes.length - 3, java.nio.charset.StandardCharsets.UTF_8)).contains(";");
         }
         String goals = new String(files.get("metas.csv"), 3, files.get("metas.csv").length - 3,
                 java.nio.charset.StandardCharsets.UTF_8);
