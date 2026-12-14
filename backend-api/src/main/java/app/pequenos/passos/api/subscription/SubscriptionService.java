@@ -244,7 +244,7 @@ public class SubscriptionService {
         Instant removalAt = hiddenHabits.stream().map(Habit::getRemovalScheduledAt)
                 .filter(value -> value != null).min(Instant::compareTo).orElse(null);
         if (subscription == null) {
-            return new SubscriptionResponse(null, null, null, null, null, true, hiddenHabits.size(), removalAt,
+            return new SubscriptionResponse(null, null, null, null, null, null, true, hiddenHabits.size(), removalAt,
                     PAYMENT_NOTICE);
         }
         return new SubscriptionResponse(subscription.getId(), subscription.getStatus(), subscription.getProvider(),

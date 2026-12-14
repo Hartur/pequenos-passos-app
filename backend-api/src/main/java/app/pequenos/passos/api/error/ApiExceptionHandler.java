@@ -3,7 +3,7 @@ package app.pequenos.passos.api.error;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.ErrorResponse;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -20,8 +20,8 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(exception.getStatus()).body(problem);
     }
 
-    @ExceptionHandler(ErrorResponse.class)
-    ResponseEntity<ProblemDetail> handleFrameworkException(ErrorResponse exception) {
+    @ExceptionHandler(ErrorResponseException.class)
+    ResponseEntity<ProblemDetail> handleFrameworkException(ErrorResponseException exception) {
         ProblemDetail problem = exception.getBody();
         problem.setProperty("code", "HTTP_" + exception.getStatusCode().value());
         return ResponseEntity.status(exception.getStatusCode()).body(problem);

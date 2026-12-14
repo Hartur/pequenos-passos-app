@@ -22,11 +22,10 @@ public class AccessTokenService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final long ACCESS_TOKEN_SECONDS = 900;
     private static final long REFRESH_TOKEN_SECONDS = 2_592_000;
-    private final ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final SecretKey signingKey;
 
-    public AccessTokenService(ObjectMapper objectMapper, @Value("${security.jwt.secret}") String encodedSecret) {
-        this.objectMapper = objectMapper;
+    public AccessTokenService(@Value("${security.jwt.secret}") String encodedSecret) {
         byte[] keyBytes;
         try {
             keyBytes = Base64.getDecoder().decode(encodedSecret);
