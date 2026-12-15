@@ -10,13 +10,15 @@ API REST do MVP web do Pequenos Passos. O contrato OpenAPI é gerado do código 
 
 ## Configuração local
 
-O arquivo `compose.yaml`, na raiz do repositório, inicia o PostgreSQL 18 local com banco e usuário `pequenos_passos`. Execute na raiz:
+O arquivo `compose.yaml`, na raiz do repositório, inicia o PostgreSQL 18 e o MailHog para desenvolvimento local. Execute na raiz:
 
 ```sh
 docker compose up -d
 ```
 
 O volume nomeado mantém os dados entre reinicializações. Para parar o banco sem apagar os dados, execute `docker compose down`; para apagar também os dados locais, use `docker compose down --volumes`. A senha configurada no Compose (`pequenos_passos_local`) é exclusiva para desenvolvimento local; não a use em produção.
+
+O MailHog recebe SMTP na porta `1025`; consulte as mensagens capturadas em [http://localhost:8025](http://localhost:8025). A configuração padrão da API aponta para `localhost:1025`, sem autenticação ou TLS, apropriada apenas para desenvolvimento. Se a API também estiver em um container no Compose, configure `MAIL_HOST=mailhog`.
 
 ```powershell
 $env:DB_URL = 'jdbc:postgresql://localhost:5432/pequenos_passos'
@@ -37,6 +39,7 @@ Configurações adicionais:
 |---|---|---|
 | `PAYMENT_PROVIDER` | `simulated` | O único provedor disponível no MVP; sempre aprova sem cobrança. |
 | `SUBSCRIPTION_PERIOD` | `30d` | Duração técnica configurável da assinatura simulada. |
+| `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` | Servidor SMTP; localmente, use o MailHog do Compose. |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/pequenos_passos` | JDBC do PostgreSQL. |
 | `DB_USERNAME`, `DB_PASSWORD` | sem valor padrão | Credenciais do banco. |
 
@@ -63,7 +66,7 @@ Cadastro e login recebem `clientType` (`WEB` ou `ANDROID`; omissão equivale a `
 - Assinatura Premium simulada, cancelamento/retomada e transição para o plano gratuito.
 - Solicitação, consulta e download dos próprios dados em ZIP com CSVs.
 
-Confirmação de e-mail, recuperação de senha e avisos de remoção por e-mail aguardam a escolha de um provedor. A API não simula esses envios. Foto e preferências de perfil estão fora do contrato atual.
+O transporte SMTP local está configurado para o MailHog, mas confirmação de e-mail, recuperação de senha e avisos de remoção por e-mail ainda não são implementados. Foto e preferências de perfil estão fora do contrato atual.
 
 Sincronização Android, backups/importação, relatórios avançados, notificações push, autenticação por provedores externos e pagamentos reais não fazem parte desta etapa. O limite total de hábitos armazenados e a origem CORS de produção precisam ser definidos antes de abertura pública. Contas online e procedimento LGPD também devem passar pela revisão jurídica indicada na documentação do produto.
 
