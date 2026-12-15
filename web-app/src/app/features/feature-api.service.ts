@@ -1,0 +1,63 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export interface Habit {
+  id: string; name: string; description?: string; category?: string; unit?: string;
+  goal?: number; frequency: 'DAILY' | 'SELECTED_DAYS'; daysOfWeek: number[];
+  context?: string; preferredTime?: string; startDate: string; archivedAt?: string | null;
+}
+export interface HabitLog {
+  id: string; habitId: string; date: string; status: 'DONE' | 'PARTIALLY_DONE' | 'NOT_DONE';
+  quantity?: number; durationMinutes?: number; observation?: string;
+}
+export interface DayReport { date: string; statuses: Array<'DONE'|'PARTIALLY_DONE'|'NOT_DONE'|'NO_RECORD'>; }
+export interface HabitReport { id: string; name: string; archived: boolean; days: DayReport[]; }
+export interface PlanInfo { plan: 'FREE'|'PREMIUM'; limits: Record<string, number>; usage: { activeHabits: number; dailyLogs: number }; }
+export interface Subscription { status: string; periodEndAt?: string; cancelAtPeriodEnd?: boolean; paymentSimulated: boolean; hiddenHabitCount: number; removalAt?: string; paymentNotice?: string; }
+export interface ActiveHabitChoice { pending: boolean; removalAt?: string; candidates: Array<{ id: string; name: string; category?: string; lastLogDate?: string; removalScheduledAt?: string }> }
+export interface Profile { id: string; email: string; displayName: string; timezone: string; plan?: string; }
+export interface ExportRequest { id: string; status: string; }
+
+@Injectable({ providedIn: 'root' })
+export class FeatureApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/v1';
+  private readonly dailyLogIds = new Map<string, string>();
+
+  habits(): Observable<Habit[]> { return this.http.get<Habit[]>(`${this.base}/habits`); }
+  saveHabit(habit: Partial<Habit>): Observable<Habit> {
+    return habit.id ? this.http.put<Habit>(`${this.base}/habits/${habit.id}`, habit) : this.http.post<Habit>(`${this.base}/habits`, habit);
+  }
+  archiveHabit(id: string): Observable<Habit> { return this.http.post<Habit>(`${this.base}/habits/${id}/archive`, {}); }
+  unarchiveHabit(id: string): Observable<Habit> { return this.http.post<Habit>(`${this.base}/habits/${id}/unarchive`, {}); }
+  deleteHabit(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/habits/${id}`); }
+  logs(id: string, from: string, to: string): Observable<HabitLog[]> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get<HabitLog[]>(`${this.base}/habits/${id}/logs`, { params });
+  }
+  saveLog(habitId: string, log: Partial<HabitLog> & { date: string; timezone: string; status: HabitLog['status'] }): Observable<HabitLog> {
+    const key = `${habitId}:${log.date}`;
+    const id = log.id ?? this.dailyLogIds.get(key) ?? crypto.randomUUID();
+    this.dailyLogIds.set(key, id);
+    return this.http.put<HabitLog>(`${this.base}/habits/${habitId}/logs/${id}`, { ...log, source: 'WEB' });
+  }
+  report(from: string, to: string): Observable<{ from: string; to: string; habits: HabitReport[] }> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get<{ from: string; to: string; habits: HabitReport[] }>(`${this.base}/reports/daily`, { params });
+  }
+  plan(): Observable<PlanInfo> { return this.http.get<PlanInfo>(`${this.base}/me/plan`); }
+  subscription(): Observable<Subscription> { return this.http.get<Subscription>(`${this.base}/me/subscription`); }
+  subscribe(): Observable<Subscription> { return this.http.post<Subscription>(`${this.base}/me/subscription`, {}); }
+  cancelSubscription(): Observable<Subscription> { return this.http.post<Subscription>(`${this.base}/me/subscription/cancel`, {}); }
+  resumeSubscription(): Observable<Subscription> { return this.http.post<Subscription>(`${this.base}/me/subscription/resume`, {}); }
+  activeHabitChoice(): Observable<ActiveHabitChoice> { return this.http.get<ActiveHabitChoice>(`${this.base}/me/active-habit`); }
+  chooseHabit(habitId: string): Observable<void> { return this.http.post<void>(`${this.base}/me/active-habit`, { habitId }); }
+  profile(): Observable<Profile> { return this.http.get<Profile>(`${this.base}/me`); }
+  updateProfile(displayName: string, timezone: string): Observable<Profile> { return this.http.put<Profile>(`${this.base}/me`, { displayName, timezone }); }
+  changePassword(currentPassword: string, newPassword: string): Observable<void> { return this.http.put<void>(`${this.base}/me/password`, { currentPassword, newPassword }); }
+  deleteAccount(password: string): Observable<void> { return this.http.delete<void>(`${this.base}/me`, { body: { password } }); }
+  requestExport(): Observable<ExportRequest> { return this.http.post<ExportRequest>(`${this.base}/me/data-requests`, {}); }
+  exportStatus(id: string): Observable<ExportRequest & { downloadPath?: string }> { return this.http.get<ExportRequest & { downloadPath?: string }>(`${this.base}/me/data-requests/${id}`); }
+  downloadExport(id: string): Observable<Blob> { return this.http.get(`${this.base}/me/data-requests/${id}/download`, { responseType: 'blob' }); }
+}

@@ -34,6 +34,8 @@ A tela Hoje mostra somente os hábitos agendados para o dia em foco, com nome, m
 
 A tela Hábitos lista os hábitos cadastrados e oferece adicionar, editar e iniciar a remoção de vários itens. Quando o limite de hábitos ativos do plano for atingido, a ação de adicionar explica o limite de forma neutra, em vez de simplesmente desaparecer. Hábitos arquivados pela própria pessoa ficam acessíveis para consulta, separados dos ativos. Hábitos ocultados pelo fim do premium não aparecem nesta tela nem em nenhuma outra, conforme [planos e limites](planos-e-limites.md#cancelar-ou-deixar-expirar-o-premium).
 
+Ao clicar em um hábito, a pessoa pode consultar seus detalhes e o histórico dos registros associados, inclusive os registros de hábitos arquivados. Cada registro apresenta a data, o status e as informações complementares que foram anotadas durante a execução, como quantidade realizada, duração e observação, quando disponíveis. A ausência de um desses dados não deve ser apresentada como erro nem como ausência do registro.
+
 ## Escolha do hábito após o fim do premium
 
 Quando o período pago termina após um cancelamento, a pessoa vê esta tela antes de qualquer outra e só segue depois de escolher.

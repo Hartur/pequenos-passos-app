@@ -1,0 +1,43 @@
+<div class="app-frame" [class.access-frame]="isAccessPage()">
+  @if (!isAccessPage()) {
+    <aside class="side-nav" aria-label="Navegação principal">
+      <a class="brand" routerLink="/hoje" aria-label="Pequenos Passos, início">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>Pequenos<br />Passos</span>
+      </a>
+      <nav class="nav-list">
+        @for (item of navItems; track item.path) {
+          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+            @switch (item.icon) {
+              @case ('today') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z" /></svg> }
+              @case ('habits') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4m8-4v4M7 11h3m4 0h3m-10 4h3m4 0h3" /></svg> }
+              @case ('records') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11m8 9V4m8 16v-6" /></svg> }
+              @default { <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg> }
+            }
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+      <div class="sidebar-note"><span class="note-spark" aria-hidden="true">✦</span><p>Pequenos passos, no seu ritmo.</p></div>
+    </aside>
+  }
+  <main class="main-area">
+    @if (!isAccessPage()) {
+      <header class="mobile-header">
+        <a class="brand compact" routerLink="/hoje"><span class="brand-mark" aria-hidden="true">✳</span><span>Pequenos Passos</span></a>
+        <button class="avatar-button" aria-label="Abrir perfil">P</button>
+      </header>
+    }
+    <div class="page-content"><router-outlet /></div>
+    @if (!isAccessPage()) {
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        @for (item of navItems; track item.path) {
+          <a class="bottom-nav-item" [routerLink]="item.path" routerLinkActive="active">
+            <span class="bottom-nav-icon" aria-hidden="true">{{ item.icon === 'today' ? '⌂' : item.icon === 'habits' ? '▦' : item.icon === 'records' ? '▥' : '•••' }}</span>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    }
+  </main>
+</div>

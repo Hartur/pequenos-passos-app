@@ -1,0 +1,12 @@
+<section class="access-card" aria-labelledby="register-title">
+  <p class="eyebrow">Comece no seu ritmo</p><h1 id="register-title">Crie sua conta</h1>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label for="displayName">Como podemos chamar você?</label><input id="displayName" autocomplete="name" formControlName="displayName" required />
+    <label for="email">E-mail</label><input id="email" type="email" autocomplete="email" formControlName="email" required />
+    <label for="password">Senha (mínimo de 12 caracteres)</label><input id="password" type="password" autocomplete="new-password" formControlName="password" required />
+    <button type="submit" [disabled]="busy()">{{ busy() ? 'Criando…' : 'Criar conta' }}</button>
+  </form>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <button type="button" class="text-button" (click)="unavailable()">Confirmar meu e-mail</button>
+  <p>Já tem conta? <a routerLink="/entrar">Entrar</a></p>
+</section>

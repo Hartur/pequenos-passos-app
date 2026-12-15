@@ -1,0 +1,97 @@
+// Include theming for Angular Material with `mat.theme()`.
+// This Sass mixin will define CSS variables that are used for styling Angular Material
+// components according to the Material 3 design spec.
+// Learn more about theming and how to use it for your application's
+// custom components at https://material.angular.dev/guide/theming
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$violet-palette,
+        tertiary: mat.$magenta-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+body {
+  // Default the application to a light color theme. This can be changed to
+  // `dark` to enable the dark color theme, or to `light dark` to defer to the
+  // user's system settings.
+  color-scheme: light;
+
+  // Set a default background, font and text colors for the application using
+  // Angular Material's system-level CSS variables. Learn more about these
+  // variables at https://material.angular.dev/guide/system-variables
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+
+  // Reset the user agent margin.
+  margin: 0;
+  height: 100%;
+}
+:root {
+  color-scheme: light;
+  --pp-primary: #7041ee;
+  --pp-primary-dark: #5325d6;
+  --pp-primary-soft: #f1edff;
+  --pp-ink: #17183f;
+  --pp-muted: #74758f;
+  --pp-border: #eeedf5;
+  --pp-surface: #ffffff;
+  --pp-canvas: #f8f8fc;
+  --pp-success: #12a86b;
+  --pp-warning: #e69516;
+  --pp-danger: #ca466d;
+  --pp-radius-sm: 12px;
+  --pp-radius: 20px;
+  --pp-radius-lg: 28px;
+  --pp-shadow: 0 12px 36px rgba(36, 31, 83, .07);
+  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--pp-ink);
+  background: var(--pp-canvas);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body { min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { color: inherit; }
+a { color: inherit; }
+::selection { color: #fff; background: var(--pp-primary); }
+:focus-visible { outline: 3px solid #a68cff; outline-offset: 3px; }
+
+h1, h2, h3 { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; color: var(--pp-ink); }
+h1 { font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.15; letter-spacing: -.045em; }
+h2 { font-size: 1.4rem; letter-spacing: -.03em; }
+p { line-height: 1.55; }
+
+.page-content { width: 100%; max-width: 1440px; margin-inline: auto; padding: 42px clamp(20px, 4vw, 64px) 56px; }
+.page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
+.page-heading h1 { margin: 0; }
+.page-heading p { margin: 8px 0 0; color: var(--pp-muted); }
+.surface-card { background: var(--pp-surface); border: 1px solid var(--pp-border); border-radius: var(--pp-radius); box-shadow: var(--pp-shadow); }
+.primary-button, .secondary-button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; font-weight: 700; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+.primary-button { color: #fff; background: linear-gradient(135deg, #8052ff, #6331e8); box-shadow: 0 8px 18px #7041ee30; }
+.primary-button:hover { transform: translateY(-1px); box-shadow: 0 12px 22px #7041ee40; }
+.secondary-button { color: var(--pp-primary); background: var(--pp-primary-soft); }
+.muted { color: var(--pp-muted); }
+
+@media (max-width: 599px) {
+  .page-content { padding: 24px 18px 100px; }
+  .page-heading { margin-bottom: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
