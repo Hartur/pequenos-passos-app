@@ -1,0 +1,21 @@
+meta {
+  name: Solicitar redefinição de senha
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/password-resets
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "pessoa@example.com"
+  }
+}

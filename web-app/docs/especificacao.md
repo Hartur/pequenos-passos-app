@@ -92,7 +92,7 @@ web-app/
     core/        autenticação, interceptadores, tratamento de erros, layout principal
     api/         cliente gerado a partir do OpenAPI
     features/
-      auth/      cadastro, login, recuperação de senha
+      auth/      cadastro, confirmação de e-mail, login e recuperação de senha
       hoje/
       habitos/
       registros/
@@ -124,6 +124,7 @@ Seguir a [identidade visual](../../docs/identidade%20visual/) do produto: roxo c
 - O access token fica apenas em memória. A sessão é renovada pelo cookie `HttpOnly` emitido pela API, conforme a [especificação da API](../../backend-api/docs/especificacao.md#4-autenticação-e-conta).
 - Ao receber `401`, o interceptador tenta renovar a sessão uma vez e repete a requisição. Se não conseguir, leva ao login e volta para a mesma página depois.
 - Rotas internas são protegidas por guardas; rotas de acesso redirecionam quem já está logado.
+- Após o cadastro, a área de acesso informa que foi enviado um link para confirmação de e-mail. A rota de confirmação recebe o token pela query string e o envia à API; tokens não são persistidos em armazenamento do navegador nem exibidos em logs. A recuperação de senha segue o mesmo padrão de link com token e, após definir uma nova senha, a pessoa retorna ao login.
 - Enquanto a escolha do hábito estiver pendente, um guarda leva qualquer rota de hábitos e registros para a tela de escolha. A resposta `409` com `code` `ACTIVE_HABIT_CHOICE_REQUIRED` também leva a essa tela, cobrindo a mudança de plano com a página já aberta.
 
 ### Dados e concorrência

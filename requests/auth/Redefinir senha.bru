@@ -1,0 +1,22 @@
+meta {
+  name: Redefinir senha
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/password-resets/confirm
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "token": "token-recebido-por-email",
+    "newPassword": "nova-senha-local-com-12"
+  }
+}
