@@ -1,0 +1,10 @@
+<section class="access-card" aria-labelledby="confirmation-title">
+  <p class="eyebrow">Acesso à conta</p><h1 id="confirmation-title">Confirmar e-mail</h1>
+  @if (!token) { <p role="alert">Este link não contém um token válido.</p> }
+  @else if (done()) { <p role="status">E-mail confirmado. Você já pode entrar na sua conta.</p><a routerLink="/entrar">Ir para entrar</a> }
+  @else {
+    <p>Confirme o endereço de e-mail para ativar sua conta.</p>
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    <button type="button" (click)="confirm()" [disabled]="busy()">{{ busy() ? 'Confirmando…' : 'Confirmar e-mail' }}</button>
+  }
+</section>

@@ -13,8 +13,7 @@ export class Auth {
   constructor(private readonly http: HttpClient) {}
 
   register(payload: { email: string; password: string; displayName: string; timezone: string }): Observable<void> {
-    return this.http.post<SessionResponse>(`${this.apiBaseUrl}/auth/register`, { ...payload, clientType: 'WEB' })
-      .pipe(tap(s => this.accessToken.set(s.accessToken)), map(() => void 0));
+    return this.http.post<void>(`${this.apiBaseUrl}/auth/register`, { ...payload, clientType: 'WEB' });
   }
 
   login(payload: { email: string; password: string }): Observable<void> {

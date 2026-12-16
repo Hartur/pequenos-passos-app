@@ -56,6 +56,9 @@ export class FeatureApi {
   profile(): Observable<Profile> { return this.http.get<Profile>(`${this.base}/me`); }
   updateProfile(displayName: string, timezone: string): Observable<Profile> { return this.http.put<Profile>(`${this.base}/me`, { displayName, timezone }); }
   changePassword(currentPassword: string, newPassword: string): Observable<void> { return this.http.put<void>(`${this.base}/me/password`, { currentPassword, newPassword }); }
+  requestPasswordReset(email: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/password-resets`, { email }); }
+  confirmPasswordReset(token: string, newPassword: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/password-resets/confirm`, { token, newPassword }); }
+  confirmEmail(token: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/email-confirmations/confirm`, { token }); }
   deleteAccount(password: string): Observable<void> { return this.http.delete<void>(`${this.base}/me`, { body: { password } }); }
   requestExport(): Observable<ExportRequest> { return this.http.post<ExportRequest>(`${this.base}/me/data-requests`, {}); }
   exportStatus(id: string): Observable<ExportRequest & { downloadPath?: string }> { return this.http.get<ExportRequest & { downloadPath?: string }>(`${this.base}/me/data-requests/${id}`); }
