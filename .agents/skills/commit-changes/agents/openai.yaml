@@ -1,0 +1,4 @@
+interface:
+  display_name: "Criar commits"
+  short_description: "Organiza alterações em commits lógicos"
+  default_prompt: "Use $commit-changes para criar commits com separação lógica entre as alterações feitas."
