@@ -8,6 +8,14 @@ Conta e assinatura premium fazem parte da primeira versão (API e web). Até a e
 
 O estado sem conta existe apenas no aplicativo Android; a aplicação web exige conta. Nesse estado, o aplicativo apresenta um hábito ativo. A tela explica de forma breve que criar uma conta gratuita permite acompanhar o hábito também pela web e em outros aparelhos, e que o premium permite acompanhar mais hábitos. A mensagem não deve sugerir que os dados locais estejam protegidos por sincronização enquanto não houver conta.
 
+## Recuperar e redefinir senha
+
+Na área de acesso da web, a pessoa pode informar o e-mail para solicitar a recuperação. A confirmação da solicitação é neutra e não informa se existe uma conta para aquele endereço. O e-mail contém o token e um link para abrir diretamente a tela de redefinição com o token preenchido. Nessa tela, a pessoa informa e confirma a nova senha; após a conclusão, recebe confirmação e pode entrar novamente. Tokens inválidos ou expirados recebem orientação para solicitar outro link, sem perder acesso à tela de solicitação.
+
+## Cadastro e confirmação de e-mail
+
+Depois de criar a conta, a pessoa recebe uma mensagem com um link para confirmar o e-mail. A conta só permite entrar após a confirmação. O link abre a tela de confirmação; após concluir, a pessoa pode ir para a tela de entrada. Links inválidos ou expirados explicam que a confirmação não foi concluída.
+
 ## Navegação principal
 
 A navegação principal reúne quatro destinos: **Hoje**, **Hábitos**, **Registros** e **Mais**. Ela destaca o destino atual e preserva o contexto ao trocar de tela. No Android, a navegação é inferior; na web, a forma de navegação depende do tamanho da tela.
