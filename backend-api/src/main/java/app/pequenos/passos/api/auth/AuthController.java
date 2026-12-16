@@ -24,19 +24,41 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
+    private final EmailConfirmationService emailConfirmationService;
     private final boolean secureCookies;
 
-    public AuthController(AuthService authService, @Value("${security.cookies.secure:true}") boolean secureCookies) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService,
+            EmailConfirmationService emailConfirmationService,
+            @Value("${security.cookies.secure:true}") boolean secureCookies) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
+        this.emailConfirmationService = emailConfirmationService;
         this.secureCookies = secureCookies;
     }
 
+    @PostMapping("/password-resets")
+    public ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequest request) {
+        passwordResetService.request(request.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/password-resets/confirm")
+    public ResponseEntity<Void> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmation request) {
+        passwordResetService.confirm(request.token(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/email-confirmations/confirm")
+    public ResponseEntity<Void> confirmEmail(@Valid @RequestBody EmailConfirmationRequest request) {
+        emailConfirmationService.confirm(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/register")
-    public ResponseEntity<SessionResponse> register(@Valid @RequestBody RegisterRequest request,
-            @RequestHeader(name = "Origin", required = false) String origin,
-            HttpServletResponse response) {
-        AuthService.SessionTokens tokens = authService.register(request.email(), request.password(), request.displayName(), request.timezone());
-        return sessionResponse(resolveClientType(request.clientType(), origin), tokens, response, HttpStatus.CREATED);
+    public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
+        authService.registerPending(request.email(), request.password(), request.displayName(), request.timezone());
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @PostMapping("/login")
@@ -112,5 +134,9 @@ public class AuthController {
         public LoginRequest { if (clientType == null) clientType = ClientType.WEB; }
     }
     public record RefreshRequest(@Size(max = 128) String refreshToken) { }
+    public record PasswordResetRequest(@Email @NotBlank @Size(max = 254) String email) { }
+    public record EmailConfirmationRequest(@NotBlank @Size(max = 128) String token) { }
+    public record PasswordResetConfirmation(@NotBlank @Size(max = 128) String token,
+            @NotBlank @Size(min = 12, max = 72) String newPassword) { }
     public record SessionResponse(String accessToken, Instant accessTokenExpiresAt, String refreshToken) { }
 }

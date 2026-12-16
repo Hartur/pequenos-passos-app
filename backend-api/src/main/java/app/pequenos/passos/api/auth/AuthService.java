@@ -20,13 +20,28 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenService tokenService;
+    private final EmailConfirmationService emailConfirmationService;
 
     public AuthService(UserAccountRepository accountRepository, RefreshTokenRepository refreshTokenRepository,
-            PasswordEncoder passwordEncoder, AccessTokenService tokenService) {
+            PasswordEncoder passwordEncoder, AccessTokenService tokenService, EmailConfirmationService emailConfirmationService) {
         this.accountRepository = accountRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.emailConfirmationService = emailConfirmationService;
+    }
+
+    @Transactional
+    public void registerPending(String email, String password, String displayName, String timezone) {
+        String normalizedEmail = normalizeEmail(email);
+        validatePassword(password);
+        if (accountRepository.existsByEmail(normalizedEmail)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ACCOUNT_EMAIL_ALREADY_REGISTERED", "Já existe uma conta com este e-mail.");
+        }
+        UserAccount account = new UserAccount(UUID.randomUUID(), normalizedEmail, passwordEncoder.encode(password),
+                displayName, normalizeTimezone(timezone));
+        accountRepository.save(account);
+        emailConfirmationService.sendConfirmation(account);
     }
 
     @Transactional
@@ -38,6 +53,8 @@ public class AuthService {
         }
         UserAccount account = new UserAccount(UUID.randomUUID(), normalizedEmail, passwordEncoder.encode(password),
                 displayName, normalizeTimezone(timezone));
+        // This internal session-creation path is retained for trusted application flows and test fixtures.
+        account.confirmEmail();
         accountRepository.save(account);
         return issueSession(account);
     }
@@ -47,6 +64,7 @@ public class AuthService {
         UserAccount account = accountRepository.findByEmail(normalizeEmail(email))
                 .orElseThrow(this::invalidCredentials);
         if (!passwordEncoder.matches(password, account.getPasswordHash())) throw invalidCredentials();
+        if (!account.isEmailConfirmed()) throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_CONFIRMED", "Confirme seu e-mail antes de entrar.");
         return issueSession(account);
     }
 

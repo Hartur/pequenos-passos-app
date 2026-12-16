@@ -71,6 +71,11 @@ public class UserAccount {
         this.updatedAt = Instant.now();
     }
 
+    public void confirmEmail() {
+        this.emailConfirmed = true;
+        this.updatedAt = Instant.now();
+    }
+
     public void changePlan(AccountPlan plan) {
         this.plan = plan;
         this.updatedAt = Instant.now();

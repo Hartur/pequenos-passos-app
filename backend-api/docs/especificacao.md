@@ -43,7 +43,7 @@ Toda consulta é filtrada pela conta autenticada. Nenhum endpoint aceita o ident
 *Proposta.*
 
 - Cadastro com e-mail e senha. Senhas armazenadas com hash forte (Argon2 ou BCrypt, via Spring Security).
-- Confirmação do e-mail e recuperação de senha por e-mail. Ambas exigem um serviço de envio de e-mail, ainda não escolhido, que também envia os avisos de remoção.
+- Confirmação de e-mail e recuperação de senha por e-mail via SMTP configurável.
 - **Access token** de curta duração (JWT, cerca de 15 minutos) e **refresh token** rotativo de longa duração, guardado no banco apenas como hash e revogável.
 - **Web:** o refresh token é entregue em cookie `HttpOnly`, `Secure`, `SameSite=Strict`; o access token fica apenas em memória.
 - **Android:** os tokens são entregues no corpo da resposta e guardados conforme [modo com conta e sincronização](../../android-app/docs/arquitetura/modo-conta-e-sincronizacao.md).
@@ -51,7 +51,7 @@ Toda consulta é filtrada pela conta autenticada. Nenhum endpoint aceita o ident
 - Exclusão de conta remove hábitos, registros, sessões, assinatura, arquivos de exportação pendentes e dados de perfil. O prazo de expiração de cópias de segurança do provedor deve ser informado na política de privacidade.
 - Login com provedores externos (Google e outros) é evolução posterior.
 
-O cadastro e o login não confirmam e-mail nem oferecem recuperação de senha até a escolha de um serviço de envio. A API não deve fingir confirmação ou recuperação concluída. Os endpoints correspondentes ficam indisponíveis até que o provedor e os fluxos de segurança sejam definidos. Na entrega inicial, as sessões usam `clientType=WEB` (padrão) ou `ANDROID`: ambos recebem access token no JSON; a web recebe o refresh token somente em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, e o Android recebe o refresh token no corpo. Requisições web de refresh/logout enviam `X-Refresh-Request: true` e o cookie.
+O cadastro cria a conta sem confirmar o e-mail e envia token para confirmação. A confirmação usa a mesma estratégia da recuperação de senha: token aleatório, de uso único, armazenado somente como hash e válido por 30 minutos. O e-mail inclui o token e um link para a web com o token na query string. A confirmação invalida o token, e o login é recusado até a confirmação. A recuperação de senha usa `POST /auth/password-resets` para solicitar o envio e `POST /auth/password-resets/confirm` para concluir a troca; a solicitação sempre retorna resposta genérica, exista ou não a conta, para não revelar contas cadastradas. Não registrar token, senha ou e-mail completo em logs. O serviço de envio de e-mail é configurado por ambiente; falhas não devem expor se existe conta. Na entrega inicial, as sessões usam `clientType=WEB` (padrão) ou `ANDROID`: ambos recebem access token no JSON; a web recebe o refresh token somente em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, e o Android recebe o refresh token no corpo. Requisições web de refresh/logout enviam `X-Refresh-Request: true` e o cookie.
 
 No contrato inicial de `/me`, os dados editáveis são nome de exibição e fuso horário. Foto e preferências ainda não têm formato/campos de produto definidos e ficam fora desta entrega; não armazenar URLs ou JSON arbitrário como substituto.
 
@@ -62,6 +62,8 @@ Prefixo `/api/v1`. Formato JSON. Erros no formato *Problem Details* (RFC 9457), 
 | Recurso | Operações | Etapa |
 |---|---|---|
 | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` | cadastro, autenticação, renovação e revogação de sessão | 7 |
+| `/auth/email-confirmations/confirm` | validar token e confirmar o e-mail cadastrado | 7 |
+| `/auth/password-resets`, `/auth/password-resets/confirm` | solicitar token de recuperação por e-mail; validar token e definir nova senha | 7 |
 | `/me`, `/me/password` | consultar/alterar nome e fuso horário; alterar senha; `DELETE /me` exclui a conta | 7 |
 | `/me/plan` | plano atual, limites e uso atual (hábitos ativos, registros do dia) | 7 |
 | `/me/subscription` | consultar; `POST` assina; `POST /cancel` cancela ao fim do período; `POST /resume` desfaz o cancelamento antes do fim | 7 |
@@ -274,5 +276,5 @@ Usada pelo aplicativo Android a partir da etapa 10; a web lê diretamente os rec
 - O cookie web `refresh_token` é `HttpOnly`, `SameSite=Strict` e usa `Secure` por padrão. Refresh/logout por cookie também exigem `X-Refresh-Request: true`; o navegador deve usar uma origem CORS configurada.
 - Cada resposta recebe `X-Request-Id` gerado pela API. O padrão de log inclui esse identificador e não registra senha, token, e-mail nem conteúdo de hábito.
 - `/actuator/health` é o endpoint de saúde público. Os demais endpoints Actuator não são públicos.
-- Confirmação/recuperação por e-mail e avisos de remoção dependem da escolha de um provedor e não são simulados. Limitação de requisições deve ser configurada na infraestrutura ou em etapa própria.
-- O MVP não implementa verificação de e-mail, recuperação de senha, importação CSV, backup, sincronização, relatórios avançados, login externo, notificações push ou pagamento real. A compra Premium é sempre simulada.
+- A recuperação de senha usa SMTP configurado por ambiente (`MAIL_HOST`, `MAIL_PORT`, credenciais e flags de autenticação/TLS, `MAIL_FROM` e `WEB_BASE_URL`); não há provedor externo específico escolhido. A confirmação de e-mail e os avisos de remoção ainda dependem dessa escolha. Limitação de requisições deve ser configurada na infraestrutura ou em etapa própria.
+- O MVP não implementa importação CSV, backup, sincronização, relatórios avançados, login externo, notificações push ou pagamento real. A compra Premium é sempre simulada.

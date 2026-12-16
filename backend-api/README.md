@@ -40,6 +40,10 @@ Configurações adicionais:
 | `PAYMENT_PROVIDER` | `simulated` | O único provedor disponível no MVP; sempre aprova sem cobrança. |
 | `SUBSCRIPTION_PERIOD` | `30d` | Duração técnica configurável da assinatura simulada. |
 | `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` | Servidor SMTP; localmente, use o MailHog do Compose. |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | vazios | Credenciais SMTP, quando necessárias. |
+| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | `false` | Ativa autenticação e STARTTLS no transporte SMTP. |
+| `MAIL_FROM` | `no-reply@pequenos-passos.app` | Remetente das mensagens de recuperação. |
+| `WEB_BASE_URL` | `http://localhost:4200` | URL base usada no link de redefinição de senha. |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/pequenos_passos` | JDBC do PostgreSQL. |
 | `DB_USERNAME`, `DB_PASSWORD` | sem valor padrão | Credenciais do banco. |
 
