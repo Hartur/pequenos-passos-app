@@ -215,7 +215,7 @@ O desenho traz textos e elementos que conflitam com as regras de negócio, o esc
 
 ### Registros e estados
 
-- **Falta "não realizado" e "sem registro" como estados distintos:** o desenho tem completo, parcial e sem registro; "Não fiz" só zera a quantidade e resulta em "Sem registro". A documentação distingue realizado, parcial, não realizado e sem registro.
+- **Falta "não realizado" e "sem registro" como estados distintos:** o desenho tem completo, parcial e sem registro. Na complementação, "Não fiz" fica marcado em cinza e mostra "Não realizado", mas ao salvar o desenho guarda só a quantidade zero, e o card volta a mostrar "Sem registro". A documentação distingue realizado, parcial, não realizado e sem registro.
 - **Terminologia:** o desenho usa "Concluído/Completo", "Parcial" e "Sem registro"; a documentação usa "realizado", "registrado" e "cumprido".
 - **Sequência de dias:** os cards de Hábitos mostram "12 dias seguidos" com ícone de chama. Não há regra de sequência na documentação, que só cita marcos de consistência como possibilidade futura e pede que interrupções não sejam penalizadas.
 

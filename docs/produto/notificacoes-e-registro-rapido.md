@@ -39,7 +39,7 @@ Se o limite de registros do dia já tiver sido atingido para o hábito, “Cumpr
 2. Salvar a data e o horário do registro.
 3. Salvar a referência ao hábito correspondente.
 4. Se a abertura para detalhes estiver ativada, abrir o aplicativo na tela de complementação do registro.
-5. Permitir que o usuário adicione informações opcionais, como quantidade realizada, duração e observações.
+5. Permitir que o usuário adicione informações opcionais, como a quantidade realizada, na unidade do hábito, e observações.
 
 #### Ao selecionar “Não cumpri”
 
@@ -65,8 +65,7 @@ A tela de complementação deverá ser simples, rápida e adaptável ao tipo de 
 
 O usuário poderá informar:
 
-- Quantidade realizada.
-- Duração da atividade.
+- Quantidade realizada, na unidade da meta do hábito. Quando a unidade é de tempo, como minutos, a quantidade já é a duração, sem um campo separado.
 - Observações livres.
 - Informações específicas relevantes para o hábito, quando aplicável.
 
@@ -74,7 +73,7 @@ Exemplos:
 
 | Hábito | Registro básico | Informações complementares |
 |---|---|---|
-| Leitura | Cumpri | 5 páginas, 15 minutos, observação sobre o livro |
+| Leitura | Cumpri | 5 páginas, observação sobre o livro |
 | Exercício | Cumpri | 30 minutos, tipo de atividade, intensidade opcional |
 | Estudo | Cumpri | 45 minutos, assunto estudado |
 | Alimentação | Cumpri parcialmente, se essa opção estiver disponível no fluxo do hábito | Seguiu o planejamento até o almoço; saiu da dieta à tarde |
@@ -87,10 +86,12 @@ Os exemplos não devem impor campos rígidos a todos os hábitos. O modelo deve 
 O produto deverá distinguir três conceitos:
 
 - **Resultado do hábito:** cumprido, não cumprido ou parcialmente cumprido, quando o hábito admitir essa classificação.
-- **Quantidade ou duração:** quanto foi realizado, independentemente do resultado geral.
+- **Quantidade:** quanto foi realizado, na unidade do hábito (o tempo, quando a unidade é de tempo), independentemente do resultado geral.
 - **Observações:** informações adicionais fornecidas voluntariamente pelo usuário.
 
 Por exemplo, uma pessoa pode ter lido cinco páginas, embora sua meta fosse dez. O registro pode ser parcial, com a quantidade efetivamente realizada preservada.
+
+Quando o hábito tem meta, a quantidade informada define o resultado: zero é não cumprido, abaixo da meta é parcial e a meta ou mais é cumprido. As telas de registro detalham essa correspondência em [telas e interações](telas-e-interacoes.md#com-conta).
 
 Da mesma forma, alguém pode ter seguido o planejamento alimentar durante parte do dia, mas não durante todo o período. O aplicativo deverá permitir descrever esse resultado sem reduzir toda a experiência a uma classificação binária.
 

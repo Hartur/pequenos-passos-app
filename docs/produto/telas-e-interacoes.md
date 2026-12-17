@@ -35,6 +35,8 @@ A tela Hoje mostra somente os hábitos agendados para o dia em foco, com nome, m
 - Desmarcar um hábito concluído exclui o registro, sem gravar um resultado negativo.
 - "Não fiz" registra o hábito como não realizado, estado distinto de sem registro e apresentado sem tom de culpa.
 - No premium, com vários registros no dia, o item mostra o mais recente, e as ações da tela alteram esse registro.
+- Ao detalhar um registro, a tela pergunta quanto foi feito uma única vez, na unidade da meta do hábito (minutos, páginas etc.); não há campo separado de duração. Com meta, o percentual concluído é calculado pela quantidade informada.
+- As opções "Não fiz", "Parcial" e "Completa" acompanham a quantidade: fica marcada a que corresponde ao valor, "Não fiz" em cinza (zero), "Parcial" em amarelo (abaixo de 100% da meta) e "Completa" em verde (100% ou mais). Escolher uma opção preenche a quantidade correspondente: zero, metade da meta ou a meta. Sem meta, a opção escolhida define o resultado.
 
 ### Sem conta
 

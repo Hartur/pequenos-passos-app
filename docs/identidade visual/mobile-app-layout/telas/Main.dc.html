@@ -123,10 +123,10 @@ Detalhar
 <div style="height:8px;border-radius:4px;background:#ECE9DF;overflow:hidden"><div style="height:100%;width:{{draftPct}}%;background:{{draftBar}};border-radius:4px"></div></div>
 <p style="margin:0;font-size:13px;font-weight:500;color:{{draftInk}}">{{draftStatus}}</p>
 </div>
-<div style="display:flex;gap:8px">
-<button onClick="{{setNone}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #D5D9CC;background:transparent;font-size:14px;color:#2F4A3A">Não fiz</button>
-<button onClick="{{setHalf}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #D5D9CC;background:transparent;font-size:14px;color:#2F4A3A">Metade</button>
-<button onClick="{{setFull}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #D5D9CC;background:transparent;font-size:14px;color:#2F4A3A">Meta toda</button>
+<div role="group" aria-label="Resultado" style="display:flex;gap:8px">
+<button onClick="{{setNone}}" aria-pressed="{{choice.none.on}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid {{choice.none.border}};background:{{choice.none.bg}};font-size:14px;font-weight:{{choice.none.weight}};color:{{choice.none.fg}}">Não fiz</button>
+<button onClick="{{setHalf}}" aria-pressed="{{choice.partial.on}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid {{choice.partial.border}};background:{{choice.partial.bg}};font-size:14px;font-weight:{{choice.partial.weight}};color:{{choice.partial.fg}}">Parcial</button>
+<button onClick="{{setFull}}" aria-pressed="{{choice.full.on}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid {{choice.full.border}};background:{{choice.full.bg}};font-size:14px;font-weight:{{choice.full.weight}};color:{{choice.full.fg}}">Completa</button>
 </div>
 <div style="display:flex;flex-direction:column;gap:6px">
 <label for="observacao" style="font-size:14px;font-weight:500;color:#2F4A3A">Observação (opcional)</label>
@@ -230,11 +230,15 @@ class Component extends DCLogic {
     const hour = now.getHours();
     const greeting = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
     const sheetHabit = habits.find((h) => h.id === s.sheetFor);
+    const hasDraft = s.draft != null;
     const draft = s.draft ?? 0;
     const goal = sheetHabit ? sheetHabit.goal : 1;
     const draftDone = draft >= goal;
     const draftPct = Math.min(100, Math.round((draft / goal) * 100));
     const setDraft = (value) => this.setState({ draft: Math.max(0, value) });
+    const choiceStyle = (on, fill, ink) => on
+      ? { on: 'true', bg: fill, fg: ink, border: fill, weight: 600 }
+      : { on: 'false', bg: 'transparent', fg: '#2F4A3A', border: '#D5D9CC', weight: 500 };
     return {
       greeting, userName, initials,
       firstName: nameParts[0],
@@ -250,7 +254,13 @@ class Component extends DCLogic {
       draft, draftPct,
       draftBar: draftDone ? '#3F6B4E' : '#D9A441',
       draftInk: draftDone ? '#3F6B4E' : (draft > 0 ? '#7A5A12' : '#5E6B60'),
-      draftStatus: draftDone ? 'Meta completa' : (draft > 0 ? 'Parcial: ' + draftPct + '% da meta' : 'Sem registro'),
+      draftStatus: draftDone ? 'Meta completa' : (draft > 0 ? 'Parcial: ' + draftPct + '% da meta' : (hasDraft ? 'Não realizado' : 'Sem registro')),
+      // A opção que corresponde à quantidade fica marcada: Não fiz em cinza, Parcial em amarelo, Completa em verde.
+      choice: {
+        none: choiceStyle(hasDraft && draft === 0, '#8C948A', '#1F2A22'),
+        partial: choiceStyle(draft > 0 && !draftDone, '#D9A441', '#3D2E08'),
+        full: choiceStyle(hasDraft && draftDone, '#3F6B4E', '#F6F3EC')
+      },
       decrease: () => setDraft(draft - 1),
       increase: () => setDraft(draft + 1),
       onDraft: (event) => { const n = parseInt(event.target.value, 10); setDraft(isNaN(n) ? 0 : n); },
