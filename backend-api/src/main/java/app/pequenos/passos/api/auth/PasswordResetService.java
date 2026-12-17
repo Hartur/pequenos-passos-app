@@ -6,13 +6,11 @@ import app.pequenos.passos.api.error.ApiException;
 import app.pequenos.passos.api.security.AccessTokenService;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,58 +18,75 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PasswordResetService {
-    private static final SecureRandom RANDOM = new SecureRandom();
     private final UserAccountRepository accountRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenService tokenService;
-    private final PasswordResetEmailSender emailSender;
+    private final ApplicationEventPublisher events;
     private final String webBaseUrl;
 
     public PasswordResetService(UserAccountRepository accountRepository, PasswordResetTokenRepository resetTokenRepository,
             RefreshTokenRepository refreshTokenRepository, PasswordEncoder passwordEncoder, AccessTokenService tokenService,
-            PasswordResetEmailSender emailSender, @Value("${app.web-base-url:http://localhost:4200}") String webBaseUrl) {
+            ApplicationEventPublisher events, @Value("${app.web-base-url:http://localhost:4200}") String webBaseUrl) {
         this.accountRepository = accountRepository; this.resetTokenRepository = resetTokenRepository;
         this.refreshTokenRepository = refreshTokenRepository; this.passwordEncoder = passwordEncoder;
-        this.tokenService = tokenService; this.emailSender = emailSender; this.webBaseUrl = webBaseUrl.replaceAll("/$", "");
+        this.tokenService = tokenService; this.events = events; this.webBaseUrl = webBaseUrl.replaceAll("/$", "");
     }
 
+    /**
+     * Issues a new code and invalidates earlier unused ones. The email is sent after commit and off the request thread,
+     * so the response time does not depend on sending the email.
+     */
     @Transactional
     public void request(String email) {
-        String normalized = email.trim().toLowerCase(Locale.ROOT);
-        accountRepository.findByEmail(normalized).ifPresent(account -> {
-            String rawToken = newResetToken();
-            resetTokenRepository.save(new PasswordResetToken(UUID.randomUUID(), account, hash(rawToken), Instant.now().plusSeconds(1800)));
-            String url = webBaseUrl + "/redefinir-senha?token=" + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
-            try { emailSender.send(account.getEmail(), rawToken, url); }
-            catch (RuntimeException ignored) { /* Keep the response indistinguishable when mail delivery is unavailable. */ }
-        });
+        accountRepository.findByEmail(normalize(email))
+                .flatMap(account -> accountRepository.findByIdForUpdate(account.getId()))
+                .ifPresent(account -> {
+                    Instant now = Instant.now();
+                    resetTokenRepository.invalidateUnusedForAccount(account.getId(), now);
+                    String code = VerificationCodes.generate();
+                    UUID id = UUID.randomUUID();
+                    resetTokenRepository.save(new PasswordResetToken(id, account, VerificationCodes.hash(id, code),
+                            now.plusSeconds(VerificationCodes.VALIDITY_SECONDS)));
+                    String url = webBaseUrl + "/redefinir-senha?email=" + URLEncoder.encode(account.getEmail(), StandardCharsets.UTF_8)
+                            + "&code=" + code;
+                    events.publishEvent(new PasswordResetRequested(account.getEmail(), code, url));
+                });
     }
 
-    @Transactional
-    public void confirm(String rawToken, String newPassword) {
+    /**
+     * Changes the password when the code matches the account's latest unused code. A wrong code counts as a failed
+     * attempt, and the count must survive the error response, so the invalid-code exception does not roll the transaction
+     * back. The password is validated first so an invalid password never uses up an attempt, and no {@link ApiException}
+     * may be thrown after the success path has written anything.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public void confirm(String email, String code, String newPassword) {
         validatePassword(newPassword);
-        if (rawToken == null || rawToken.isBlank()) throw invalidToken();
-        PasswordResetToken token = resetTokenRepository.findForUpdateByTokenHash(hash(rawToken)).orElseThrow(this::invalidToken);
+        if (email == null || code == null) throw invalidCode();
+        UserAccount account = accountRepository.findByEmail(normalize(email))
+                .flatMap(found -> accountRepository.findByIdForUpdate(found.getId()))
+                .orElseThrow(this::invalidCode);
+        PasswordResetToken token = resetTokenRepository.findFirstByAccountIdAndUsedAtIsNullOrderByCreatedAtDesc(account.getId())
+                .orElseThrow(this::invalidCode);
         Instant now = Instant.now();
-        if (!token.isUsableAt(now)) throw invalidToken();
-        UserAccount account = accountRepository.findByIdForUpdate(token.getAccount().getId()).orElseThrow(this::invalidToken);
+        if (!token.isUsableAt(now)) throw invalidCode();
+        if (!VerificationCodes.matches(token.getId(), code, token.getTokenHash())) {
+            token.registerFailedAttempt(now);
+            throw invalidCode();
+        }
         token.markUsed(now);
         account.changePassword(passwordEncoder.encode(newPassword));
         refreshTokenRepository.revokeAllActiveForAccount(account.getId());
     }
 
-    private String newResetToken() {
-        byte[] bytes = new byte[32]; RANDOM.nextBytes(bytes); return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-    private String hash(String token) {
-        try { return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
-        catch (Exception exception) { throw new IllegalStateException("SHA-256 indisponível.", exception); }
-    }
+    private static String normalize(String email) { return email.trim().toLowerCase(Locale.ROOT); }
     private void validatePassword(String password) {
         if (password == null || password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72)
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "A senha deve ter pelo menos 12 caracteres e no máximo 72 bytes UTF-8.");
     }
-    private ApiException invalidToken() { return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD_RESET_TOKEN", "O token de redefinição é inválido ou expirou."); }
+    private ApiException invalidCode() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD_RESET_CODE", "O código de redefinição é inválido ou expirou.");
+    }
 }

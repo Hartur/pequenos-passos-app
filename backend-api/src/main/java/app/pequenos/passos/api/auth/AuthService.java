@@ -21,6 +21,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenService tokenService;
     private final EmailConfirmationService emailConfirmationService;
+    /** Checked when the email has no account, so a login costs one hash check whether or not the account exists. */
+    private final String dummyPasswordHash;
 
     public AuthService(UserAccountRepository accountRepository, RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder, AccessTokenService tokenService, EmailConfirmationService emailConfirmationService) {
@@ -29,6 +31,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
         this.emailConfirmationService = emailConfirmationService;
+        this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @Transactional
@@ -61,8 +64,11 @@ public class AuthService {
 
     @Transactional
     public SessionTokens login(String email, String password) {
-        UserAccount account = accountRepository.findByEmail(normalizeEmail(email))
-                .orElseThrow(this::invalidCredentials);
+        UserAccount account = accountRepository.findByEmail(normalizeEmail(email)).orElse(null);
+        if (account == null) {
+            passwordEncoder.matches(password, dummyPasswordHash);
+            throw invalidCredentials();
+        }
         if (!passwordEncoder.matches(password, account.getPasswordHash())) throw invalidCredentials();
         if (!account.isEmailConfirmed()) throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_CONFIRMED", "Confirme seu e-mail antes de entrar.");
         return issueSession(account);

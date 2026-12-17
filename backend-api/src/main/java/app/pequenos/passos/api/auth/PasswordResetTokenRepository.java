@@ -1,15 +1,18 @@
 package app.pequenos.passos.api.auth;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, UUID> {
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select token from PasswordResetToken token join fetch token.account where token.tokenHash = :hash")
-    Optional<PasswordResetToken> findForUpdateByTokenHash(@Param("hash") String hash);
+    /** The latest unused token of the account; callers lock the account first, which serializes attempts. */
+    Optional<PasswordResetToken> findFirstByAccountIdAndUsedAtIsNullOrderByCreatedAtDesc(UUID accountId);
+
+    @Modifying
+    @Query("update PasswordResetToken token set token.usedAt = :now where token.account.id = :accountId and token.usedAt is null")
+    int invalidateUnusedForAccount(@Param("accountId") UUID accountId, @Param("now") Instant now);
 }
