@@ -3,7 +3,7 @@
 Coleção Bruno para a API local (`http://localhost:8080`). Abra a pasta `requests` no Bruno e selecione o ambiente **Local**.
 
 1. Inicie a API e o PostgreSQL conforme `backend-api/README.md`.
-2. Execute **Cadastrar conta** com e-mail próprio para desenvolvimento e senha com pelo menos 12 caracteres. A API envia um link de confirmação; abra o link ou use o token recebido em **Confirmar e-mail** antes de entrar. O cadastro não cria uma sessão automaticamente.
+2. Execute **Cadastrar conta** com e-mail próprio para desenvolvimento e senha com pelo menos 12 caracteres. A API envia por e-mail um código de 5 dígitos e um link de confirmação; abra o link ou informe o e-mail e o código em **Confirmar e-mail** antes de entrar. Se o código expirar ou for invalidado após 5 tentativas erradas, use **Reenviar confirmação de e-mail** para receber um novo. O cadastro não cria uma sessão automaticamente.
 3. Depois de confirmar o e-mail, execute **Entrar**. A resposta Android inclui `accessToken` e `refreshToken`; copie-os para as variáveis do ambiente Local.
 4. Use **Criar hábito**, copie o `id` da resposta para `habitId`; para registros, copie um UUID escolhido para `logId`.
 5. Para exportação, copie o `requestId` para `dataRequestId` e consulte o status antes de baixar.

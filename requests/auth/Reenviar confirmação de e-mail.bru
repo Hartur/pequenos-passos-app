@@ -1,0 +1,21 @@
+meta {
+  name: Reenviar confirmação de e-mail
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/email-confirmations
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "admin-test@gmail.com"
+  }
+}
