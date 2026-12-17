@@ -5,53 +5,81 @@ import app.pequenos.passos.api.account.UserAccountRepository;
 import app.pequenos.passos.api.error.ApiException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Base64;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EmailConfirmationService {
-    private static final SecureRandom RANDOM = new SecureRandom();
     private final UserAccountRepository accountRepository;
     private final EmailConfirmationTokenRepository tokenRepository;
-    private final EmailConfirmationEmailSender emailSender;
+    private final ApplicationEventPublisher events;
     private final String webBaseUrl;
 
     public EmailConfirmationService(UserAccountRepository accountRepository, EmailConfirmationTokenRepository tokenRepository,
-            EmailConfirmationEmailSender emailSender, @Value("${app.web-base-url:http://localhost:4200}") String webBaseUrl) {
+            ApplicationEventPublisher events, @Value("${app.web-base-url:http://localhost:4200}") String webBaseUrl) {
         this.accountRepository = accountRepository; this.tokenRepository = tokenRepository;
-        this.emailSender = emailSender; this.webBaseUrl = webBaseUrl.replaceAll("/$", "");
+        this.events = events; this.webBaseUrl = webBaseUrl.replaceAll("/$", "");
     }
 
+    /** Stores a new code; the email goes out only after the surrounding transaction commits. */
     @Transactional
     public void sendConfirmation(UserAccount account) {
-        String rawToken = newToken();
-        tokenRepository.save(new EmailConfirmationToken(UUID.randomUUID(), account, hash(rawToken), Instant.now().plusSeconds(1800)));
-        String url = webBaseUrl + "/confirmar-email?token=" + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
-        emailSender.send(account.getEmail(), rawToken, url);
+        String code = VerificationCodes.generate();
+        UUID id = UUID.randomUUID();
+        tokenRepository.save(new EmailConfirmationToken(id, account, VerificationCodes.hash(id, code),
+                Instant.now().plusSeconds(VerificationCodes.VALIDITY_SECONDS)));
+        String url = webBaseUrl + "/confirmar-email?email=" + URLEncoder.encode(account.getEmail(), StandardCharsets.UTF_8)
+                + "&code=" + code;
+        events.publishEvent(new EmailConfirmationRequested(account.getEmail(), code, url));
     }
 
+    /**
+     * Issues a new code for an unconfirmed account and invalidates earlier unused ones. Does nothing for unknown or
+     * already-confirmed emails, so the caller's response never reveals which emails have accounts.
+     */
     @Transactional
-    public void confirm(String rawToken) {
-        if (rawToken == null || rawToken.isBlank()) throw invalidToken();
-        EmailConfirmationToken token = tokenRepository.findForUpdateByTokenHash(hash(rawToken)).orElseThrow(this::invalidToken);
+    public void resend(String email) {
+        accountRepository.findByEmail(normalize(email))
+                .flatMap(account -> accountRepository.findByIdForUpdate(account.getId()))
+                .filter(account -> !account.isEmailConfirmed())
+                .ifPresent(account -> {
+                    tokenRepository.invalidateUnusedForAccount(account.getId(), Instant.now());
+                    sendConfirmation(account);
+                });
+    }
+
+    /**
+     * Confirms the email when the code matches the account's latest unused code. A wrong code counts as a failed attempt,
+     * and the count must survive the error response, so the invalid-code exception does not roll the transaction back.
+     * No {@link ApiException} may be thrown after the success path has written anything.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public void confirm(String email, String code) {
+        if (email == null || code == null) throw invalidCode();
+        UserAccount account = accountRepository.findByEmail(normalize(email))
+                .flatMap(found -> accountRepository.findByIdForUpdate(found.getId()))
+                .filter(found -> !found.isEmailConfirmed())
+                .orElseThrow(this::invalidCode);
+        EmailConfirmationToken token = tokenRepository.findFirstByAccountIdAndUsedAtIsNullOrderByCreatedAtDesc(account.getId())
+                .orElseThrow(this::invalidCode);
         Instant now = Instant.now();
-        if (!token.isUsableAt(now)) throw invalidToken();
-        UserAccount account = accountRepository.findByIdForUpdate(token.getAccount().getId()).orElseThrow(this::invalidToken);
+        if (!token.isUsableAt(now)) throw invalidCode();
+        if (!VerificationCodes.matches(token.getId(), code, token.getTokenHash())) {
+            token.registerFailedAttempt(now);
+            throw invalidCode();
+        }
         token.markUsed(now);
         account.confirmEmail();
     }
 
-    private String newToken() { byte[] bytes = new byte[32]; RANDOM.nextBytes(bytes); return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); }
-    private String hash(String token) {
-        try { return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
-        catch (Exception exception) { throw new IllegalStateException("SHA-256 indisponível.", exception); }
+    private static String normalize(String email) { return email.trim().toLowerCase(Locale.ROOT); }
+    private ApiException invalidCode() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_EMAIL_CONFIRMATION_CODE", "O código de confirmação é inválido ou expirou.");
     }
-    private ApiException invalidToken() { return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_EMAIL_CONFIRMATION_TOKEN", "O token de confirmação é inválido ou expirou."); }
 }

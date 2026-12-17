@@ -1,15 +1,18 @@
 package app.pequenos.passos.api.auth;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface EmailConfirmationTokenRepository extends JpaRepository<EmailConfirmationToken, UUID> {
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select token from EmailConfirmationToken token join fetch token.account where token.tokenHash = :hash")
-    Optional<EmailConfirmationToken> findForUpdateByTokenHash(@Param("hash") String hash);
+    /** The latest unused token of the account; callers lock the account first, which serializes attempts. */
+    Optional<EmailConfirmationToken> findFirstByAccountIdAndUsedAtIsNullOrderByCreatedAtDesc(UUID accountId);
+
+    @Modifying
+    @Query("update EmailConfirmationToken token set token.usedAt = :now where token.account.id = :accountId and token.usedAt is null")
+    int invalidateUnusedForAccount(@Param("accountId") UUID accountId, @Param("now") Instant now);
 }

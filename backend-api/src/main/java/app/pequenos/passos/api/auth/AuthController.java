@@ -1,10 +1,12 @@
 package app.pequenos.passos.api.auth;
 
 import app.pequenos.passos.api.error.ApiException;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
@@ -45,13 +47,19 @@ public class AuthController {
 
     @PostMapping("/password-resets/confirm")
     public ResponseEntity<Void> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmation request) {
-        passwordResetService.confirm(request.token(), request.newPassword());
+        passwordResetService.confirm(request.email(), request.code(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/email-confirmations")
+    public ResponseEntity<Void> resendEmailConfirmation(@Valid @RequestBody EmailConfirmationResendRequest request) {
+        emailConfirmationService.resend(request.email());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/email-confirmations/confirm")
     public ResponseEntity<Void> confirmEmail(@Valid @RequestBody EmailConfirmationRequest request) {
-        emailConfirmationService.confirm(request.token());
+        emailConfirmationService.confirm(request.email(), request.code());
         return ResponseEntity.noContent().build();
     }
 
@@ -135,8 +143,15 @@ public class AuthController {
     }
     public record RefreshRequest(@Size(max = 128) String refreshToken) { }
     public record PasswordResetRequest(@Email @NotBlank @Size(max = 254) String email) { }
-    public record EmailConfirmationRequest(@NotBlank @Size(max = 128) String token) { }
-    public record PasswordResetConfirmation(@NotBlank @Size(max = 128) String token,
+    public record EmailConfirmationResendRequest(@Email @NotBlank @Size(max = 254) String email) { }
+    public record EmailConfirmationRequest(
+            @Schema(description = "E-mail da conta que recebeu o código.") @Email @NotBlank @Size(max = 254) String email,
+            @Schema(description = "Código de 5 dígitos recebido por e-mail, com zeros à esquerda.", example = "01234")
+            @NotBlank @Pattern(regexp = "^\\d{5}$") String code) { }
+    public record PasswordResetConfirmation(
+            @Schema(description = "E-mail da conta que recebeu o código.") @Email @NotBlank @Size(max = 254) String email,
+            @Schema(description = "Código de 5 dígitos recebido por e-mail, com zeros à esquerda.", example = "01234")
+            @NotBlank @Pattern(regexp = "^\\d{5}$") String code,
             @NotBlank @Size(min = 12, max = 72) String newPassword) { }
     public record SessionResponse(String accessToken, Instant accessTokenExpiresAt, String refreshToken) { }
 }
