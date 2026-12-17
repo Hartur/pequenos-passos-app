@@ -15,16 +15,20 @@ import app.pequenos.passos.api.habitlog.HabitLogRepository;
 import app.pequenos.passos.api.habitlog.HabitLogService;
 import app.pequenos.passos.api.subscription.SubscriptionRepository;
 import app.pequenos.passos.api.subscription.SubscriptionService;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -41,6 +45,9 @@ class SubscriptionIntegrationTests {
     @Autowired HabitService habitService;
     @Autowired HabitLogRepository logRepository;
     @Autowired HabitLogService logService;
+    @Autowired TransactionTemplate transactionTemplate;
+    @Autowired JdbcTemplate jdbcTemplate;
+    @Autowired PlatformTransactionManager transactionManager;
 
     @Test
     void cancelCanBeResumedBeforePeriodEndWithoutCreatingAnotherSubscription() {
@@ -61,19 +68,59 @@ class SubscriptionIntegrationTests {
     }
 
     @Test
-    void activeSimulatedSubscriptionRenewsAtPeriodEnd() {
+    void activeSimulatedSubscriptionRenewsContinuingFromPreviousPeriodEnd() {
         UUID accountId = createAccount();
         var started = subscriptionService.subscribe(accountId);
-        Instant oldEnd = started.periodEndAt();
+        Instant oldEnd = subscriptionRepository.findById(started.id()).orElseThrow().getPeriodEndAt();
 
-        subscriptionService.processDueSubscriptions(oldEnd.plusSeconds(1));
+        subscriptionService.processDueSubscriptions(oldEnd.plus(Duration.ofMinutes(40)));
 
         var renewed = subscriptionRepository.findById(started.id()).orElseThrow();
         assertThat(renewed.getStatus().name()).isEqualTo("ACTIVE");
-        assertThat(renewed.getPeriodStartAt()).isCloseTo(oldEnd.plusSeconds(1),
-                org.assertj.core.api.Assertions.within(1, ChronoUnit.MICROS));
-        assertThat(renewed.getPeriodEndAt()).isAfter(renewed.getPeriodStartAt());
+        assertThat(renewed.getPeriodStartAt()).isEqualTo(oldEnd);
+        assertThat(renewed.getPeriodEndAt()).isEqualTo(oldEnd.plus(Duration.ofDays(30)));
         assertThat(accountRepository.findById(accountId).orElseThrow().getPlan()).isEqualTo(AccountPlan.PREMIUM);
+    }
+
+    @Test
+    void renewalAfterLongDowntimeCatchesUpToThePeriodContainingNow() {
+        UUID accountId = createAccount();
+        var started = subscriptionService.subscribe(accountId);
+        Instant oldEnd = subscriptionRepository.findById(started.id()).orElseThrow().getPeriodEndAt();
+
+        subscriptionService.processDueSubscriptions(oldEnd.plus(Duration.ofDays(65)));
+
+        var renewed = subscriptionRepository.findById(started.id()).orElseThrow();
+        assertThat(renewed.getStatus().name()).isEqualTo("ACTIVE");
+        assertThat(renewed.getPeriodStartAt()).isEqualTo(oldEnd.plus(Duration.ofDays(60)));
+        assertThat(renewed.getPeriodEndAt()).isEqualTo(oldEnd.plus(Duration.ofDays(90)));
+    }
+
+    @Test
+    void renewalRechecksSubscriptionStateUnderLockInsteadOfUsingAlreadyLoadedData() {
+        UUID accountId = createAccount();
+        var started = subscriptionService.subscribe(accountId);
+        Instant oldEnd = subscriptionRepository.findById(started.id()).orElseThrow().getPeriodEndAt();
+
+        var concurrentTransaction = new TransactionTemplate(transactionManager);
+        concurrentTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        transactionTemplate.executeWithoutResult(status -> {
+            // Loads the subscription as ACTIVE into the persistence context, as a read before the lock would.
+            assertThat(subscriptionRepository.findById(started.id()).orElseThrow().getStatus().name())
+                    .isEqualTo("ACTIVE");
+            // A concurrent cancellation commits in the database meanwhile, in its own transaction.
+            concurrentTransaction.executeWithoutResult(concurrent -> jdbcTemplate.update(
+                    "update app.subscription set status = 'CANCELED', cancel_at_period_end = true where id = ?",
+                    started.id()));
+
+            subscriptionService.processDueSubscriptions(oldEnd.plusSeconds(1));
+        });
+
+        var processed = subscriptionRepository.findById(started.id()).orElseThrow();
+        assertThat(processed.getStatus().name()).isEqualTo("EXPIRED");
+        assertThat(processed.getPeriodEndAt()).isEqualTo(oldEnd);
+        assertThat(accountRepository.findById(accountId).orElseThrow().getPlan()).isEqualTo(AccountPlan.FREE);
     }
 
     @Test
@@ -82,10 +129,19 @@ class SubscriptionIntegrationTests {
         var started = subscriptionService.subscribe(accountId);
         UUID keepId = UUID.randomUUID();
         UUID removeId = UUID.randomUUID();
-        createHabit(accountId, keepId, "Leitura");
-        createHabit(accountId, removeId, "Caminhada");
+        createHabitWithGoal(accountId, keepId, "Leitura");
+        createHabitWithGoal(accountId, removeId, "Caminhada");
         UUID keepLog = addLog(accountId, keepId, LocalDate.now());
         UUID removeLog = addLog(accountId, removeId, LocalDate.now());
+        // Another account, premium as well, whose habit must survive the removal of the first account's hidden habit.
+        UUID otherAccountId = createAccount();
+        subscriptionService.subscribe(otherAccountId);
+        UUID otherHabitId = UUID.randomUUID();
+        createHabitWithGoal(otherAccountId, otherHabitId, "Meditação");
+        UUID otherLog = addLog(otherAccountId, otherHabitId, LocalDate.now());
+        assertThat(goalHistoryCount(keepId)).isEqualTo(1);
+        assertThat(goalHistoryCount(removeId)).isEqualTo(1);
+        assertThat(goalHistoryCount(otherHabitId)).isEqualTo(1);
 
         subscriptionService.cancel(accountId);
         Instant expiredAt = subscriptionRepository.findById(started.id()).orElseThrow().getPeriodEndAt().plusSeconds(1);
@@ -113,9 +169,22 @@ class SubscriptionIntegrationTests {
         assertThat(removed).isEqualTo(1);
         assertThat(habitRepository.existsById(keepId)).isTrue();
         assertThat(logRepository.existsById(keepLog)).isTrue();
+        assertThat(goalHistoryCount(keepId)).isEqualTo(1);
         assertThat(habitRepository.existsById(removeId)).isFalse();
         assertThat(logRepository.existsById(removeLog)).isFalse();
+        assertThat(goalHistoryCount(removeId)).isZero();
+        assertThat(habitRepository.existsById(otherHabitId)).isTrue();
+        assertThat(logRepository.existsById(otherLog)).isTrue();
+        assertThat(goalHistoryCount(otherHabitId)).isEqualTo(1);
+        assertThat(rowCount("app.habit", accountId)).isEqualTo(1);
+        assertThat(rowCount("app.habit_log", accountId)).isEqualTo(1);
+        assertThat(rowCount("app.habit_goal_history", accountId)).isEqualTo(1);
+        assertThat(rowCount("app.habit", otherAccountId)).isEqualTo(1);
+        assertThat(rowCount("app.habit_log", otherAccountId)).isEqualTo(1);
+        assertThat(rowCount("app.habit_goal_history", otherAccountId)).isEqualTo(1);
+        assertThat(rowCount("app.subscription", accountId)).isEqualTo(1);
         assertThat(accountRepository.findById(accountId).orElseThrow().getPlan()).isEqualTo(AccountPlan.FREE);
+        assertThat(accountRepository.findById(otherAccountId).orElseThrow().getPlan()).isEqualTo(AccountPlan.PREMIUM);
     }
 
     @Test
@@ -189,6 +258,21 @@ class SubscriptionIntegrationTests {
     private Habit createHabit(UUID accountId, UUID habitId, String name) {
         return habitService.create(accountId, new HabitService.HabitData(habitId, name, null, null, null,
                 null, null, List.of(), null, null, LocalDate.now()));
+    }
+
+    private Habit createHabitWithGoal(UUID accountId, UUID habitId, String name) {
+        return habitService.create(accountId, new HabitService.HabitData(habitId, name, null, null, "minutos",
+                new java.math.BigDecimal("10"), null, List.of(), null, null, LocalDate.now()));
+    }
+
+    private int goalHistoryCount(UUID habitId) {
+        return jdbcTemplate.queryForObject("select count(*) from app.habit_goal_history where habit_id = ?",
+                Integer.class, habitId);
+    }
+
+    private int rowCount(String table, UUID accountId) {
+        return jdbcTemplate.queryForObject("select count(*) from " + table + " where account_id = ?",
+                Integer.class, accountId);
     }
 
     private UUID addLog(UUID accountId, UUID habitId, LocalDate date) {

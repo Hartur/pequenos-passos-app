@@ -22,6 +22,9 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
     @Query("select subscription from Subscription subscription join fetch subscription.account where subscription.id = :id")
     Optional<Subscription> findByIdForUpdate(@Param("id") UUID id);
 
+    @Query("select subscription.account.id from Subscription subscription where subscription.id = :id")
+    Optional<UUID> findAccountIdById(@Param("id") UUID id);
+
     @Query("select subscription.id from Subscription subscription where subscription.status in :statuses and subscription.periodEndAt <= :now order by subscription.periodEndAt")
     List<UUID> findDueIds(@Param("statuses") List<SubscriptionStatus> statuses, @Param("now") Instant now);
 }

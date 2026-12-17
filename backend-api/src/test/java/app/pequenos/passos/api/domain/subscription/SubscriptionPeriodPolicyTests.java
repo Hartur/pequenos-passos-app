@@ -19,6 +19,31 @@ class SubscriptionPeriodPolicyTests {
     }
 
     @Test
+    void renewalStartsAtPreviousPeriodEndRegardlessOfSchedulerDelay() {
+        Instant previousEnd = Instant.parse("2026-12-01T10:00:00Z");
+
+        assertThat(policy.renewalStart(previousEnd, Instant.parse("2026-12-01T10:59:00Z"), Duration.ofDays(30)))
+                .isEqualTo(previousEnd);
+    }
+
+    @Test
+    void renewalAfterSeveralMissedPeriodsCatchesUpToThePeriodContainingNow() {
+        Instant previousEnd = Instant.parse("2026-12-01T10:00:00Z");
+
+        assertThat(policy.renewalStart(previousEnd, Instant.parse("2027-02-05T00:00:00Z"), Duration.ofDays(30)))
+                .isEqualTo(Instant.parse("2027-01-30T10:00:00Z"));
+    }
+
+    @Test
+    void renewalAtExactPeriodBoundaryStartsTheNextPeriod() {
+        Instant previousEnd = Instant.parse("2026-12-01T10:00:00Z");
+
+        assertThat(policy.renewalStart(previousEnd, previousEnd, Duration.ofDays(30))).isEqualTo(previousEnd);
+        assertThat(policy.renewalStart(previousEnd, Instant.parse("2026-12-31T10:00:00Z"), Duration.ofDays(30)))
+                .isEqualTo(Instant.parse("2026-12-31T10:00:00Z"));
+    }
+
+    @Test
     void schedulesRemovalThreeCalendarMonthsAfterDowngrade() {
         assertThat(policy.removalDate(Instant.parse("2026-01-31T12:00:00Z")))
                 .isEqualTo(Instant.parse("2026-04-30T12:00:00Z"));

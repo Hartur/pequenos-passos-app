@@ -8,33 +8,49 @@ import app.pequenos.passos.api.domain.subscription.SubscriptionStatus;
 import app.pequenos.passos.api.error.ApiException;
 import app.pequenos.passos.api.habit.Habit;
 import app.pequenos.passos.api.habit.HabitRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class SubscriptionService {
     public static final String PAYMENT_NOTICE = "O pagamento é simulado. Nenhuma cobrança é feita.";
+    private static final Logger logger = LoggerFactory.getLogger(SubscriptionService.class);
 
     private final SubscriptionRepository subscriptionRepository;
     private final UserAccountRepository accountRepository;
     private final HabitRepository habitRepository;
     private final PaymentGateway paymentGateway;
     private final Duration subscriptionPeriod;
+    private final EntityManager entityManager;
+    private final TransactionTemplate itemTransaction;
     private final SubscriptionPeriodPolicy periodPolicy = new SubscriptionPeriodPolicy();
 
     public SubscriptionService(SubscriptionRepository subscriptionRepository,
             UserAccountRepository accountRepository, HabitRepository habitRepository,
-            PaymentGateway paymentGateway, Duration subscriptionPeriod) {
+            PaymentGateway paymentGateway, Duration subscriptionPeriod, EntityManager entityManager,
+            PlatformTransactionManager transactionManager) {
         this.subscriptionRepository = subscriptionRepository;
         this.accountRepository = accountRepository;
         this.habitRepository = habitRepository;
         this.paymentGateway = paymentGateway;
         this.subscriptionPeriod = subscriptionPeriod;
+        this.entityManager = entityManager;
+        // Cada item das tarefas agendadas roda na própria transação: uma falha desfaz só aquele item
+        // e os bloqueios da conta são liberados ao fim de cada item, não do lote inteiro.
+        this.itemTransaction = new TransactionTemplate(transactionManager);
+        this.itemTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Transactional(readOnly = true)
@@ -139,65 +155,87 @@ public class SubscriptionService {
         account.setActiveHabitChoicePending(false);
     }
 
-    @Transactional
+    /** Não é transacional: cada assinatura vencida é processada em uma transação própria. */
     public int processDueSubscriptions(Instant now) {
         List<UUID> dueIds = subscriptionRepository.findDueIds(
                 List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELED), now);
         int processed = 0;
         for (UUID id : dueIds) {
-            if (processDueSubscription(id, now)) processed++;
+            try {
+                if (Boolean.TRUE.equals(itemTransaction.execute(status -> processDueSubscription(id, now)))) {
+                    processed++;
+                }
+            } catch (RuntimeException e) {
+                logger.warn("Falha ao processar o fim de período da assinatura {}", id, e);
+            }
         }
         return processed;
     }
 
-    @Transactional
+    /** Não é transacional: as remoções de cada conta são processadas em uma transação própria. */
     public int processDueRemovals(Instant now) {
         int removed = 0;
         for (UUID accountId : habitRepository.findAccountIdsWithDueRemoval(now)) {
-            UserAccount account = accountRepository.findByIdForUpdate(accountId).orElse(null);
-            if (account == null) continue;
-            List<Habit> due = habitRepository.findByAccountIdAndRemovalScheduledAtLessThanEqual(accountId, now);
-            if (due.isEmpty()) continue;
-
-            if (account.isActiveHabitChoicePending()) {
-                UUID keepId = habitRepository.findHabitToKeepWhenChoiceExpires(accountId).orElse(null);
-                if (keepId != null) {
-                    for (Habit habit : habitRepository.findByAccountIdAndHiddenAtIsNull(accountId)) {
-                        if (habit.getId().equals(keepId)) habit.keepAfterPlanDowngrade();
-                        else habit.hideForPlanDowngrade(now);
-                    }
-                } else {
-                    habitRepository.findByAccountIdAndHiddenAtIsNull(accountId)
-                            .forEach(habit -> habit.hideForPlanDowngrade(now));
-                }
-                account.setActiveHabitChoicePending(false);
-            }
-
-            List<Habit> hiddenDue = habitRepository.findByAccountIdAndHiddenAtIsNotNull(accountId).stream()
-                    .filter(habit -> habit.getRemovalScheduledAt() != null && !habit.getRemovalScheduledAt().isAfter(now))
-                    .toList();
-            if (!hiddenDue.isEmpty()) {
-                habitRepository.deleteAllInBatch(hiddenDue);
-                removed += hiddenDue.size();
+            try {
+                Integer count = itemTransaction.execute(status -> processDueRemovalsForAccount(accountId, now));
+                if (count != null) removed += count;
+            } catch (RuntimeException e) {
+                logger.warn("Falha ao remover os hábitos vencidos da conta {}", accountId, e);
             }
         }
         return removed;
     }
 
+    private int processDueRemovalsForAccount(UUID accountId, Instant now) {
+        UserAccount account = accountRepository.findByIdForUpdate(accountId).orElse(null);
+        if (account == null) return 0;
+        List<Habit> due = habitRepository.findByAccountIdAndRemovalScheduledAtLessThanEqual(accountId, now);
+        if (due.isEmpty()) return 0;
+
+        if (account.isActiveHabitChoicePending()) {
+            UUID keepId = habitRepository.findHabitToKeepWhenChoiceExpires(accountId).orElse(null);
+            if (keepId != null) {
+                for (Habit habit : habitRepository.findByAccountIdAndHiddenAtIsNull(accountId)) {
+                    if (habit.getId().equals(keepId)) habit.keepAfterPlanDowngrade();
+                    else habit.hideForPlanDowngrade(now);
+                }
+            } else {
+                habitRepository.findByAccountIdAndHiddenAtIsNull(accountId)
+                        .forEach(habit -> habit.hideForPlanDowngrade(now));
+            }
+            account.setActiveHabitChoicePending(false);
+        }
+
+        List<Habit> hiddenDue = habitRepository.findByAccountIdAndHiddenAtIsNotNull(accountId).stream()
+                .filter(habit -> habit.getRemovalScheduledAt() != null && !habit.getRemovalScheduledAt().isAfter(now))
+                .toList();
+        if (!hiddenDue.isEmpty()) {
+            habitRepository.deleteAllInBatch(hiddenDue);
+            return hiddenDue.size();
+        }
+        return 0;
+    }
+
     private boolean processDueSubscription(UUID subscriptionId, Instant now) {
-        Subscription unlocked = subscriptionRepository.findById(subscriptionId).orElse(null);
-        if (unlocked == null) return false;
-        UUID accountId = unlocked.getAccount().getId();
+        // Mesma ordem de bloqueio de subscribe/cancel/resume: primeiro a conta, depois a assinatura.
+        // Só o id da conta é lido antes do bloqueio, para não carregar a assinatura com dados antigos.
+        UUID accountId = subscriptionRepository.findAccountIdById(subscriptionId).orElse(null);
+        if (accountId == null) return false;
         UserAccount account = accountRepository.findByIdForUpdate(accountId).orElse(null);
         if (account == null) return false;
         Subscription subscription = subscriptionRepository.findByIdForUpdate(subscriptionId).orElse(null);
-        if (subscription == null || subscription.getStatus() == SubscriptionStatus.EXPIRED
+        if (subscription == null) return false;
+        // Se a assinatura já estava no contexto de persistência, a consulta com bloqueio devolve a instância
+        // gerenciada sem atualizar o estado. O refresh relê a linha já bloqueada antes de decidir.
+        entityManager.refresh(subscription, LockModeType.PESSIMISTIC_WRITE);
+        if (subscription.getStatus() == SubscriptionStatus.EXPIRED
                 || subscription.getPeriodEndAt().isAfter(now)) return false;
 
         if (subscription.getStatus() == SubscriptionStatus.ACTIVE && !subscription.isCancelAtPeriodEnd()) {
             PaymentGateway.PaymentApproval approval = paymentGateway.approvePremiumSubscription(accountId);
             if (approval.approved()) {
-                subscription.renew(now, periodPolicy.endOfPeriod(now, subscriptionPeriod), now);
+                Instant start = periodPolicy.renewalStart(subscription.getPeriodEndAt(), now, subscriptionPeriod);
+                subscription.renew(start, periodPolicy.endOfPeriod(start, subscriptionPeriod), now);
                 return true;
             }
         }
