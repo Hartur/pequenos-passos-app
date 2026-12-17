@@ -1,0 +1,17 @@
+<div class="brand-panel">
+  <div class="brand">
+    <app-brand-logo [size]="44" />
+    <span>Pequenos Passos</span>
+  </div>
+  <p class="slogan">Um passo de cada vez, todos os dias.</p>
+  <svg class="trail" width="320" height="90" viewBox="0 0 320 90" aria-hidden="true" focusable="false">
+    @for (step of trail; track step.x) {
+      <g class="footprint" [class.highlight]="$last" [attr.transform]="'translate(' + step.x + ' ' + step.y + ') rotate(70)'">
+        <ellipse rx="6" ry="10" /><circle cx="-4" cy="-14" r="2.2" /><circle cx="1" cy="-15.5" r="2" /><circle cx="5" cy="-14" r="1.7" />
+      </g>
+    }
+  </svg>
+</div>
+<div class="form-column">
+  <div class="form-area"><ng-content /></div>
+</div>

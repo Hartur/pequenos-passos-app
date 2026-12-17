@@ -25,6 +25,18 @@ describe('PasswordReset', () => {
     expect(component).toBeTruthy();
   });
 
+  it('offers a new link when the token is rejected', async () => {
+    component.form.setValue({ password: 'SufficientPass123', confirmation: 'SufficientPass123' });
+    component.submit();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/auth/password-resets/confirm')
+      .flush(null, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Solicite uma nova recuperação');
+    expect(element.querySelector('a[href="/recuperar-senha"]')).not.toBeNull();
+  });
+
   it('submits the reset token and new password', () => {
     component.form.controls.password.setValue('SufficientPass123');
     component.form.controls.confirmation.setValue('SufficientPass123');

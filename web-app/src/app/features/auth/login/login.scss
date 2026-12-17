@@ -1,10 +1,1 @@
-:host { display: grid; min-height: 75vh; place-items: center; padding: 1rem; }
-.access-card { width: min(100%, 28rem); padding: 2rem; border: 1px solid #e8e2f1; border-radius: 1.25rem; background: #fff; box-shadow: 0 1rem 3rem #2f1e4b12; }
-h1 { margin: .25rem 0 1.5rem; color: #302345; font-size: 1.8rem; }
-.eyebrow { color: #6d5687; }
-form { display: grid; gap: .65rem; }
-label { margin-top: .55rem; font-weight: 600; }
-input { min-height: 2.8rem; padding: .55rem .75rem; border: 1px solid #c9c1d4; border-radius: .55rem; font: inherit; }
-button { min-height: 2.8rem; margin-top: .8rem; border: 0; border-radius: .6rem; background: #6741a5; color: white; font: inherit; font-weight: 650; cursor: pointer; }
-button:disabled { opacity: .65; cursor: wait; }
-.text-button { padding: 0; border: 0; background: none; color: #59338c; text-decoration: underline; cursor: pointer; }
+@use '../register/register';

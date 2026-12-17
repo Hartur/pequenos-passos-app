@@ -1,12 +1,25 @@
-<section class="access-card" aria-labelledby="register-title">
+<app-access-layout>
+<section aria-labelledby="register-title">
   <p class="eyebrow">Comece no seu ritmo</p><h1 id="register-title">Crie sua conta</h1>
   @if (submitted()) { <p role="status">Conta criada. Enviamos um link de confirmação para o e-mail informado. Confirme seu e-mail antes de entrar.</p> }
-  @else { <form [formGroup]="form" (ngSubmit)="submit()">
-    <label for="displayName">Como podemos chamar você?</label><input id="displayName" autocomplete="name" formControlName="displayName" required />
-    <label for="email">E-mail</label><input id="email" type="email" autocomplete="email" formControlName="email" required />
-    <label for="password">Senha (mínimo de 12 caracteres)</label><input id="password" type="password" autocomplete="new-password" formControlName="password" required />
-    <button type="submit" [disabled]="busy()">{{ busy() ? 'Criando…' : 'Criar conta' }}</button>
-  </form> }
-  @if (error()) { <p role="alert">{{ error() }}</p> }
-  <p>Já tem conta? <a routerLink="/entrar">Entrar</a></p>
+  @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="displayName">Como podemos chamar você?</label>
+      <input id="displayName" autocomplete="name" formControlName="displayName" required
+        [attr.aria-invalid]="attempted() && form.controls.displayName.invalid" [attr.aria-describedby]="attempted() && form.controls.displayName.invalid ? 'displayName-error' : null" />
+      @if (attempted() && form.controls.displayName.invalid) { <p id="displayName-error" role="alert">Informe um nome com até 80 caracteres.</p> }
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="email" formControlName="email" required
+        [attr.aria-invalid]="attempted() && form.controls.email.invalid" [attr.aria-describedby]="attempted() && form.controls.email.invalid ? 'email-error' : null" />
+      @if (attempted() && form.controls.email.invalid) { <p id="email-error" role="alert">Informe um e-mail válido.</p> }
+      <label for="password">Senha (mínimo de 12 caracteres)</label>
+      <input id="password" type="password" autocomplete="new-password" formControlName="password" required
+        [attr.aria-invalid]="attempted() && form.controls.password.invalid" [attr.aria-describedby]="attempted() && form.controls.password.invalid ? 'password-error' : null" />
+      @if (attempted() && form.controls.password.invalid) { <p id="password-error" role="alert">A senha precisa ter entre 12 e 72 caracteres.</p> }
+      <button type="submit" [disabled]="busy()">{{ busy() ? 'Criando…' : 'Criar conta' }}</button>
+    </form>
+  }
+  @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+  <p class="switch">Já tem conta? <a routerLink="/entrar">Entrar</a></p>
 </section>
+</app-access-layout>

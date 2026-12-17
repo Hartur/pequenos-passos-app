@@ -1,11 +1,21 @@
-<section class="access-card" aria-labelledby="login-title">
+<app-access-layout>
+<section aria-labelledby="login-title">
   <p class="eyebrow">Bem-vinda(o) de volta</p><h1 id="login-title">Entre na sua conta</h1>
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <label for="email">E-mail</label><input id="email" type="email" autocomplete="email" formControlName="email" required />
-    <label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" formControlName="password" required />
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="email" formControlName="email" required
+        [attr.aria-invalid]="attempted() && form.controls.email.invalid" [attr.aria-describedby]="attempted() && form.controls.email.invalid ? 'email-error' : null" />
+      @if (attempted() && form.controls.email.invalid) { <p id="email-error" role="alert">Informe um e-mail válido.</p> }
+      <div class="label-row">
+        <label for="password">Senha</label>
+        <a routerLink="/recuperar-senha">Esqueci minha senha</a>
+      </div>
+      <input id="password" type="password" autocomplete="current-password" formControlName="password" required
+        [attr.aria-invalid]="attempted() && form.controls.password.invalid" [attr.aria-describedby]="attempted() && form.controls.password.invalid ? 'password-error' : null" />
+      @if (attempted() && form.controls.password.invalid) { <p id="password-error" role="alert">Informe sua senha.</p> }
     <button type="submit" [disabled]="busy()">{{ busy() ? 'Entrando…' : 'Entrar' }}</button>
   </form>
-  @if (error()) { <p role="alert">{{ error() }}</p> }
-  <a class="text-button" routerLink="/recuperar-senha">Esqueci minha senha</a>
-  <p>Ainda não tem conta? <a routerLink="/cadastro">Criar conta</a></p>
+  @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+  <p class="switch">Ainda não tem conta? <a routerLink="/cadastro">Criar conta</a></p>
 </section>
+</app-access-layout>

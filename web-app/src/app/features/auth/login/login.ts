@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 import { HttpErrorResponse } from '@angular/common/http';
+import { AccessLayout } from '../access-layout/access-layout';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AccessLayout],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -15,11 +16,14 @@ export class Login {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   readonly busy = signal(false);
+  // Os erros de campo só aparecem após o envio, para não mover os links ao sair de um campo.
+  readonly attempted = signal(false);
   readonly error = signal('');
   readonly form = this.fb.nonNullable.group({ email: ['', [Validators.required, Validators.email]], password: ['', Validators.required] });
 
   submit(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    this.attempted.set(true);
+    if (this.form.invalid) return;
     this.busy.set(true); this.error.set('');
     this.auth.login(this.form.getRawValue()).subscribe({
       next: () => { const returnUrl = new URLSearchParams(globalThis.location.search).get('returnUrl') || '/hoje'; void this.router.navigateByUrl(returnUrl); },
@@ -27,6 +31,4 @@ export class Login {
       complete: () => this.busy.set(false),
     });
   }
-
-  unavailable(feature: string): void { globalThis.alert(`${feature} ainda não foi desenvolvido.`); }
 }

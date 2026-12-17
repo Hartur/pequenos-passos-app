@@ -3,8 +3,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FeatureApi } from '../../feature-api.service';
+import { AccessLayout } from '../access-layout/access-layout';
 
-@Component({ selector: 'app-password-reset-request', imports: [ReactiveFormsModule, RouterLink], templateUrl: './password-reset-request.html', styleUrl: './password-reset-request.scss' })
+@Component({ selector: 'app-password-reset-request', imports: [ReactiveFormsModule, RouterLink, AccessLayout], templateUrl: './password-reset-request.html', styleUrl: './password-reset-request.scss' })
 export class PasswordResetRequest {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(FeatureApi);
