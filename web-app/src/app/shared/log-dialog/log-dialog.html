@@ -1,0 +1,62 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <header>
+    <div>
+      <h2 mat-dialog-title>{{ data.habit.name }}</h2>
+      <p class="when">{{ data.when }}@if (goal) { · Meta: {{ goal.toLocaleString('pt-BR') }} {{ data.habit.unit }} }</p>
+    </div>
+    <button type="button" class="close" aria-label="Fechar" [disabled]="saving()" mat-dialog-close>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </header>
+
+  <mat-dialog-content>
+    <div class="field">
+      <label for="log-quantity">Quanto você fez?</label>
+      <div class="stepper">
+        <button type="button" class="step" aria-label="Diminuir" (click)="step(-1)">−</button>
+        <div class="value">
+          <input id="log-quantity" type="number" min="0" inputmode="decimal" formControlName="quantity" />
+          @if (data.habit.unit) { <span>{{ data.habit.unit }}</span> }
+        </div>
+        <button type="button" class="step" aria-label="Aumentar" (click)="step(1)">+</button>
+      </div>
+      @if (form.controls.quantity.invalid) { <p class="error">Informe um número de 0 a 999.999.999.</p> }
+    </div>
+
+    @if (goal) {
+      <app-progress-bar [value]="quantity() ?? 0" [max]="goal" />
+      <p class="status" aria-live="polite" [attr.data-state]="stateOf(status())">
+        <app-log-status-icon [state]="stateOf(status())" />{{ describe() }}
+      </p>
+      <div class="row">
+        <button mat-stroked-button type="button" (click)="shortcut(0)">Não fiz</button>
+        <button mat-stroked-button type="button" (click)="shortcut(0.5)">Metade</button>
+        <button mat-stroked-button type="button" (click)="shortcut(1)">Meta toda</button>
+      </div>
+    } @else {
+      <div class="row" role="group" aria-label="Resultado">
+        @for (choice of choices; track choice.status) {
+          <button mat-stroked-button type="button" class="choice" [attr.aria-pressed]="status() === choice.status" (click)="status.set(choice.status)">
+            <app-log-status-icon [state]="stateOf(choice.status)" />{{ choice.label }}
+          </button>
+        }
+      </div>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Duração em minutos (opcional)</mat-label>
+      <input matInput type="number" min="0" max="1440" inputmode="numeric" formControlName="durationMinutes" />
+      <mat-error>Use um número inteiro de 0 a 1440.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Observação (opcional)</mat-label>
+      <textarea matInput rows="2" maxlength="1000" formControlName="observation"></textarea>
+    </mat-form-field>
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-stroked-button type="button" [disabled]="saving()" mat-dialog-close>Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="!status() || form.invalid || saving()">{{ saving() ? 'Salvando…' : 'Salvar registro' }}</button>
+  </mat-dialog-actions>
+</form>

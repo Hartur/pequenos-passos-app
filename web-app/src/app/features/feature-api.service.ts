@@ -9,10 +9,13 @@ export interface Habit {
 }
 export interface HabitLog {
   id: string; habitId: string; date: string; status: 'DONE' | 'PARTIALLY_DONE' | 'NOT_DONE';
-  quantity?: number; durationMinutes?: number; observation?: string;
+  quantity?: number; durationMinutes?: number; observation?: string; occurredAt?: string;
 }
+export type LogWrite = Omit<HabitLog, 'habitId'> & { timezone: string };
 export interface DayReport { date: string; statuses: Array<'DONE'|'PARTIALLY_DONE'|'NOT_DONE'|'NO_RECORD'>; }
-export interface HabitReport { id: string; name: string; archived: boolean; days: DayReport[]; }
+export interface HabitReport {
+  id: string; name: string; frequency: Habit['frequency']; daysOfWeek: number[]; archived: boolean; days: DayReport[];
+}
 export interface PlanInfo { plan: 'FREE'|'PREMIUM'; limits: Record<string, number>; usage: { activeHabits: number; dailyLogs: number }; }
 export interface Subscription { status: string; periodEndAt?: string; cancelAtPeriodEnd?: boolean; paymentSimulated: boolean; hiddenHabitCount: number; removalAt?: string; paymentNotice?: string; }
 export interface ActiveHabitChoice { pending: boolean; removalAt?: string; candidates: Array<{ id: string; name: string; category?: string; lastLogDate?: string; removalScheduledAt?: string }> }
@@ -30,7 +33,6 @@ export class FeatureApi {
   private notifyAccountChange<T>(request: Observable<T>): Observable<T> {
     return request.pipe(tap(() => this.accountChanges.next()));
   }
-  private readonly dailyLogIds = new Map<string, string>();
 
   habits(): Observable<Habit[]> { return this.http.get<Habit[]>(`${this.base}/habits`); }
   saveHabit(habit: Partial<Habit>): Observable<Habit> {
@@ -43,12 +45,12 @@ export class FeatureApi {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http.get<HabitLog[]>(`${this.base}/habits/${id}/logs`, { params });
   }
-  saveLog(habitId: string, log: Partial<HabitLog> & { date: string; timezone: string; status: HabitLog['status'] }): Observable<HabitLog> {
-    const key = `${habitId}:${log.date}`;
-    const id = log.id ?? this.dailyLogIds.get(key) ?? crypto.randomUUID();
-    this.dailyLogIds.set(key, id);
-    return this.http.put<HabitLog>(`${this.base}/habits/${habitId}/logs/${id}`, { ...log, source: 'WEB' });
+  /** Cria ou substitui o registro `log.id`. Campos opcionais omitidos são apagados pela API. */
+  saveLog(habitId: string, log: LogWrite): Observable<HabitLog> {
+    const { id, ...body } = log;
+    return this.http.put<HabitLog>(`${this.base}/habits/${habitId}/logs/${id}`, { ...body, source: 'WEB' });
   }
+  deleteLog(habitId: string, logId: string): Observable<void> { return this.http.delete<void>(`${this.base}/habits/${habitId}/logs/${logId}`); }
   report(from: string, to: string): Observable<{ from: string; to: string; habits: HabitReport[] }> {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http.get<{ from: string; to: string; habits: HabitReport[] }>(`${this.base}/reports/daily`, { params });

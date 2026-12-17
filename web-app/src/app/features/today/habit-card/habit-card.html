@@ -1,0 +1,22 @@
+<article [attr.data-state]="state()">
+  <div class="identity">
+    <app-category-icon [category]="habit().category" />
+    <div class="text">
+      <h3 [title]="habit().name">{{ habit().name }}</h3>
+      @if (meta()) { <p>{{ meta() }}</p> }
+    </div>
+  </div>
+  <div class="progress">
+    @if (habit().goal) { <app-progress-bar [value]="amount() ?? 0" [max]="habit().goal!" /> }
+    <p class="status"><app-log-status-icon [state]="state()" /><span>{{ progress() }}</span></p>
+    @if (premium() && item().logs.length) {
+      <p class="count">{{ item().logs.length === 1 ? '1 registro neste dia' : item().logs.length + ' registros neste dia' }}</p>
+    }
+  </div>
+  <div class="actions">
+    <button mat-stroked-button type="button" class="detail" [disabled]="busy()" disabledInteractive [attr.aria-label]="'Detalhar ' + habit().name" (click)="busy() || detail.emit()">Detalhar</button>
+    <button type="button" class="check" [attr.aria-disabled]="busy()" [attr.aria-label]="(state() === 'done' ? 'Desmarcar ' : 'Concluir ') + habit().name" (click)="toggle.emit()">
+      @if (state() !== 'none') { <app-log-status-icon [state]="state()" /> }
+    </button>
+  </div>
+</article>

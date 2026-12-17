@@ -1,28 +1,68 @@
-<section class="page-heading">
-  <div><p class="eyebrow">Seu progresso, um passo de cada vez</p><h1>Hoje</h1><p>Um registro simples já ajuda a acompanhar sua jornada.</p></div>
-  <mat-form-field appearance="outline" class="date-field"><mat-label>Dia em foco</mat-label><input matInput [matDatepicker]="picker" [ngModel]="selectedDate()" (dateChange)="changeDate($event.value)"><mat-datepicker-toggle matIconSuffix [for]="picker"/><mat-datepicker #picker/></mat-form-field>
-</section>
-<p class="inline-error" role="status" *ngIf="error()">{{ error() }}</p>
-<div class="loading" *ngIf="loading()"><mat-spinner diameter="34"/><span>Carregando seus hábitos…</span></div>
-<ng-container *ngIf="!loading()">
-  <div class="summary"><span class="summary-icon">✦</span><span><strong>{{ logs().length }} registros</strong> neste dia</span><span class="summary-date">{{ selectedDate() | date:'EEEE, d MMMM':'':'pt-BR' }}</span></div>
-  <div class="habit-grid" *ngIf="visibleHabits().length; else empty">
-    <mat-card class="habit-card" *ngFor="let habit of visibleHabits()">
-      <div class="habit-top"><span class="category-dot">●</span><span class="category">{{ habit.category || 'Meu hábito' }}</span><span class="spacer"></span><span class="goal" *ngIf="habit.goal">Meta {{ habit.goal }} {{ habit.unit }}</span></div>
-      <h2>{{ habit.name }}</h2><p class="description">{{ habit.description || habit.context || 'Cada pequeno passo conta.' }}</p>
-      <div class="status" [class.done]="statusFor(habit) === 'DONE'" [class.partial]="statusFor(habit) === 'PARTIALLY_DONE'">
-        <span aria-hidden="true">{{ statusFor(habit) === 'DONE' ? '✓' : statusFor(habit) === 'PARTIALLY_DONE' ? '◐' : '○' }}</span>
-        {{ statusFor(habit) === 'DONE' ? 'Realizado' : statusFor(habit) === 'PARTIALLY_DONE' ? 'Parcialmente realizado' : statusFor(habit) === 'NOT_DONE' ? 'Não realizado' : 'Sem registro' }}
-      </div>
-      <div class="actions"><button mat-flat-button color="primary" (click)="record(habit, 'DONE')">{{ statusFor(habit) === 'DONE' ? 'Atualizar registro' : 'Registrar realizado' }}</button><button mat-stroked-button (click)="record(habit, 'PARTIALLY_DONE')">Parcial</button></div>
-      <button mat-button type="button" (click)="openComplement(habit)">Adicionar quantidade, duração ou observação</button>
-      <div class="complement-form" *ngIf="complementing() === habit.id">
-        <mat-form-field appearance="outline"><mat-label>Quantidade (opcional)</mat-label><input matInput type="number" min="0" [(ngModel)]="quantity"></mat-form-field>
-        <mat-form-field appearance="outline"><mat-label>Duração em minutos (opcional)</mat-label><input matInput type="number" min="0" max="1440" [(ngModel)]="durationMinutes"></mat-form-field>
-        <mat-form-field appearance="outline"><mat-label>Observação (opcional)</mat-label><textarea matInput maxlength="1000" rows="2" [(ngModel)]="observation"></textarea></mat-form-field>
-        <div class="actions"><button mat-button type="button" (click)="complementing.set(null)">Cancelar</button><button mat-flat-button color="primary" type="button" (click)="saveComplement(habit, 'DONE')">Salvar como realizado</button><button mat-stroked-button type="button" (click)="saveComplement(habit, 'PARTIALLY_DONE')">Salvar como parcial</button></div>
-      </div>
-    </mat-card>
+<header class="heading">
+  <div class="title">
+    <p>{{ dateLabel() }}</p>
+    <h1 [title]="account.name() ?? ''">{{ greeting() }}</h1>
   </div>
-  <ng-template #empty><mat-card class="empty-card"><span class="empty-icon">☀</span><h2>Um dia de cada vez</h2><p>Nenhum hábito está programado para este dia. Seu progresso continua aqui quando quiser retomar.</p><a mat-button routerLink="/habitos">Ver meus hábitos</a></mat-card></ng-template>
-</ng-container>
+  <a mat-stroked-button routerLink="/habitos"><span aria-hidden="true">＋&nbsp;</span>Novo hábito</a>
+</header>
+
+<nav class="week-nav" aria-label="Semana">
+  <button mat-stroked-button type="button" class="previous" aria-label="Semana anterior" (click)="changeWeek(-1)"><span aria-hidden="true">‹</span></button>
+  <p aria-live="polite">{{ weekLabel() }}</p>
+  <button mat-stroked-button type="button" class="next" aria-label="Próxima semana" [disabled]="currentWeek()" disabledInteractive (click)="changeWeek(1)"><span aria-hidden="true">›</span></button>
+</nav>
+
+<app-week-strip [days]="week()" [states]="weekStates()" [selected]="selected()" [today]="today()" (pick)="selectDay($event)" />
+
+@if (selected() !== today()) {
+  <div class="notice" role="status">
+    <span>Registrando {{ selectedLabel() }}</span>
+    <button type="button" (click)="selectDay(today())">Voltar para hoje</button>
+  </div>
+}
+
+@if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+@if (loadError()) {
+  <div class="error" role="alert">
+    <span>{{ loadError() }}</span>
+    <button mat-stroked-button type="button" (click)="reload()">Tentar novamente</button>
+  </div>
+}
+
+@if (view(); as view) {
+  @if (view.items.length) {
+    <div class="columns">
+      <section class="list" aria-labelledby="habits-title">
+        <h2 id="habits-title">Hábitos do dia</h2>
+        @for (item of view.items; track item.habit.id) {
+          <app-habit-card [item]="item" [premium]="account.premium()" [busy]="isBusy(item.habit)" (toggle)="toggle(item)" (detail)="openDetail(item)" />
+        }
+      </section>
+      <aside class="summary" aria-label="Resumo do dia">
+        <p class="day">{{ selected() === today() ? 'Resumo de hoje' : 'Resumo de ' + selectedLabel() }}</p>
+        <p class="total">{{ summary().title }}</p>
+        @if (summary().details) { <p>{{ summary().details }}</p> }
+        <div class="segments" aria-hidden="true">
+          @for (state of summary().states; track $index) {
+            <span [attr.data-state]="state"><i></i><app-log-status-icon [state]="state" /></span>
+          }
+        </div>
+        <p>Pequenos passos também contam.</p>
+      </aside>
+    </div>
+  } @else {
+    <div class="empty">
+      @if (hasActiveHabits()) {
+        <h2>Nenhum hábito neste dia</h2>
+        <p>Não há hábitos programados para este dia.</p>
+        <a mat-stroked-button routerLink="/habitos">Ver meus hábitos</a>
+      } @else {
+        <h2>Comece com um hábito</h2>
+        <p>Você ainda não tem hábitos ativos.</p>
+        <a mat-flat-button routerLink="/habitos">Criar hábito</a>
+      }
+    </div>
+  }
+} @else if (!loadError()) {
+  <div class="loading" role="status"><mat-spinner diameter="34" aria-label="Carregando" /><span>Carregando seus hábitos…</span></div>
+}

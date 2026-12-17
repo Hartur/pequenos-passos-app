@@ -1,0 +1,18 @@
+<div class="days" role="group" aria-label="Dia da semana">
+  @for (day of items(); track day.key) {
+    <button type="button" class="day" [class.selected]="day.key === selected()" [disabled]="day.future"
+      [attr.aria-label]="day.label" [attr.aria-pressed]="day.key === selected()" [attr.data-state]="day.future ? 'future' : day.state"
+      (click)="pick.emit(day.key)">
+      <span class="short">{{ day.short }}</span>
+      <span class="number">{{ day.number }}</span>
+      <span class="mark">
+        @if (!day.future) { <app-log-status-icon [state]="day.state" /> }
+      </span>
+    </button>
+  }
+</div>
+<ul class="legend">
+  @for (entry of legend; track entry.state) {
+    <li [attr.data-state]="entry.state"><app-log-status-icon [state]="entry.state" />{{ entry.label }}</li>
+  }
+</ul>
