@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Hoje</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F3EC}
+*{box-sizing:border-box}
+a{color:#2F4A3A}a:hover{color:#1E3226}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:10px;text-decoration:none;font-size:12px;font-weight:500;color:#5E6B60}
+.tab:hover{color:#2F4A3A}
+.tab.on{color:#2F4A3A}
+.pill{display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:15px}
+.tab.on .pill{background:#DCE5D8}
+.scroll>*{flex-shrink:0}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F6F3EC;font-family:'DM Sans',system-ui,sans-serif;color:#1F2A22">
+<div class="scroll" style="position:absolute;top:0;left:0;right:0;bottom:84px;overflow-y:auto;padding:28px 20px 24px;display:flex;flex-direction:column;gap:18px">
+
+<div style="display:flex;align-items:center;gap:12px">
+<div aria-hidden="true" style="width:48px;height:48px;border-radius:24px;background:#DCE5D8;color:#2F4A3A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0">{{initials}}</div>
+<div style="flex:1;min-width:0">
+<p style="margin:0;font-size:14px;color:#5E6B60">{{dateLabel}}</p>
+<h1 title="{{userName}}" style="margin:2px 0 0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:26px;line-height:1.15;color:#2F4A3A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{greeting}}, {{firstName}}</h1>
+</div>
+<button aria-label="Lembretes" style="width:44px;height:44px;border-radius:22px;border:1px solid #D5D9CC;background:#FFFDF8;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg>
+</button>
+</div>
+
+<div style="display:flex;justify-content:space-between;gap:4px">
+<sc-for list="{{week}}" as="day" hint-placeholder-count="7">
+<sc-if value="{{day.clickable}}" hint-placeholder-val="{{true}}">
+<button onClick="{{day.pick}}" aria-label="{{day.aria}}" aria-pressed="{{day.isSelected}}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 10px;border-radius:14px;border:{{day.border}};background:{{day.cardBg}}">
+<span style="font-size:12px;font-weight:500;color:#5E6B60">{{day.letter}}</span>
+<span style="width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:{{day.dotBg}};color:{{day.dotFg}};border:{{day.dotBorder}}">{{day.num}}</span>
+</button>
+</sc-if>
+<sc-if value="{{day.future}}" hint-placeholder-val="{{false}}">
+<div aria-label="{{day.aria}}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 10px;border:1.5px solid transparent">
+<span style="font-size:12px;font-weight:500;color:#6F776F">{{day.letter}}</span>
+<span style="width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6F776F;border:1.5px dashed #C9CDBF">{{day.num}}</span>
+</div>
+</sc-if>
+</sc-for>
+</div>
+
+<sc-if value="{{isRetro}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px 4px 14px;border-radius:12px;background:#F5EAD0;color:#5C430B;font-size:14px">
+<span>Registrando {{selectedLabel}}</span>
+<button onClick="{{backToToday}}" style="min-height:44px;padding:0 10px;border:none;background:none;font-weight:700;color:#5C430B;text-decoration:underline">Voltar para hoje</button>
+</div>
+</sc-if>
+
+<div>
+<p style="margin:0;font-family:'Fraunces',Georgia,serif;font-size:19px;color:#2F4A3A">{{summaryTitle}}</p>
+<p style="margin:2px 0 0;font-size:14px;color:#5E6B60">Pequenos passos também contam.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{habits}}" as="h" hint-placeholder-count="3">
+<div style="background:#FFFDF8;border:1px solid #E4E1D6;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:12px">
+<div aria-hidden="true" style="width:44px;height:44px;border-radius:12px;background:{{h.tint}};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{h.ink}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{h.icon}}"></path></svg>
+</div>
+<div style="flex:1;min-width:0">
+<p class="clamp2" title="{{h.name}}" style="margin:0;font-weight:700;font-size:16px;line-height:1.3">{{h.name}}</p>
+<p style="margin:2px 0 0;font-size:13px;color:#5E6B60">{{h.meta}}</p>
+</div>
+<button onClick="{{h.toggle}}" aria-label="{{h.checkLabel}}" aria-pressed="{{h.done}}" style="width:44px;height:44px;border-radius:22px;border:{{h.checkBorder}};background:{{h.checkBg}};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{h.checkInk}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+</button>
+</div>
+<div style="height:8px;border-radius:4px;background:#ECE9DF;overflow:hidden"><div style="height:100%;width:{{h.pct}}%;background:{{h.bar}};border-radius:4px"></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<span style="font-size:13px;font-weight:500;color:{{h.statusInk}}">{{h.progress}}</span>
+<button onClick="{{h.detail}}" style="min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #D5D9CC;background:transparent;font-size:14px;font-weight:500;color:#2F4A3A;display:flex;align-items:center;gap:6px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>
+Detalhar
+</button>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<nav aria-label="Navegação principal" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#FFFDF8;border-top:1px solid #E4E1D6;display:flex;padding:0 8px">
+<a class="tab on" href="Main.dc.html" aria-current="page"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg></span>Hoje</a>
+<a class="tab" href="Habitos.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"></path></svg></span>Hábitos</a>
+<a class="tab" href="Registros.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-10"></path></svg></span>Registros</a>
+<a class="tab" href="Mais.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></span>Mais</a>
+</nav>
+
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(31,42,34,0.45);display:flex;flex-direction:column;justify-content:flex-end">
+<div role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="background:#FFFDF8;border-radius:24px 24px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:16px">
+<div aria-hidden="true" style="width:40px;height:4px;border-radius:2px;background:#D5D9CC;align-self:center"></div>
+<div>
+<h2 id="sheet-title" class="clamp2" style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:22px;color:#2F4A3A">{{sheet.name}}</h2>
+<p style="margin:4px 0 0;font-size:14px;color:#5E6B60">{{sheet.when}} · Meta: {{sheet.goalLabel}}</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<label for="quantidade" style="font-size:14px;font-weight:500;color:#2F4A3A">Quanto você fez?</label>
+<div style="display:flex;align-items:center;gap:10px">
+<button onClick="{{decrease}}" aria-label="Diminuir" style="width:52px;height:52px;border-radius:14px;border:1px solid #D5D9CC;background:#F6F3EC;font-size:24px;color:#2F4A3A">−</button>
+<div style="flex:1;height:52px;border:1px solid #D5D9CC;border-radius:14px;background:#F6F3EC;display:flex;align-items:center;justify-content:center;gap:8px">
+<input id="quantidade" type="number" min="0" inputmode="numeric" value="{{draft}}" onChange="{{onDraft}}" style="width:64px;border:none;background:transparent;text-align:right;font-size:24px;font-weight:700;color:#2F4A3A">
+<span style="font-size:15px;color:#5E6B60">{{sheet.unit}}</span>
+</div>
+<button onClick="{{increase}}" aria-label="Aumentar" style="width:52px;height:52px;border-radius:14px;border:1px solid #D5D9CC;background:#F6F3EC;font-size:24px;color:#2F4A3A">+</button>
+</div>
+<div style="height:8px;border-radius:4px;background:#ECE9DF;overflow:hidden"><div style="height:100%;width:{{draftPct}}%;background:{{draftBar}};border-radius:4px"></div></div>
+<p style="margin:0;font-size:13px;font-weight:500;color:{{draftInk}}">{{draftStatus}}</p>
+</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{setNone}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #D5D9CC;background:transparent;font-size:14px;color:#2F4A3A">Não fiz</button>
+<button onClick="{{setHalf}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #D5D9CC;background:transparent;font-size:14px;color:#2F4A3A">Metade</button>
+<button onClick="{{setFull}}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #D5D9CC;background:transparent;font-size:14px;color:#2F4A3A">Meta toda</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="observacao" style="font-size:14px;font-weight:500;color:#2F4A3A">Observação (opcional)</label>
+<input id="observacao" type="text" placeholder="Li no ônibus, capítulo 3" style="height:48px;border-radius:12px;border:1px solid #D5D9CC;background:#F6F3EC;padding:0 14px;font-size:15px">
+</div>
+<div style="display:flex;gap:10px">
+<button onClick="{{closeSheet}}" style="flex:1;height:52px;border-radius:14px;border:1px solid #D5D9CC;background:transparent;font-size:16px;font-weight:500;color:#2F4A3A">Cancelar</button>
+<button onClick="{{saveSheet}}" style="flex:2;height:52px;border-radius:14px;border:none;background:#2F4A3A;font-size:16px;font-weight:500;color:#F6F3EC">Salvar registro</button>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;cenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;textos longos&quot;],&quot;default&quot;:&quot;normal&quot;},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  habitList() {
+    return [
+      { id: 'leitura', name: 'Leitura', goal: 10, unit: 'páginas', time: '07:30', tint: '#E3EAE0', ink: '#2F4A3A', icon: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z' },
+      { id: 'exercicio', name: 'Exercício', goal: 30, unit: 'minutos', time: '18:00', tint: '#F4E1D8', ink: '#A8502F', icon: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12' },
+      { id: 'estudo', name: 'Estudo de inglês', goal: 2, unit: 'lições', time: '21:00', tint: '#F5EAD0', ink: '#7A5A12', icon: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4' }
+    ];
+  }
+  seedRecords(todayIndex) {
+    const pattern = [[10, 30, 2], [5, 30, 0], [10, 0, 2], [10, 30, 1], [0, 15, 2], [10, 30, 2], [6, 30, 2]];
+    const ids = ['leitura', 'exercicio', 'estudo'];
+    const records = {};
+    for (let day = 0; day < todayIndex; day++) {
+      ids.forEach((id, i) => { records[day + '-' + id] = pattern[day][i]; });
+    }
+    records[todayIndex + '-leitura'] = 5;
+    return records;
+  }
+  renderVals() {
+    const s = this.state || {};
+    const now = new Date();
+    const todayIndex = (now.getDay() + 6) % 7;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - todayIndex);
+    const records = s.records || this.seedRecords(todayIndex);
+    const selected = s.selected ?? todayIndex;
+    const longScenario = (this.props.cenario ?? 'normal') === 'textos longos';
+    const userName = longScenario ? 'José Robscleiton Da Silva Oliveira Santos' : 'Ana Souza';
+    const nameParts = userName.trim().split(/\s+/);
+    const initials = (nameParts[0][0] + (nameParts.length > 1 ? nameParts[nameParts.length - 1][0] : '')).toUpperCase();
+    const habits = this.habitList().map((h) => (longScenario && h.id === 'estudo')
+      ? { ...h, name: 'Estudar Linguagem de Programação Orientada a Objetos todos os dias' }
+      : h);
+    const dayDate = (i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const shortLabel = (i) => dayDate(i).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' });
+    const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+    const valueOf = (day, id) => records[day + '-' + id] || 0;
+    const countDay = (day) => {
+      let full = 0, partial = 0;
+      habits.forEach((h) => { const v = valueOf(day, h.id); if (v >= h.goal) full++; else if (v > 0) partial++; });
+      return { full, partial };
+    };
+    const statusNames = { full: 'todos concluídos', partial: 'parcial', none: 'nenhum registro' };
+    const dots = {
+      full: ['#3F6B4E', '#F6F3EC', '1.5px solid #3F6B4E'],
+      partial: ['#D9A441', '#3D2E08', '1.5px solid #D9A441'],
+      none: ['transparent', '#2F4A3A', '1.5px solid #C9CDBF']
+    };
+    const letters = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+    const week = letters.map((letter, i) => {
+      const future = i > todayIndex;
+      const count = countDay(i);
+      const status = count.full === habits.length ? 'full' : (count.full + count.partial > 0 ? 'partial' : 'none');
+      const isSelected = i === selected;
+      const dot = dots[status];
+      return {
+        letter, num: dayDate(i).getDate(), future, clickable: !future, isSelected,
+        aria: shortLabel(i) + (future ? ', dia futuro' : ', ' + statusNames[status]),
+        cardBg: isSelected ? '#FFFDF8' : 'transparent',
+        border: isSelected ? '1.5px solid #7A9A7E' : '1.5px solid transparent',
+        dotBg: dot[0], dotFg: dot[1], dotBorder: dot[2],
+        pick: () => this.setState({ selected: i, records })
+      };
+    });
+    const viewHabits = habits.map((h) => {
+      const v = valueOf(selected, h.id);
+      const done = v >= h.goal;
+      const partial = v > 0 && !done;
+      const amount = v + ' de ' + h.goal + ' ' + h.unit;
+      return {
+        name: h.name, tint: h.tint, ink: h.ink, icon: h.icon, done,
+        meta: 'Meta: ' + h.goal + ' ' + h.unit + ' · ' + h.time,
+        pct: Math.min(100, Math.round((v / h.goal) * 100)),
+        progress: done ? 'Concluído · ' + amount : (partial ? 'Parcial · ' + amount : amount),
+        statusInk: done ? '#3F6B4E' : (partial ? '#7A5A12' : '#5E6B60'),
+        bar: done ? '#3F6B4E' : '#D9A441',
+        checkBg: done ? '#3F6B4E' : (partial ? '#FBF3DF' : 'transparent'),
+        checkBorder: done ? '2px solid #3F6B4E' : (partial ? '2px solid #D9A441' : '2px solid #C9CDBF'),
+        checkInk: done ? '#F6F3EC' : (partial ? '#B08325' : '#B7BDB0'),
+        checkLabel: done ? 'Desmarcar ' + h.name : 'Concluir ' + h.name,
+        toggle: () => this.setState({ records: { ...records, [selected + '-' + h.id]: done ? 0 : h.goal } }),
+        detail: () => this.setState({ records, sheetFor: h.id, draft: v })
+      };
+    });
+    const count = countDay(selected);
+    const summaryTitle = count.full + ' de ' + habits.length + ' concluídos' + (count.partial ? ' · ' + count.partial + (count.partial > 1 ? ' parciais' : ' parcial') : '');
+    const hour = now.getHours();
+    const greeting = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+    const sheetHabit = habits.find((h) => h.id === s.sheetFor);
+    const draft = s.draft ?? 0;
+    const goal = sheetHabit ? sheetHabit.goal : 1;
+    const draftDone = draft >= goal;
+    const draftPct = Math.min(100, Math.round((draft / goal) * 100));
+    const setDraft = (value) => this.setState({ draft: Math.max(0, value) });
+    return {
+      greeting, userName, initials,
+      firstName: nameParts[0],
+      dateLabel: capitalize(now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })),
+      week, habits: viewHabits, summaryTitle,
+      isRetro: selected !== todayIndex,
+      selectedLabel: shortLabel(selected),
+      backToToday: () => this.setState({ selected: todayIndex, records }),
+      sheetOpen: !!sheetHabit,
+      sheet: sheetHabit
+        ? { name: sheetHabit.name, unit: sheetHabit.unit, goalLabel: sheetHabit.goal + ' ' + sheetHabit.unit, when: selected === todayIndex ? 'Hoje' : capitalize(shortLabel(selected)) }
+        : { name: '', unit: '', goalLabel: '', when: '' },
+      draft, draftPct,
+      draftBar: draftDone ? '#3F6B4E' : '#D9A441',
+      draftInk: draftDone ? '#3F6B4E' : (draft > 0 ? '#7A5A12' : '#5E6B60'),
+      draftStatus: draftDone ? 'Meta completa' : (draft > 0 ? 'Parcial: ' + draftPct + '% da meta' : 'Sem registro'),
+      decrease: () => setDraft(draft - 1),
+      increase: () => setDraft(draft + 1),
+      onDraft: (event) => { const n = parseInt(event.target.value, 10); setDraft(isNaN(n) ? 0 : n); },
+      setNone: () => setDraft(0),
+      setHalf: () => setDraft(Math.ceil(goal / 2)),
+      setFull: () => setDraft(goal),
+      closeSheet: () => this.setState({ sheetFor: null }),
+      saveSheet: () => this.setState({ records: { ...records, [selected + '-' + s.sheetFor]: draft }, sheetFor: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

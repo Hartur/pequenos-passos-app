@@ -1,0 +1,283 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Assinatura.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Assinatura",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "CriarConta.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Criar conta",
+      "w": 390,
+      "x": 470,
+      "y": 1244
+    },
+    "HabitoEditar.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Editar hábito",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "Habitos.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Hábitos",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "Login.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Login",
+      "w": 390,
+      "x": 0,
+      "y": 1244
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Hoje",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Mais.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mais",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "RecuperarSenha.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Recuperar senha",
+      "w": 390,
+      "x": 940,
+      "y": 1244
+    },
+    "Registros.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Registros",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "Token.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Código e nova senha",
+      "w": 390,
+      "x": 1410,
+      "y": 1244
+    },
+    "WebAssinatura.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Assinatura",
+      "w": 1280,
+      "x": 1360,
+      "y": 1240
+    },
+    "WebConta.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Conta",
+      "w": 1280,
+      "x": 0,
+      "y": 1240
+    },
+    "WebCriarConta.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Criar conta",
+      "w": 1280,
+      "x": 1360,
+      "y": 2480
+    },
+    "WebHabitos.dc.html": {
+      "expand": "fill",
+      "h": 880,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Hábitos",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "WebHoje.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Hoje",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "WebLogin.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Login",
+      "w": 1280,
+      "x": 0,
+      "y": 2480
+    },
+    "WebRecuperarSenha.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Recuperar senha",
+      "w": 1280,
+      "x": 2720,
+      "y": 2480
+    },
+    "WebRegistros.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Registros",
+      "w": 1280,
+      "x": 2720,
+      "y": 0
+    },
+    "WebToken.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "web",
+      "title": "Web · Código e nova senha",
+      "w": 1280,
+      "x": 4080,
+      "y": 2480
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-17T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "titleApp",
+    "titleAuth",
+    "notePlan",
+    "noteReminder",
+    "webTitleApp",
+    "webTitleAuth",
+    "webNote"
+  ],
+  "notes": {
+    "notePlan": {
+      "fill": "green",
+      "text": "Estados de plano nesta demo: Hoje e Hábitos mostram um usuário Premium (3 hábitos). Mais e Assinatura mostram um usuário Free (1 hábito), para exibir o fluxo de assinatura. No Free, tentar criar o 2º hábito abre a tela Assinatura.",
+      "w": 340,
+      "x": 2820,
+      "y": 0
+    },
+    "noteReminder": {
+      "fill": "orange",
+      "text": "Lembretes: cada hábito tem um horário. O app envia uma notificação por dia nesse horário, no celular e na web.",
+      "w": 340,
+      "x": 2820,
+      "y": 520
+    },
+    "titleApp": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "App",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "titleAuth": {
+      "kind": "title1",
+      "maxW": 1800,
+      "text": "Acesso",
+      "w": 240,
+      "x": 0,
+      "y": 944
+    },
+    "webNote": {
+      "fill": "green",
+      "page": "web",
+      "text": "Na web, Editar hábito fica num painel ao lado da lista em Hábitos, e Detalhar abre uma janela sobre a tela Hoje. As telas se adaptam: em telas estreitas, o menu lateral passa para o topo.",
+      "w": 340,
+      "x": 2720,
+      "y": 1240
+    },
+    "webTitleApp": {
+      "kind": "title1",
+      "maxW": 4000,
+      "page": "web",
+      "text": "App web",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "webTitleAuth": {
+      "kind": "title1",
+      "maxW": 5360,
+      "page": "web",
+      "text": "Acesso web",
+      "w": 240,
+      "x": 0,
+      "y": 2180
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Habitos.dc.html",
+    "HabitoEditar.dc.html",
+    "Registros.dc.html",
+    "Mais.dc.html",
+    "Assinatura.dc.html",
+    "Login.dc.html",
+    "CriarConta.dc.html",
+    "RecuperarSenha.dc.html",
+    "Token.dc.html",
+    "WebHoje.dc.html",
+    "WebHabitos.dc.html",
+    "WebRegistros.dc.html",
+    "WebConta.dc.html",
+    "WebAssinatura.dc.html",
+    "WebLogin.dc.html",
+    "WebCriarConta.dc.html",
+    "WebRecuperarSenha.dc.html",
+    "WebToken.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "celular",
+      "name": "Celular"
+    },
+    {
+      "id": "web",
+      "name": "Web"
+    }
+  ],
+  "title": "Pequenos Passos — telas (paleta sálvia)"
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Hábitos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F3EC}
+*{box-sizing:border-box}
+a{color:#2F4A3A}a:hover{color:#1E3226}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:10px;text-decoration:none;font-size:12px;font-weight:500;color:#5E6B60}
+.tab:hover{color:#2F4A3A}
+.tab.on{color:#2F4A3A}
+.pill{display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:15px}
+.tab.on .pill{background:#DCE5D8}
+.edit{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #D5D9CC;display:flex;align-items:center;font-size:14px;font-weight:500;text-decoration:none;color:#2F4A3A}
+.edit:hover{background:#ECE9DF;color:#2F4A3A}
+.scroll>*{flex-shrink:0}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F6F3EC;font-family:'DM Sans',system-ui,sans-serif;color:#1F2A22">
+<div class="scroll" style="position:absolute;top:0;left:0;right:0;bottom:84px;overflow-y:auto;padding:28px 20px 24px;display:flex;flex-direction:column;gap:18px">
+<div>
+<h1 style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:28px;color:#2F4A3A">Seus hábitos</h1>
+<p style="margin:4px 0 0;font-size:14px;color:#5E6B60">3 hábitos ativos · Plano Premium</p>
+</div>
+
+<a href="HabitoEditar.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;background:#2F4A3A;color:#F6F3EC;text-decoration:none;font-size:16px;font-weight:500">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F6F3EC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+Novo hábito
+</a>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{habits}}" as="h" hint-placeholder-count="3">
+<div style="background:#FFFDF8;border:1px solid #E4E1D6;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:12px">
+<div aria-hidden="true" style="width:44px;height:44px;border-radius:12px;background:{{h.tint}};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{h.ink}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{h.icon}}"></path></svg>
+</div>
+<div style="flex:1;min-width:0">
+<p class="clamp2" title="{{h.name}}" style="margin:0;font-weight:700;font-size:16px;line-height:1.3">{{h.name}}</p>
+<p style="margin:2px 0 0;font-size:13px;color:#5E6B60">{{h.goal}}</p>
+</div>
+<a class="edit" href="HabitoEditar.dc.html" aria-label="{{h.editLabel}}">Editar</a>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:#ECE9DF;font-size:13px;color:#3B4A3F">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3B4A3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+{{h.days}}</span>
+<span style="display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:#ECE9DF;font-size:13px;color:#3B4A3F">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3B4A3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg>
+Lembrete {{h.time}}</span>
+<span style="display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:#E3EAE0;font-size:13px;color:#2F4A3A">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"></path></svg>
+{{h.streak}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+
+<p style="margin:0;padding:12px 14px;border-radius:12px;background:#ECE9DF;font-size:13px;line-height:1.5;color:#3B4A3F">No plano Free você mantém 1 hábito ativo, no celular e na web. O Premium libera hábitos ilimitados.</p>
+</div>
+
+<nav aria-label="Navegação principal" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#FFFDF8;border-top:1px solid #E4E1D6;display:flex;padding:0 8px">
+<a class="tab" href="Main.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg></span>Hoje</a>
+<a class="tab on" href="Habitos.dc.html" aria-current="page"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"></path></svg></span>Hábitos</a>
+<a class="tab" href="Registros.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-10"></path></svg></span>Registros</a>
+<a class="tab" href="Mais.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></span>Mais</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;cenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;textos longos&quot;],&quot;default&quot;:&quot;normal&quot;},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  renderVals() {
+    const habits = [
+      { name: 'Leitura', goal: '10 páginas por dia', days: 'Todos os dias', time: '07:30', streak: '12 dias seguidos', tint: '#E3EAE0', ink: '#2F4A3A', icon: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z' },
+      { name: 'Exercício', goal: '30 minutos por dia', days: 'Seg, qua, sex', time: '18:00', streak: '4 dias seguidos', tint: '#F4E1D8', ink: '#A8502F', icon: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12' },
+      { name: 'Estudo de inglês', goal: '2 lições por dia', days: 'Seg a sex', time: '21:00', streak: '7 dias seguidos', tint: '#F5EAD0', ink: '#7A5A12', icon: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4' }
+    ];
+    if ((this.props.cenario ?? 'normal') === 'textos longos') {
+      habits[2].name = 'Estudar Linguagem de Programação Orientada a Objetos todos os dias';
+    }
+    return { habits: habits.map((h) => ({ ...h, editLabel: 'Editar ' + h.name })) };
+  }
+}
+</script>
+</body>
+</html>

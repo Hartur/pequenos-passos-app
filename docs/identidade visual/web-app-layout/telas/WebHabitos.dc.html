@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Hábitos · web</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F3EC}
+*{box-sizing:border-box}
+a{color:#2F4A3A}a:hover{color:#1E3226}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:15px;font-weight:500;color:#3B4A3F}
+.nav:hover{background:#ECE9DF;color:#2F4A3A}
+.nav.on{background:#DCE5D8;color:#2F4A3A}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #D5D9CC;background:#FFFDF8;font-size:14px;font-weight:500;color:#2F4A3A;display:flex;align-items:center;justify-content:center;gap:8px}
+.ghost:hover{background:#ECE9DF}
+.lbl{font-size:14px;font-weight:500;color:#2F4A3A}
+.inp{height:46px;border-radius:12px;border:1px solid #D5D9CC;background:#FFFDF8;padding:0 14px;font-size:15px;color:#1F2A22;width:100%}
+.inp:focus{outline:2px solid #7A9A7E;outline-offset:1px}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-wrap:wrap;background:#F6F3EC;font-family:'DM Sans',system-ui,sans-serif;color:#1F2A22">
+
+<aside style="flex:1 1 240px;background:#FFFDF8;border-right:1px solid #E4E1D6;padding:24px 16px;display:flex;flex-direction:column;gap:28px">
+<a href="WebHoje.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;padding:0 8px">
+<svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#7A9A7E"></rect><g transform="translate(36 66) rotate(-14)" fill="#F6F3EC"><ellipse cx="0" cy="0" rx="8" ry="13"></ellipse><circle cx="-5" cy="-18" r="3"></circle><circle cx="1" cy="-20" r="2.6"></circle><circle cx="6" cy="-18" r="2.2"></circle></g><g transform="translate(64 40) rotate(14)" fill="#C8684A"><ellipse cx="0" cy="0" rx="8" ry="13"></ellipse><circle cx="-6" cy="-18" r="2.2"></circle><circle cx="-1" cy="-20" r="2.6"></circle><circle cx="5" cy="-18" r="3"></circle></g></svg>
+<span style="font-family:'Fraunces',Georgia,serif;font-size:19px;font-weight:500;color:#2F4A3A">Pequenos Passos</span>
+</a>
+<nav aria-label="Navegação principal" style="display:flex;flex-direction:column;gap:4px">
+<a class="nav" href="WebHoje.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg>Hoje</a>
+<a class="nav on" href="WebHabitos.dc.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"></path></svg>Hábitos</a>
+<a class="nav" href="WebRegistros.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-10"></path></svg>Registros</a>
+<a class="nav" href="WebConta.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Conta</a>
+</nav>
+<div style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:0 8px">
+<div aria-hidden="true" style="width:40px;height:40px;border-radius:20px;background:#DCE5D8;color:#2F4A3A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">AS</div>
+<div style="min-width:0">
+<p style="margin:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ana Souza</p>
+<p style="margin:0;font-size:12px;color:#5E6B60">Plano Premium</p>
+</div>
+</div>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px 40px 48px">
+<div style="max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div>
+<h1 style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:34px;color:#2F4A3A">Seus hábitos</h1>
+<p style="margin:4px 0 0;font-size:15px;color:#5E6B60">3 hábitos ativos · Plano Premium</p>
+</div>
+<button onClick="{{startNew}}" style="min-height:48px;padding:0 20px;border-radius:12px;border:none;background:#2F4A3A;color:#F6F3EC;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F3EC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+Novo hábito</button>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<section aria-label="Lista de hábitos" style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{habits}}" as="h" hint-placeholder-count="3">
+<button onClick="{{h.select}}" aria-pressed="{{h.selected}}" style="text-align:left;background:#FFFDF8;border:{{h.border}};border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<span style="display:flex;align-items:center;gap:12px;width:100%">
+<span aria-hidden="true" style="width:44px;height:44px;border-radius:12px;background:{{h.tint}};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{h.ink}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{h.icon}}"></path></svg>
+</span>
+<span style="flex:1;min-width:0">
+<span class="clamp2" title="{{h.name}}" style="font-weight:700;font-size:16px;line-height:1.3">{{h.name}}</span>
+<span style="display:block;margin-top:2px;font-size:13px;color:#5E6B60">{{h.goalLabel}}</span>
+</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6B60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</span>
+<span style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="padding:5px 10px;border-radius:10px;background:#ECE9DF;font-size:13px;color:#3B4A3F">{{h.daysLabel}}</span>
+<span style="padding:5px 10px;border-radius:10px;background:#ECE9DF;font-size:13px;color:#3B4A3F">Lembrete {{h.time}}</span>
+<span style="padding:5px 10px;border-radius:10px;background:#E3EAE0;font-size:13px;color:#2F4A3A">{{h.streak}}</span>
+</span>
+</button>
+</sc-for>
+<p style="margin:0;padding:12px 14px;border-radius:12px;background:#ECE9DF;font-size:13px;line-height:1.5;color:#3B4A3F">No plano Free você mantém 1 hábito ativo, no celular e na web. O Premium libera hábitos ilimitados.</p>
+</section>
+
+<section aria-labelledby="editor-titulo" style="flex:1 1 420px;min-width:0;background:#FFFDF8;border:1px solid #E4E1D6;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+<h2 id="editor-titulo" style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:24px;color:#2F4A3A">{{editorTitle}}</h2>
+<sc-if value="{{isEditing}}" hint-placeholder-val="{{true}}">
+<button style="min-height:44px;padding:0 6px;border:none;background:none;font-size:14px;font-weight:500;color:#A8502F">Excluir hábito</button>
+</sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="nome">Nome</label>
+<input class="inp" id="nome" type="text" maxlength="80" placeholder="Ler antes de dormir" aria-describedby="nome-ajuda" value="{{form.name}}" onChange="{{onName}}">
+<p id="nome-ajuda" style="margin:0;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#5E6B60"><span>Nomes curtos são mais fáceis de ler na lista.</span><span>{{nameLength}}/80</span></p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span class="lbl" id="tipo-label">Tipo</span>
+<div role="group" aria-labelledby="tipo-label" style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{categories}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="min-height:40px;padding:0 14px;border-radius:20px;border:{{c.border}};background:{{c.bg}};color:{{c.fg}};font-size:14px;font-weight:500">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<div style="flex:1 1 120px;display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="quantidade">Meta diária</label>
+<input class="inp" id="quantidade" type="number" min="1" value="{{form.goal}}" onChange="{{onGoal}}">
+</div>
+<div style="flex:2 1 180px;display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="unidade">Unidade</label>
+<select class="inp" id="unidade" value="{{form.unit}}" onChange="{{onUnit}}">
+<option>páginas</option>
+<option>minutos</option>
+<option>horas</option>
+<option>quilômetros</option>
+<option>repetições</option>
+<option>lições</option>
+<option>vezes</option>
+</select>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span class="lbl" id="dias-label">Dias da semana</span>
+<div role="group" aria-labelledby="dias-label" style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<button onClick="{{d.toggle}}" aria-pressed="{{d.on}}" aria-label="{{d.name}}" style="min-width:52px;height:40px;padding:0 10px;border-radius:20px;border:{{d.border}};background:{{d.bg}};color:{{d.fg}};font-size:14px;font-weight:500">{{d.short}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 16px;border-radius:14px;background:#F6F3EC">
+<div style="flex:1 1 200px">
+<p id="lembrete-label" style="margin:0;font-size:15px;font-weight:700">Lembrete diário</p>
+<p style="margin:2px 0 0;font-size:13px;color:#5E6B60">Notificação no celular e na web</p>
+</div>
+<sc-if value="{{form.reminderOn}}" hint-placeholder-val="{{true}}">
+<label for="horario" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Horário do lembrete</label>
+<input class="inp" id="horario" type="time" value="{{form.time}}" onChange="{{onTime}}" style="width:130px">
+</sc-if>
+<button role="switch" aria-checked="{{form.reminderOn}}" aria-labelledby="lembrete-label" onClick="{{toggleReminder}}" style="width:52px;height:32px;border-radius:16px;border:none;background:{{switchBg}};position:relative;padding:0;flex-shrink:0">
+<span style="position:absolute;top:3px;left:{{knobLeft}}px;width:26px;height:26px;border-radius:13px;background:#FFFDF8"></span>
+</button>
+</div>
+<div style="display:flex;justify-content:flex-end;gap:10px">
+<button class="ghost" onClick="{{cancel}}" style="padding:0 20px">Cancelar</button>
+<button style="min-height:48px;padding:0 24px;border-radius:12px;border:none;background:#2F4A3A;color:#F6F3EC;font-size:15px;font-weight:500">Salvar hábito</button>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cenario":{"editor":"enum","options":["normal","textos longos"],"default":"normal"},"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  habitList() {
+    const longScenario = (this.props.cenario ?? 'normal') === 'textos longos';
+    return [
+      { id: 'leitura', name: 'Leitura', category: 'Leitura', goal: 10, unit: 'páginas', days: [true, true, true, true, true, true, true], time: '07:30', streak: '12 dias seguidos', tint: '#E3EAE0', ink: '#2F4A3A', icon: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z' },
+      { id: 'exercicio', name: 'Exercício', category: 'Exercício', goal: 30, unit: 'minutos', days: [true, false, true, false, true, false, false], time: '18:00', streak: '4 dias seguidos', tint: '#F4E1D8', ink: '#A8502F', icon: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12' },
+      { id: 'estudo', name: longScenario ? 'Estudar Linguagem de Programação Orientada a Objetos todos os dias' : 'Estudo de inglês', category: 'Estudo', goal: 2, unit: 'lições', days: [true, true, true, true, true, false, false], time: '21:00', streak: '7 dias seguidos', tint: '#F5EAD0', ink: '#7A5A12', icon: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4' }
+    ];
+  }
+  formFor(habit) {
+    return habit
+      ? { name: habit.name, category: habit.category, goal: habit.goal, unit: habit.unit, days: habit.days.slice(), reminderOn: true, time: habit.time }
+      : { name: '', category: 'Leitura', goal: 1, unit: 'páginas', days: [true, true, true, true, true, true, true], reminderOn: true, time: '08:00' };
+  }
+  renderVals() {
+    const s = this.state || {};
+    const habits = this.habitList();
+    const selectedId = s.selectedId === undefined ? 'leitura' : s.selectedId;
+    const selectedHabit = habits.find((h) => h.id === selectedId) || null;
+    const form = s.form || this.formFor(selectedHabit);
+    const update = (changes) => this.setState({ form: { ...form, ...changes } });
+    const chip = (on) => on
+      ? { border: '1.5px solid #2F4A3A', bg: '#2F4A3A', fg: '#F6F3EC' }
+      : { border: '1.5px solid #D5D9CC', bg: '#FFFDF8', fg: '#2F4A3A' };
+    const shorts = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    const names = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+    const daysLabel = (days) => {
+      const count = days.filter(Boolean).length;
+      if (count === 7) return 'Todos os dias';
+      if (count === 5 && days.slice(0, 5).every(Boolean)) return 'Seg a sex';
+      return shorts.filter((x, i) => days[i]).join(', ');
+    };
+    return {
+      habits: habits.map((h) => ({
+        name: h.name, tint: h.tint, ink: h.ink, icon: h.icon, time: h.time, streak: h.streak,
+        goalLabel: h.goal + ' ' + h.unit + ' por dia',
+        daysLabel: daysLabel(h.days),
+        selected: h.id === selectedId,
+        border: h.id === selectedId ? '2px solid #7A9A7E' : '1px solid #E4E1D6',
+        select: () => this.setState({ selectedId: h.id, form: this.formFor(h) })
+      })),
+      isEditing: !!selectedHabit,
+      editorTitle: selectedHabit ? 'Editar hábito' : 'Novo hábito',
+      form,
+      nameLength: form.name.length,
+      onName: (event) => update({ name: event.target.value.slice(0, 80) }),
+      onGoal: (event) => { const n = parseInt(event.target.value, 10); update({ goal: isNaN(n) ? 1 : Math.max(1, n) }); },
+      onUnit: (event) => update({ unit: event.target.value }),
+      onTime: (event) => update({ time: event.target.value }),
+      categories: ['Leitura', 'Exercício', 'Estudo', 'Outro'].map((label) => ({
+        label, on: label === form.category, ...chip(label === form.category),
+        pick: () => update({ category: label })
+      })),
+      days: shorts.map((short, i) => ({
+        short, name: names[i], on: form.days[i], ...chip(form.days[i]),
+        toggle: () => { const next = form.days.slice(); next[i] = !next[i]; update({ days: next }); }
+      })),
+      switchBg: form.reminderOn ? '#3F6B4E' : '#C9CDBF',
+      knobLeft: form.reminderOn ? 23 : 3,
+      toggleReminder: () => update({ reminderOn: !form.reminderOn }),
+      startNew: () => this.setState({ selectedId: null, form: this.formFor(null) }),
+      cancel: () => this.setState({ form: this.formFor(selectedHabit) })
+    };
+  }
+}
+</script>
+</body>
+</html>

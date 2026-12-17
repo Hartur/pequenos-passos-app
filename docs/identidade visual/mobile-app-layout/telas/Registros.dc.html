@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Registros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F3EC}
+*{box-sizing:border-box}
+a{color:#2F4A3A}a:hover{color:#1E3226}
+button{font:inherit;color:inherit;cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:10px;text-decoration:none;font-size:12px;font-weight:500;color:#5E6B60}
+.tab:hover{color:#2F4A3A}
+.tab.on{color:#2F4A3A}
+.pill{display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:15px}
+.tab.on .pill{background:#DCE5D8}
+.scroll>*{flex-shrink:0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F6F3EC;font-family:'DM Sans',system-ui,sans-serif;color:#1F2A22">
+<div class="scroll" style="position:absolute;top:0;left:0;right:0;bottom:84px;overflow-y:auto;padding:28px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<h1 style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:28px;color:#2F4A3A">Registros</h1>
+
+<div role="group" aria-label="Período" style="display:flex;padding:4px;border-radius:14px;background:#ECE9DF">
+<sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
+<button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex:1;min-height:40px;border:none;border-radius:10px;background:{{p.bg}};font-size:14px;font-weight:500;color:#2F4A3A">{{p.label}}</button>
+</sc-for>
+</div>
+
+<div role="group" aria-label="Filtrar por hábito" style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="min-height:40px;padding:0 14px;border-radius:20px;border:{{f.border}};background:{{f.bg}};color:{{f.fg}};font-size:14px;font-weight:500">{{f.label}}</button>
+</sc-for>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+<div style="background:#FFFDF8;border:1px solid #E4E1D6;border-radius:14px;padding:12px">
+<p style="margin:0;font-size:12px;color:#5E6B60">Completos</p>
+<p style="margin:4px 0 0;font-size:22px;font-weight:700;color:#3F6B4E">{{stats.full}}</p>
+</div>
+<div style="background:#FFFDF8;border:1px solid #E4E1D6;border-radius:14px;padding:12px">
+<p style="margin:0;font-size:12px;color:#5E6B60">Parciais</p>
+<p style="margin:4px 0 0;font-size:22px;font-weight:700;color:#7A5A12">{{stats.partial}}</p>
+</div>
+<div style="background:#FFFDF8;border:1px solid #E4E1D6;border-radius:14px;padding:12px">
+<p style="margin:0;font-size:12px;color:#5E6B60">Conclusão</p>
+<p style="margin:4px 0 0;font-size:22px;font-weight:700;color:#2F4A3A">{{stats.rate}}%</p>
+</div>
+</div>
+
+<div style="background:#FFFDF8;border:1px solid #E4E1D6;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+<p style="margin:0;font-size:15px;font-weight:700">{{chartTitle}}</p>
+<p style="margin:0;font-size:12px;color:#5E6B60">{{chartRange}}</p>
+</div>
+<div role="img" aria-label="{{chartAria}}" style="height:150px;display:flex;align-items:flex-end;gap:{{barGap}}px;border-bottom:1px solid #D5D9CC">
+<sc-for list="{{buckets}}" as="b" hint-placeholder-count="7">
+<div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end">
+<div style="height:{{b.partialH}}px;background:#D9A441;border-radius:{{b.partialRadius}}"></div>
+<div style="height:{{b.fullH}}px;background:#3F6B4E;border-radius:{{b.fullRadius}}"></div>
+</div>
+</sc-for>
+</div>
+<div aria-hidden="true" style="display:flex;gap:{{barGap}}px">
+<sc-for list="{{buckets}}" as="b" hint-placeholder-count="7">
+<span style="flex:1;min-width:0;text-align:center;font-size:11px;color:#5E6B60;white-space:nowrap;overflow:visible">{{b.label}}</span>
+</sc-for>
+</div>
+<div style="display:flex;gap:16px;font-size:12px;color:#3B4A3F">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#3F6B4E"></span>Completo</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#D9A441"></span>Parcial</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:15px;font-weight:700">Últimos dias</p>
+<sc-for list="{{recent}}" as="r" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#FFFDF8;border:1px solid #E4E1D6;border-radius:14px">
+<div style="min-width:0">
+<p style="margin:0;font-size:14px;font-weight:500">{{r.date}}</p>
+<p style="margin:2px 0 0;font-size:13px;color:#5E6B60">{{r.detail}}</p>
+</div>
+<span style="flex-shrink:0;padding:4px 10px;border-radius:10px;background:{{r.chipBg}};color:{{r.chipFg}};font-size:12px;font-weight:700">{{r.status}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<nav aria-label="Navegação principal" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#FFFDF8;border-top:1px solid #E4E1D6;display:flex;padding:0 8px">
+<a class="tab" href="Main.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"></path></svg></span>Hoje</a>
+<a class="tab" href="Habitos.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"></path></svg></span>Hábitos</a>
+<a class="tab on" href="Registros.dc.html" aria-current="page"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-10"></path></svg></span>Registros</a>
+<a class="tab" href="Mais.dc.html"><span class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></span>Mais</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  habitList() {
+    return [
+      { id: 'leitura', name: 'Leitura', goal: 10, unit: 'páginas' },
+      { id: 'exercicio', name: 'Exercício', goal: 30, unit: 'minutos' },
+      { id: 'estudo', name: 'Estudo', goal: 2, unit: 'lições' }
+    ];
+  }
+  // Deterministic demo data: 1 = complete, 0.5 = partial, 0 = none.
+  statusFor(daysAgo, habitIndex) {
+    if (daysAgo < 0) return null;
+    if (daysAgo === 0) return habitIndex === 0 ? 0.5 : 0;
+    const n = (daysAgo * 37 + habitIndex * 17 + 11) % 10;
+    return n < 6 ? 1 : (n < 8 ? 0.5 : 0);
+  }
+  renderVals() {
+    const s = this.state || {};
+    const period = s.period ?? 'semana';
+    const filter = s.filter ?? 'todos';
+    const habits = this.habitList();
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dayMs = 86400000;
+    const daysAgoOf = (date) => Math.round((today - date) / dayMs);
+    const selectedHabits = filter === 'todos' ? habits.map((h, i) => i) : [habits.findIndex((h) => h.id === filter)];
+    const dayTotals = (date) => {
+      const daysAgo = daysAgoOf(date);
+      if (daysAgo < 0) return null;
+      let full = 0, partial = 0;
+      selectedHabits.forEach((i) => { const v = this.statusFor(daysAgo, i); if (v === 1) full++; else if (v === 0.5) partial++; });
+      return { full, partial, possible: selectedHabits.length };
+    };
+    const chartHeight = 148;
+    const makeBucket = (label, totals) => {
+      if (!totals || totals.possible === 0) return { label, fullH: 2, partialH: 0, fullRadius: '2px', partialRadius: '0', full: 0, partial: 0, possible: 0, color: '#E4E1D6' };
+      const single = selectedHabits.length === 1;
+      const fullH = Math.round((totals.full / totals.possible) * chartHeight);
+      const partialShare = single ? totals.partial * 0.5 : totals.partial;
+      const partialH = Math.round((partialShare / totals.possible) * chartHeight);
+      return {
+        label, fullH, partialH,
+        partialRadius: partialH > 0 ? '4px 4px 0 0' : '0',
+        fullRadius: partialH > 0 ? '0' : '4px 4px 0 0',
+        full: totals.full, partial: totals.partial, possible: totals.possible
+      };
+    };
+    let buckets = [];
+    let chartRange = '';
+    if (period === 'semana') {
+      const todayIndex = (today.getDay() + 6) % 7;
+      const monday = new Date(today.getTime() - todayIndex * dayMs);
+      buckets = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((letter, i) => makeBucket(letter, dayTotals(new Date(monday.getTime() + i * dayMs))));
+      chartRange = 'Esta semana';
+    } else if (period === 'mes') {
+      const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+      for (let d = 1; d <= lastDay; d++) {
+        const label = (d === 1 || d % 5 === 0) ? String(d) : '';
+        buckets.push(makeBucket(label, dayTotals(new Date(today.getFullYear(), today.getMonth(), d))));
+      }
+      chartRange = today.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    } else {
+      ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].forEach((letter, m) => {
+        const days = new Date(today.getFullYear(), m + 1, 0).getDate();
+        let full = 0, partial = 0, possible = 0;
+        for (let d = 1; d <= days; d++) {
+          const totals = dayTotals(new Date(today.getFullYear(), m, d));
+          if (totals) { full += totals.full; partial += totals.partial; possible += totals.possible; }
+        }
+        buckets.push(makeBucket(letter, possible ? { full, partial, possible } : null));
+      });
+      chartRange = String(today.getFullYear());
+    }
+    let full = 0, partial = 0, possible = 0;
+    buckets.forEach((b) => { full += b.full; partial += b.partial; possible += b.possible; });
+    const rate = possible ? Math.round((full / possible) * 100) : 0;
+    const filterName = filter === 'todos' ? 'Todos os hábitos' : habits[selectedHabits[0]].name;
+    const periodNames = { semana: 'Por dia', mes: 'Por dia', ano: 'Por mês' };
+    const chip = (on) => on
+      ? { border: '1.5px solid #2F4A3A', bg: '#2F4A3A', fg: '#F6F3EC' }
+      : { border: '1.5px solid #D5D9CC', bg: '#FFFDF8', fg: '#2F4A3A' };
+    const periods = [['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']].map(([id, label]) => ({
+      label, on: id === period, bg: id === period ? '#FFFDF8' : 'transparent',
+      pick: () => this.setState({ period: id })
+    }));
+    const filters = [['todos', 'Todos']].concat(habits.map((h) => [h.id, h.name])).map(([id, label]) => ({
+      label, on: id === filter, ...chip(id === filter),
+      pick: () => this.setState({ filter: id })
+    }));
+    const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+    const recent = [0, 1, 2, 3, 4].map((daysAgo) => {
+      const date = new Date(today.getTime() - daysAgo * dayMs);
+      const totals = dayTotals(date);
+      const dateLabel = daysAgo === 0 ? 'Hoje' : (daysAgo === 1 ? 'Ontem' : capitalize(date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' })));
+      let status, detail;
+      if (filter === 'todos') {
+        detail = totals.full + ' de ' + totals.possible + ' completos' + (totals.partial ? ' · ' + totals.partial + (totals.partial > 1 ? ' parciais' : ' parcial') : '');
+        status = totals.full === totals.possible ? 'Completo' : (totals.full + totals.partial > 0 ? 'Parcial' : 'Sem registro');
+      } else {
+        const h = habits[selectedHabits[0]];
+        status = totals.full ? 'Completo' : (totals.partial ? 'Parcial' : 'Sem registro');
+        const amount = totals.full ? h.goal : (totals.partial ? Math.ceil(h.goal / 2) : 0);
+        detail = amount + ' de ' + h.goal + ' ' + h.unit;
+      }
+      const chips = { 'Completo': ['#DCE5D8', '#2F4A3A'], 'Parcial': ['#F5EAD0', '#5C430B'], 'Sem registro': ['#ECE9DF', '#3B4A3F'] };
+      return { date: dateLabel, detail, status, chipBg: chips[status][0], chipFg: chips[status][1] };
+    });
+    return {
+      periods, filters, buckets, recent,
+      barGap: period === 'mes' ? 3 : 8,
+      stats: { full, partial, rate },
+      chartTitle: filterName + ' · ' + periodNames[period],
+      chartRange: capitalize(chartRange),
+      chartAria: filterName + ', ' + chartRange + ': ' + full + ' completos, ' + partial + ' parciais, ' + rate + '% de aproveitamento'
+    };
+  }
+}
+</script>
+</body>
+</html>

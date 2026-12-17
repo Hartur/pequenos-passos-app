@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F3EC}
+*{box-sizing:border-box}
+a{color:#2F4A3A}a:hover{color:#1E3226}
+input{font:inherit}
+.lbl{font-size:14px;font-weight:500;color:#2F4A3A}
+.inp{height:48px;border-radius:12px;border:1px solid #D5D9CC;background:#FFFDF8;padding:0 14px;font-size:16px;color:#1F2A22;width:100%}
+.inp:focus{outline:2px solid #7A9A7E;outline-offset:1px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F6F3EC;font-family:'DM Sans',system-ui,sans-serif;color:#1F2A22;padding:72px 24px 32px;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+<svg width="80" height="80" viewBox="0 0 100 100" role="img" aria-label="Logotipo Pequenos Passos">
+<rect width="100" height="100" rx="24" fill="#7A9A7E"></rect>
+<g transform="translate(36 66) rotate(-14)" fill="#F6F3EC"><ellipse cx="0" cy="0" rx="8" ry="13"></ellipse><circle cx="-5" cy="-18" r="3"></circle><circle cx="1" cy="-20" r="2.6"></circle><circle cx="6" cy="-18" r="2.2"></circle></g>
+<g transform="translate(64 40) rotate(14)" fill="#C8684A"><ellipse cx="0" cy="0" rx="8" ry="13"></ellipse><circle cx="-6" cy="-18" r="2.2"></circle><circle cx="-1" cy="-20" r="2.6"></circle><circle cx="5" cy="-18" r="3"></circle></g>
+</svg>
+<div>
+<h1 style="margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:32px;color:#2F4A3A">Pequenos Passos</h1>
+<p style="margin:6px 0 0;font-size:15px;color:#5E6B60">Um passo de cada vez, todos os dias.</p>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="email">E-mail</label>
+<input class="inp" id="email" type="email" autocomplete="email" placeholder="voce@email.com">
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="senha">Senha</label>
+<input class="inp" id="senha" type="password" autocomplete="current-password">
+</div>
+<a href="RecuperarSenha.dc.html" style="align-self:flex-end;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:500">Esqueci minha senha</a>
+<a href="Main.dc.html" style="display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#2F4A3A;color:#F6F3EC;text-decoration:none;font-size:16px;font-weight:500">Entrar</a>
+</div>
+
+<p style="margin:auto 0 0;text-align:center;font-size:15px;color:#5E6B60">Ainda não tem conta? <a href="CriarConta.dc.html" style="font-weight:700">Criar conta</a></p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
