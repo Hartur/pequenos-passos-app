@@ -1,7 +1,10 @@
 package app.pequenos.passos.api.auth;
 
+import app.pequenos.passos.api.account.AccountProfileErrors;
 import app.pequenos.passos.api.account.UserAccount;
 import app.pequenos.passos.api.account.UserAccountRepository;
+import app.pequenos.passos.api.domain.account.AccountProfilePolicy;
+import app.pequenos.passos.api.domain.account.AccountProfileViolation;
 import app.pequenos.passos.api.error.ApiException;
 import app.pequenos.passos.api.security.AccessTokenService;
 import app.pequenos.passos.api.security.AccessTokenService.IssuedAccessToken;
@@ -23,6 +26,7 @@ public class AuthService {
     private final EmailConfirmationService emailConfirmationService;
     /** Checked when the email has no account, so a login costs one hash check whether or not the account exists. */
     private final String dummyPasswordHash;
+    private final AccountProfilePolicy profilePolicy = new AccountProfilePolicy();
 
     public AuthService(UserAccountRepository accountRepository, RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder, AccessTokenService tokenService, EmailConfirmationService emailConfirmationService) {
@@ -117,11 +121,10 @@ public class AuthService {
     }
 
     private String normalizeTimezone(String timezone) {
-        if (timezone == null || timezone.isBlank()) return "UTC";
         try {
-            return java.time.ZoneId.of(timezone).getId();
-        } catch (Exception exception) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TIMEZONE", "O fuso horário informado é inválido.");
+            return profilePolicy.timezoneForRegistration(timezone);
+        } catch (AccountProfileViolation violation) {
+            throw AccountProfileErrors.toApiException(violation);
         }
     }
 

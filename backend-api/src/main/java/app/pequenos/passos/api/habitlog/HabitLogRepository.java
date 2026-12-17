@@ -23,4 +23,13 @@ public interface HabitLogRepository extends JpaRepository<HabitLog, UUID> {
 
     @Query("select count(log) from HabitLog log where log.accountId = :accountId and log.recordDate = :recordDate and log.habit.hiddenAt is null")
     long countByAccountIdAndRecordDate(@Param("accountId") UUID accountId, @Param("recordDate") LocalDate recordDate);
+
+    /** Logs per non-hidden habit on the given date; habits without logs that day are absent. */
+    @Query("select new app.pequenos.passos.api.habitlog.HabitDailyLogCount(habit.id, count(log)) " +
+            "from HabitLog log join log.habit habit " +
+            "where log.accountId = :accountId and log.recordDate = :recordDate and habit.hiddenAt is null " +
+            "group by habit.id, habit.archivedAt, habit.createdAt " +
+            "order by habit.archivedAt asc, habit.createdAt asc")
+    List<HabitDailyLogCount> countPerHabitByAccountIdAndRecordDate(
+            @Param("accountId") UUID accountId, @Param("recordDate") LocalDate recordDate);
 }
