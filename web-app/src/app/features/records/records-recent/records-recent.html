@@ -1,0 +1,17 @@
+<h2 id="recent-title">Últimos dias</h2>
+<ul aria-labelledby="recent-title">
+  @for (day of days(); track day.date) {
+    <li>
+      <div class="text">
+        <p class="label">{{ day.label }}</p>
+        <p class="detail">{{ day.detail }}</p>
+      </div>
+      @if (day.state; as state) {
+        <span class="tag" [attr.data-state]="state">
+          <app-log-status-icon [state]="state" />
+          {{ labels[state] }}
+        </span>
+      }
+    </li>
+  }
+</ul>

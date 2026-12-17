@@ -1,10 +1,69 @@
-<section class="page-heading"><div><p class="eyebrow">Seu caminho também tem pausas</p><h1>Registros</h1><p>Veja o que foi registrado em cada dia, sem interpretar ausência como falha.</p></div><div class="period-selector" role="group" aria-label="Período do relatório"><button type="button" class="period-button" [class.active]="period() === 'week'" [attr.aria-pressed]="period() === 'week'" (click)="changePeriod('week')">Semana</button><button type="button" class="period-button" [class.active]="period() === 'month'" [attr.aria-pressed]="period() === 'month'" (click)="changePeriod('month')">Mês</button><button type="button" class="period-button" [class.active]="period() === 'year'" [attr.aria-pressed]="period() === 'year'" (click)="changePeriod('year')">Ano</button></div></section>
-<p class="inline-error" role="status" *ngIf="error()">{{ error() }}</p>
-<p class="loading" *ngIf="loading()" role="status">Carregando relatório…</p>
-<mat-form-field appearance="outline" class="habit-filter"><mat-label>Hábito</mat-label><mat-select [value]="selectedHabit()" (selectionChange)="selectedHabit.set($event.value)"><mat-option value="">Todos os hábitos</mat-option><mat-option *ngFor="let habit of reports()" [value]="habit.id">{{ habit.name }}</mat-option></mat-select></mat-form-field>
-<div class="legend"><span><i class="done"></i>Realizado</span><span><i class="partial"></i>Parcial</span><span><i class="not-done"></i>Não realizado</span><span><i class="no-record"></i>Sem registro</span></div>
-<mat-card class="report-card" *ngFor="let habit of visible" [hidden]="loading()"><h2>{{ habit.name }}</h2><div class="chart-scroll"><svg class="chart" [attr.viewBox]="'0 0 ' + (habit.days.length * 38 + 24) + ' 164'" role="img" [attr.aria-label]="'Relatório diário de ' + habit.name">
-  <line x1="12" y1="132" [attr.x2]="habit.days.length * 38 + 12" y2="132" class="baseline"/>
-  <g *ngFor="let day of habit.days; let i = index"><title>{{ day.date | date:'d MMM':'':'pt-BR' }}: {{ statusLabel(day.statuses[0]) }}</title><rect [attr.x]="18 + i * 38" [attr.y]="day.statuses.includes('DONE') ? 28 : day.statuses.includes('PARTIALLY_DONE') ? 62 : day.statuses.includes('NOT_DONE') ? 92 : 122" width="22" [attr.height]="day.statuses.includes('DONE') ? 104 : day.statuses.includes('PARTIALLY_DONE') ? 70 : day.statuses.includes('NOT_DONE') ? 40 : 10" rx="8" [attr.class]="statusClass(day.statuses)"/><text [attr.x]="29 + i * 38" y="153" text-anchor="middle">{{ dateLabel(day.date) }}</text></g>
-</svg></div><div class="summary"><span>{{ habit.days.length }} dias</span><span>{{ countFor(habit, 'DONE') }} realizados</span><span>{{ countFor(habit, 'PARTIALLY_DONE') }} parciais</span><span>{{ countFor(habit, 'NO_RECORD') }} sem registro</span></div></mat-card>
-<mat-card class="empty-card" *ngIf="!loading() && !visible.length"><h2>Seu histórico vai aparecer aqui</h2><p>Quando seus hábitos tiverem registros, você poderá acompanhar os dias realizados, parciais, não realizados e sem registro.</p></mat-card>
+<h1>Registros</h1>
+
+<div class="toolbar">
+  @if (habits().length) {
+    <div class="chips" role="group" aria-label="Filtrar por hábito">
+      <button type="button" class="chip" [attr.aria-pressed]="!selected()" (click)="select('')">Todos</button>
+      @for (habit of chips(); track habit.id) {
+        <button type="button" class="chip" [attr.aria-pressed]="selected() === habit.id" [title]="habit.name" (click)="select(habit.id)">{{ habit.name }}</button>
+      }
+      @if (collapsible()) {
+        <button type="button" class="chip more" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+          {{ expanded() ? 'Mostrar menos' : 'Mais ' + hiddenCount() + ' hábitos' }}
+        </button>
+      }
+    </div>
+  }
+  <div class="periods" role="group" aria-label="Período">
+    @for (option of periods; track option.value) {
+      <button type="button" [attr.aria-pressed]="period() === option.value" (click)="changePeriod(option.value)">{{ option.label }}</button>
+    }
+  </div>
+</div>
+
+@if (error()) {
+  <div class="load-error" role="alert">
+    <p>{{ error() }}</p>
+    <button matButton="outlined" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+}
+@if (loading()) {
+  <p class="loading" role="status">
+    <mat-spinner diameter="20" aria-hidden="true" />
+    Carregando relatório…
+  </p>
+}
+
+@if (empty()) {
+  <section class="card empty">
+    <h2>Seu histórico vai aparecer aqui</h2>
+    <p>Os registros dos seus hábitos ativos são mostrados por semana, mês e ano.</p>
+    <a matButton="filled" routerLink="/habitos">Ver hábitos</a>
+  </section>
+} @else if (content(); as view) {
+  <!-- Depois de uma falha, dados de outro período não são mostrados sob o período escolhido. -->
+  @if (!error() || view.period === period()) {
+    <div class="report" [class.stale]="view.period !== period()" [attr.aria-busy]="loading()">
+      <dl class="stats">
+        <div class="card done"><dt>Concluídos</dt><dd>{{ view.counts.done }}</dd></div>
+        <div class="card partial"><dt>Parciais</dt><dd>{{ view.counts.partial }}</dd></div>
+        <div class="card"><dt>Taxa de conclusão</dt><dd>{{ view.rate === null ? '—' : view.rate + '%' }}</dd></div>
+      </dl>
+      <p class="note">Taxa: concluídos entre os dias de hábito programados ou com registro, até hoje.</p>
+
+      <div class="panels">
+        <section class="card chart" aria-labelledby="chart-title">
+          <header>
+            <h2 id="chart-title" [title]="view.title">{{ view.title }}</h2>
+            <p>{{ view.range }}</p>
+          </header>
+          @if (view.counts.none === view.total) {
+            <p class="note">Nenhum registro neste período.</p>
+          }
+          <app-records-chart [buckets]="view.buckets" [summary]="view.summary" [unit]="view.unit" />
+        </section>
+        <app-records-recent class="recent" [days]="view.recent" />
+      </div>
+    </div>
+  }
+}

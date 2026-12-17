@@ -1,0 +1,67 @@
+<div class="plot" #plot>
+  <svg role="img" [attr.aria-label]="summary()" [attr.viewBox]="'0 0 ' + width() + ' ' + height" [attr.height]="height">
+    <defs>
+      <pattern [attr.id]="id + '-partial'" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect class="partial-base" width="6" height="6" />
+        <rect class="partial-mark" width="2" height="6" />
+      </pattern>
+      <pattern [attr.id]="id + '-not-done'" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect class="not-done-base" width="6" height="6" />
+        <circle class="not-done-mark" cx="3" cy="3" r="1.6" />
+      </pattern>
+    </defs>
+    @for (bar of bars(); track bar.bucket.key) {
+      <g [attr.data-bucket]="bar.bucket.key">
+        @if (!bar.bucket.future) {
+          <title>{{ bar.title }}</title>
+          @for (segment of bar.segments; track segment.state) {
+            <path [attr.d]="segment.path" [attr.class]="'segment ' + segment.state"
+              [attr.fill]="segment.state === 'partial' || segment.state === 'not-done' ? 'url(#' + id + '-' + segment.state + ')' : null" />
+          } @empty {
+            <rect class="nothing" [attr.x]="bar.x" [attr.y]="plotHeight - 2" [attr.width]="bar.width" height="2" />
+          }
+        }
+        @if (bar.bucket.label) {
+          <text [attr.x]="bar.center" [attr.y]="height - 6" text-anchor="middle">{{ bar.bucket.label }}</text>
+        }
+      </g>
+    }
+    <line class="baseline" x1="0" [attr.y1]="plotHeight + 0.5" [attr.x2]="width()" [attr.y2]="plotHeight + 0.5" />
+  </svg>
+</div>
+
+<ul class="legend" aria-label="Legenda">
+  @for (state of states; track state) {
+    <li>
+      <svg class="swatch" width="16" height="16" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="3" [attr.class]="'segment ' + state"
+          [attr.fill]="state === 'partial' || state === 'not-done' ? 'url(#' + id + '-' + state + ')' : null" />
+      </svg>
+      <app-log-status-icon [state]="state" />
+      {{ labels[state] }}
+    </li>
+  }
+</ul>
+
+<details>
+  <summary>Ver os dados em tabela</summary>
+  <div class="table-scroll">
+    <table>
+      <caption class="visually-hidden">{{ summary() }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ unit() }}</th>
+          @for (state of states; track state) { <th scope="col">{{ labels[state] }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (bucket of rows(); track bucket.key) {
+          <tr>
+            <th scope="row">{{ bucket.name }}</th>
+            @for (state of states; track state) { <td>{{ bucket.counts[state] }}</td> }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

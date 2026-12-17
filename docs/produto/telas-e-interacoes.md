@@ -79,7 +79,13 @@ Ao selecionar **Remover vários**, os cards passam para o modo compacto e escond
 
 A tela Registros oferece um gráfico em períodos semanais, mensais ou anuais. A visão semanal é o estado inicial.
 
-Os gráficos mostram a frequência de registros por hábito e mantêm uma legenda distinguindo registrado, parcialmente realizado e sem registro. Dias sem registro não podem ser incluídos em contagens de falha nem receber linguagem punitiva.
+Os gráficos mostram a frequência de registros por hábito e mantêm uma legenda distinguindo registrado, parcialmente realizado, não realizado e sem registro. Dias sem registro não podem ser incluídos em contagens de falha nem receber linguagem punitiva.
+
+O relatório simples mostra, para todos os hábitos ativos ou um só, as conclusões completas, as parciais e a taxa de conclusão do período. Hábitos arquivados não entram.
+
+- Cada dia de um hábito entra na conta quando estava programado (a partir da data de início, nos dias da semana configurados atualmente) ou quando tem registro. Dias futuros não entram.
+- Com vários registros no mesmo dia, vale o mais recente, como em Hoje.
+- A taxa de conclusão é a quantidade de dias completos dividida pela quantidade de dias considerados, incluindo o dia atual; parciais não somam. Sem dias considerados, não há taxa. *Proposta a confirmar: incluir ou não no cálculo os dias programados sem registro.*
 
 Esse acompanhamento por dia é o relatório simples, disponível em todos os planos. Relatórios avançados, quando existirem, aparecem nesta tela apenas para o premium.
 
