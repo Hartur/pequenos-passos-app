@@ -83,6 +83,7 @@
   --pp-radius-bar: 4px;
 
   // Largura máxima do conteúdo, sem as margens.
+  --pp-content-max-width: 1040px;
 }
 
 html {
@@ -194,14 +195,15 @@ html .mat-mdc-card { border: 1px solid var(--pp-border); } // o seletor vence o 
   ));
 }
 
-.page-content { width: 100%; max-width: 1440px; margin-inline: auto; padding: 42px clamp(20px, 4vw, 64px) 56px; }
+.page-content { width: 100%; max-width: calc(var(--pp-content-max-width) + 80px); margin-inline: auto; padding: 32px 40px 48px; }
 .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
 .page-heading h1 { margin: 0; }
 .page-heading p { margin: 8px 0 0; color: var(--pp-text-secondary); }
 .muted { color: var(--pp-text-secondary); }
 
-@media (max-width: 599px) {
-  .page-content { padding: 24px 18px 100px; }
+@media (max-width: 599.98px) {
+  h1 { font-size: 1.75rem; } // 28 px no celular
+  .page-content { padding: 24px 18px calc(100px + env(safe-area-inset-bottom)); }
   .page-heading { margin-bottom: 22px; }
 }
 

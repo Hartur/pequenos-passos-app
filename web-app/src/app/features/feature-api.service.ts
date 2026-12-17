@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 
 export interface Habit {
   id: string; name: string; description?: string; category?: string; unit?: string;
@@ -23,6 +23,13 @@ export interface ExportRequest { id: string; status: string; }
 export class FeatureApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1';
+  private readonly accountChanges = new Subject<void>();
+  /** Emite depois de uma alteração bem-sucedida de perfil ou plano. */
+  readonly accountChanged = this.accountChanges.asObservable();
+
+  private notifyAccountChange<T>(request: Observable<T>): Observable<T> {
+    return request.pipe(tap(() => this.accountChanges.next()));
+  }
   private readonly dailyLogIds = new Map<string, string>();
 
   habits(): Observable<Habit[]> { return this.http.get<Habit[]>(`${this.base}/habits`); }
@@ -48,13 +55,13 @@ export class FeatureApi {
   }
   plan(): Observable<PlanInfo> { return this.http.get<PlanInfo>(`${this.base}/me/plan`); }
   subscription(): Observable<Subscription> { return this.http.get<Subscription>(`${this.base}/me/subscription`); }
-  subscribe(): Observable<Subscription> { return this.http.post<Subscription>(`${this.base}/me/subscription`, {}); }
-  cancelSubscription(): Observable<Subscription> { return this.http.post<Subscription>(`${this.base}/me/subscription/cancel`, {}); }
-  resumeSubscription(): Observable<Subscription> { return this.http.post<Subscription>(`${this.base}/me/subscription/resume`, {}); }
+  subscribe(): Observable<Subscription> { return this.notifyAccountChange(this.http.post<Subscription>(`${this.base}/me/subscription`, {})); }
+  cancelSubscription(): Observable<Subscription> { return this.notifyAccountChange(this.http.post<Subscription>(`${this.base}/me/subscription/cancel`, {})); }
+  resumeSubscription(): Observable<Subscription> { return this.notifyAccountChange(this.http.post<Subscription>(`${this.base}/me/subscription/resume`, {})); }
   activeHabitChoice(): Observable<ActiveHabitChoice> { return this.http.get<ActiveHabitChoice>(`${this.base}/me/active-habit`); }
-  chooseHabit(habitId: string): Observable<void> { return this.http.post<void>(`${this.base}/me/active-habit`, { habitId }); }
+  chooseHabit(habitId: string): Observable<void> { return this.notifyAccountChange(this.http.post<void>(`${this.base}/me/active-habit`, { habitId })); }
   profile(): Observable<Profile> { return this.http.get<Profile>(`${this.base}/me`); }
-  updateProfile(displayName: string, timezone: string): Observable<Profile> { return this.http.put<Profile>(`${this.base}/me`, { displayName, timezone }); }
+  updateProfile(displayName: string, timezone: string): Observable<Profile> { return this.notifyAccountChange(this.http.put<Profile>(`${this.base}/me`, { displayName, timezone })); }
   changePassword(currentPassword: string, newPassword: string): Observable<void> { return this.http.put<void>(`${this.base}/me/password`, { currentPassword, newPassword }); }
   requestPasswordReset(email: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/password-resets`, { email }); }
   confirmPasswordReset(token: string, newPassword: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/password-resets/confirm`, { token, newPassword }); }
