@@ -109,13 +109,37 @@ Cada área tem seus componentes, rotas e serviço de dados. Componentes só exib
 |---|---|---|
 | Até 599 px | Barra inferior com Hoje, Hábitos, Registros e Mais | Uma coluna, como no Android |
 | 600 a 1.239 px | Trilho lateral com ícones e rótulos | Uma coluna mais larga |
-| A partir de 1.240 px | Menu lateral fixo | Conteúdo principal com painel complementar (por exemplo, Hoje com o resumo da semana ao lado) |
+| A partir de 1.240 px | Menu lateral fixo | Conteúdo principal com painel complementar (por exemplo, Hoje com o resumo do dia selecionado ao lado) |
 
 Os intervalos seguem as classes de tamanho do Material 3 e são detectados com o `BreakpointObserver` do CDK.
 
+### Referência do desenho
+
+As [telas web](../../docs/identidade%20visual/web-app-layout/) foram desenhadas apenas na largura de 1.280 px, que corresponde à última faixa da tabela. Nela, o desenho define:
+
+- **Menu lateral:** cerca de 240 px, com o logotipo e o nome do produto no topo, os quatro destinos com ícone e rótulo (o destino atual com fundo em destaque) e, no rodapé, as iniciais, o nome e o plano da pessoa.
+- **Conteúdo:** largura máxima de 1.040 px (880 px em Assinatura), com margens de 32/40/48 px e 24 px entre blocos.
+- **Painéis por tela:**
+  - Hoje: semana em uma grade de 7 colunas no topo; abaixo, os hábitos do dia e, ao lado, o painel complementar com o resumo do dia selecionado.
+  - Hábitos: a lista à esquerda e, ao editar ou criar, o editor em um painel à direita, em vez de uma tela separada. O que acontece ao clicar em um hábito (detalhes e histórico) segue [telas e interações](../../docs/produto/telas-e-interacoes.md#hábitos).
+  - Registros: filtros e seletor de período na mesma linha, estatísticas em grade, gráfico e, ao lado, a lista dos últimos dias.
+  - Conta: perfil e plano à esquerda; segurança, dados e ajuda à direita.
+  - Assinatura: os cards dos planos lado a lado.
+- **Complementação ("Detalhar"):** diálogo centralizado sobre a tela Hoje, com largura máxima de 460 px e botão de fechar.
+- **Acesso** (entrar, criar conta, recuperar senha): painel da marca à esquerda e formulário à direita, com largura máxima de 400 px.
+
+Quando falta espaço, os painéis lado a lado passam para uma coluna. A barra inferior até 599 px, o trilho de 600 a 1.239 px e os próprios cortes **não foram desenhados**: para essas faixas vale a tabela acima. O desenho usa quebra fluida e leva o menu lateral para o topo em telas estreitas, o que diverge desta especificação; a divergência está registrada na [identidade visual](../../docs/identidade%20visual/README.md#divergências-a-decidir). Elementos do desenho fora do escopo da etapa (lembretes, textos de cobrança e cartão, sequência de dias) não são implementados; os demais pontos em aberto, como foto e o nome do 4º destino, seguem as divergências registradas.
+
 ## 6. Identidade visual
 
-Seguir a [identidade visual](../../docs/identidade%20visual/) do produto: roxo como cor principal, cards claros com cantos arredondados, uma cor e um ícone por categoria de hábito, e verde para o estado concluído. As cores, tipografia e raios ficam definidos uma única vez no tema do Angular Material e em variáveis CSS, nunca repetidos nos componentes.
+Siga a [identidade visual](../../docs/identidade%20visual/README.md) do produto, que define a paleta sálvia, a tipografia, os raios, os espaçamentos e os ícones. Na web:
+
+- As cores, a tipografia e os raios ficam definidos uma única vez no tema do Angular Material e em variáveis CSS, nunca repetidos nos componentes.
+- O tema do Material 3 é gerado a partir da paleta sálvia: primária escura `#2F4A3A` para ações principais, fundo creme e superfícies conforme a identidade visual. Os estados completo, parcial e sem registro usam as cores próprias da identidade visual, e não as cores padrão do tema.
+- O desenho não usa sombras nem gradientes. Desative a elevação dos componentes do Material e separe as áreas com bordas de 1 px.
+- Chips, cards de hábito, seletor de dia e barra de progresso têm aparência própria no desenho. Use os componentes do Material quando eles puderem ser ajustados pelo tema e por tokens; crie componentes próprios em `shared/` só quando o ajuste não for suficiente.
+- As fontes Fraunces e DM Sans são carregadas pela própria aplicação, com as alternativas indicadas na identidade visual.
+- Os textos da interface seguem [telas e interações](../../docs/produto/telas-e-interacoes.md) e esta especificação, e não os textos de exemplo do desenho.
 
 ## 7. Comportamentos técnicos
 

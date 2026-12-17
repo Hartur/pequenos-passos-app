@@ -1,6 +1,6 @@
 # Pequenos Passos — telas e interações
 
-Este documento registra as decisões de produto feitas para o protótipo visual. Ele define o conteúdo e os estados das telas, comuns ao aplicativo Android e à aplicação web. A disposição visual de cada plataforma (navegação, tamanhos de tela, gestos) fica na documentação da própria aplicação: [android-app](../../android-app/AGENTS.md) e [especificação da web](../../web-app/docs/especificacao.md). A especificação de notificações continua sendo a fonte de verdade para lembretes e registro rápido, e [planos e limites](planos-e-limites.md) é a fonte de verdade para quantidades permitidas em cada plano.
+Este documento registra as decisões de produto feitas para o protótipo visual. Ele define o conteúdo e os estados das telas, comuns ao aplicativo Android e à aplicação web. A disposição visual de cada plataforma (navegação, tamanhos de tela, gestos) fica na documentação da própria aplicação: [android-app](../../android-app/AGENTS.md) e [especificação da web](../../web-app/docs/especificacao.md). O visual comum (cores, tipografia e ícones) está na [identidade visual](../identidade%20visual/README.md); o desenho das telas não altera o conteúdo e os estados definidos aqui. A especificação de notificações continua sendo a fonte de verdade para lembretes e registro rápido, e [planos e limites](planos-e-limites.md) é a fonte de verdade para quantidades permitidas em cada plano.
 
 ## Escopo e estados futuros
 

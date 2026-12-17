@@ -32,4 +32,5 @@ Leia primeiro as [instruções gerais do repositório](../AGENTS.md). Este arqui
 ## Interface
 
 - Navegação inferior com os quatro destinos definidos em [telas e interações](../docs/produto/telas-e-interacoes.md).
-- Siga a [identidade visual](../docs/identidade%20visual/) do produto.
+- Siga a [identidade visual](../docs/identidade%20visual/README.md) do produto (paleta sálvia). A disposição das telas desenhadas para celular está em [layout](docs/layout.md).
+- O desenho não muda escopo nem regras: o que ele traz e diverge da documentação (por exemplo, falta de uso sem conta e de notificações com ações) está em [divergências a decidir](../docs/identidade%20visual/README.md#divergências-a-decidir) e não deve ser implementado até haver decisão.

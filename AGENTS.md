@@ -22,6 +22,7 @@ Ao trabalhar em uma aplicação, leia este arquivo e também o `AGENTS.md` da pa
 - Consulte [a visão e especificação do produto](docs/product-spec.md) para princípios, funcionalidades planejadas, evidências e hipóteses comerciais.
 - Consulte [planos e limites](docs/produto/planos-e-limites.md) para limites de hábitos e registros, regras de conta e transições entre planos.
 - Consulte [o roadmap](docs/roadmap.md) antes de iniciar uma etapa; implemente somente o escopo autorizado e priorizado para ela.
+- Para visual e layout, consulte [a identidade visual](docs/identidade%20visual/README.md) (paleta sálvia e telas desenhadas). O desenho não altera escopo nem regras; as divergências ficam registradas nesse documento.
 - Para notificações e registro rápido, siga os documentos específicos: [regras de produto](docs/produto/notificacoes-e-registro-rapido.md), [restrições técnicas](android-app/docs/arquitetura/notificacoes-e-persistencia-local.md) e [critérios e priorização do MVP](android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md).
 - As regras de produto (em `docs/`) definem o comportamento esperado; os documentos de arquitetura e especificação técnica (nas pastas das aplicações) definem restrições técnicas; os documentos de planejamento definem escopo e validação. Evite repetir especificações: atualize o documento responsável e mantenha os demais como referências.
 - Regras de negócio não pertencem às pastas das aplicações, e decisões de tecnologia não pertencem a `docs/`.

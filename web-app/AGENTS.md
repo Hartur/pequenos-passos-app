@@ -10,7 +10,7 @@ Leia primeiro as [instruções gerais do repositório](../AGENTS.md). Este arqui
 ## Tecnologias e limites
 
 - Angular (versão estável atual) com TypeScript em modo estrito, componentes standalone e signals.
-- Angular Router, Reactive Forms tipados, HttpClient e Angular Material com tema próprio da [identidade visual](../docs/identidade%20visual/).
+- Angular Router, Reactive Forms tipados, HttpClient e Angular Material com tema próprio da [identidade visual](../docs/identidade%20visual/README.md); a adaptação ao tema está na [especificação](docs/especificacao.md#6-identidade-visual).
 - Estado em serviços com signals; não introduza bibliotecas de estado global sem justificativa.
 - Gráficos do relatório simples feitos com SVG em componentes próprios; uma biblioteca de gráficos só entra com os relatórios avançados, com justificativa.
 - Limites de plano são exibidos pela interface, mas decididos pela API. Trate as recusas da API em vez de duplicar regras.
