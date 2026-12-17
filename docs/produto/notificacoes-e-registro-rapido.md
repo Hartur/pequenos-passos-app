@@ -1,6 +1,6 @@
-# Pequenos Passos — Especificação do Produto
+# Pequenos Passos — notificações e registro rápido
 
-## Nova funcionalidade: notificações interativas e registro rápido de hábitos
+## Notificações interativas e registro rápido de hábitos
 
 ### 1. Objetivo
 

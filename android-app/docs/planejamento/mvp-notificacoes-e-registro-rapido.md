@@ -21,4 +21,4 @@ A funcionalidade será considerada pronta quando:
 
 Esta funcionalidade é candidata importante para o MVP, pois está diretamente ligada à principal proposta de valor do Pequenos Passos: facilitar a consistência sem transformar o acompanhamento em uma tarefa cansativa.
 
-A implementação deve começar com o fluxo básico de notificação, registro e persistência local. Personalizações avançadas de horários, múltiplas notificações, estatísticas detalhadas e sincronização em nuvem poderão ser desenvolvidas posteriormente, conforme a validação com usuários.
+A implementação deve começar com o fluxo básico de notificação, registro e persistência local. Personalizações avançadas de horários, múltiplas notificações, estatísticas detalhadas e lembretes na web poderão ser desenvolvidas posteriormente, conforme a validação com usuários e o [roadmap](../../../docs/roadmap.md). A sincronização da conta não faz parte deste incremento, mas está na [versão inicial do Android](../../../docs/roadmap.md#sequência-de-etapas).
