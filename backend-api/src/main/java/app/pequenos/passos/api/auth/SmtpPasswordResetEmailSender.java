@@ -12,10 +12,11 @@ public class SmtpPasswordResetEmailSender implements PasswordResetEmailSender {
     public SmtpPasswordResetEmailSender(JavaMailSender mailSender, @Value("${app.mail.from:no-reply@pequenos-passos.app}") String from) {
         this.mailSender = mailSender; this.from = from;
     }
-    @Override public void send(String email, String token, String resetUrl) {
+    @Override public void send(String email, String code, String resetUrl) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from); message.setTo(email); message.setSubject("Redefinição de senha");
-        message.setText("Use este token para redefinir sua senha: " + token + "\n\nOu abra este link para continuar: " + resetUrl +
+        message.setText("Seu código de redefinição de senha: " + code + "\n\nDigite o código na tela do Pequenos Passos ou abra este link para continuar: " + resetUrl +
+                "\n\nO código vale por 30 minutos." +
                 "\n\nSe você não solicitou esta redefinição, ignore esta mensagem.");
         mailSender.send(message);
     }

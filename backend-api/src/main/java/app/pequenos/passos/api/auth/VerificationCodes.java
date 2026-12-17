@@ -1,0 +1,36 @@
+package app.pequenos.passos.api.auth;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.HexFormat;
+import java.util.UUID;
+
+/**
+ * Short numeric codes for email confirmation and password reset. Only a hash salted with the token id is stored, and a
+ * code is always checked against one account's latest token, never used to find the account.
+ */
+final class VerificationCodes {
+    static final int MAX_FAILED_ATTEMPTS = 5;
+    static final long VALIDITY_SECONDS = 1800;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private VerificationCodes() { }
+
+    static String generate() { return String.format("%05d", RANDOM.nextInt(100_000)); }
+
+    static String hash(UUID tokenId, String code) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest((tokenId + ":" + code).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 indisponível.", exception);
+        }
+    }
+
+    static boolean matches(UUID tokenId, String code, String storedHash) {
+        if (code == null || !code.matches("\\d{5}")) return false;
+        return MessageDigest.isEqual(hash(tokenId, code).getBytes(StandardCharsets.US_ASCII), storedHash.getBytes(StandardCharsets.US_ASCII));
+    }
+}
