@@ -30,7 +30,7 @@ describe('AppShell', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  for (const url of ['/entrar', '/cadastro', '/confirmar-email?token=a', '/recuperar-senha', '/redefinir-senha?token=a', '/escolher-habito']) {
+  for (const url of ['/entrar', '/cadastro', '/confirmar-email?email=pessoa%40example.com&code=01234', '/recuperar-senha', '/redefinir-senha?email=pessoa%40example.com&code=01234', '/escolher-habito']) {
     it(`hides the navigation on ${url}`, async () => {
       const element = await render(url);
       expect(element.querySelector('nav')).toBeNull();
@@ -38,7 +38,7 @@ describe('AppShell', () => {
     });
   }
 
-  for (const url of ['/entrar', '/cadastro', '/confirmar-email?token=a', '/recuperar-senha', '/redefinir-senha?token=a']) {
+  for (const url of ['/entrar', '/cadastro', '/confirmar-email?email=pessoa%40example.com&code=01234', '/recuperar-senha', '/redefinir-senha?email=pessoa%40example.com&code=01234']) {
     it(`lets ${url} use the whole window`, async () => {
       const element = await render(url);
       expect(element.querySelector('.app-frame')?.classList).toContain('full-bleed');

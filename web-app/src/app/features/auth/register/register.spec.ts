@@ -1,13 +1,14 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { Register } from './register';
 
 describe('Register', () => {
   async function render() {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'confirmar-email', children: [] }])] });
     const fixture = TestBed.createComponent(Register);
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement };
@@ -29,6 +30,14 @@ describe('Register', () => {
     fixture.componentInstance.submit();
     TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/register').flush(null);
     await fixture.whenStable();
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('código de 5 números');
     expect(element.querySelector('[role="status"]')?.textContent).toContain('Confirme seu e-mail antes de entrar.');
+    const link = element.querySelector<HTMLAnchorElement>('a[href="/confirmar-email"]')!;
+    expect(link).not.toBeNull();
+    link.click();
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/confirmar-email');
+    expect((TestBed.inject(Location).getState() as { email?: string }).email).toBe('pessoa@example.com');
   });
 });

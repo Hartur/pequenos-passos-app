@@ -23,3 +23,6 @@ button:disabled { opacity: .65; cursor: wait; }
 [role='alert'] { margin: 0; color: var(--pp-danger); font-size: var(--pp-font-size-label); }
 .form-error { margin-top: 12px; }
 [role='status'] { padding: 12px 14px; border-radius: var(--pp-radius-field); background: var(--pp-sage-light); color: var(--pp-primary); }
+.secondary { margin-top: 12px; border: 1px solid var(--pp-primary); background: transparent; color: var(--pp-primary); }
+.secondary:hover:enabled { background: var(--pp-sage-light); color: var(--pp-primary); }
+.form-status { margin-top: 12px; }

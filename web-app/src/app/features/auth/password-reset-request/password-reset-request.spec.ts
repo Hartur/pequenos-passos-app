@@ -32,6 +32,8 @@ describe('PasswordResetRequest', () => {
     expect(request.request.body).toEqual({ email: 'pessoa@example.com' });
     request.flush(null);
     expect(component.sent()).toBe(true);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')?.textContent).toContain('código de 5 números');
     http.verify();
   });
 });

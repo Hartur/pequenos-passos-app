@@ -35,4 +35,4 @@ Os arquivos de produção são gerados em `dist/pequenos-passos-web`. A hospedag
 - `src/app/shared`: navegação e componentes compartilhados.
 - `src/proxy.conf.json`: encaminhamento local da API.
 
-O cliente HTTP está tipado manualmente a partir do contrato atual. O cadastro envia um link de confirmação de e-mail, obrigatória antes do primeiro login, e a recuperação de senha também usa link por e-mail. Localmente, as mensagens aparecem no MailHog (http://localhost:8025).
+O cliente HTTP está tipado manualmente a partir do contrato atual. O cadastro envia por e-mail um código de 5 números (com link que já preenche e-mail e código) para a confirmação, obrigatória antes do primeiro login, e a recuperação de senha usa o mesmo tipo de código. Localmente, as mensagens aparecem no MailHog (http://localhost:8025).

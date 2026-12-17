@@ -1,7 +1,10 @@
 <app-access-layout>
 <section aria-labelledby="register-title">
   <p class="eyebrow">Comece no seu ritmo</p><h1 id="register-title">Crie sua conta</h1>
-  @if (submitted()) { <p role="status">Conta criada. Enviamos um link de confirmação para o e-mail informado. Confirme seu e-mail antes de entrar.</p> }
+  @if (submitted()) {
+    <p role="status">Conta criada. Enviamos um código de 5 números para o e-mail informado. Confirme seu e-mail antes de entrar.</p>
+    <a class="primary-link" routerLink="/confirmar-email" [state]="{ email: form.controls.email.value }">Confirmar e-mail</a>
+  }
   @else {
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <label for="displayName">Como podemos chamar você?</label>

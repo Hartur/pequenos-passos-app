@@ -69,8 +69,10 @@ export class FeatureApi {
   updateProfile(displayName: string, timezone: string): Observable<Profile> { return this.notifyAccountChange(this.http.put<Profile>(`${this.base}/me`, { displayName, timezone })); }
   changePassword(currentPassword: string, newPassword: string): Observable<void> { return this.http.put<void>(`${this.base}/me/password`, { currentPassword, newPassword }); }
   requestPasswordReset(email: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/password-resets`, { email }); }
-  confirmPasswordReset(token: string, newPassword: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/password-resets/confirm`, { token, newPassword }); }
-  confirmEmail(token: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/email-confirmations/confirm`, { token }); }
+  confirmPasswordReset(email: string, code: string, newPassword: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/password-resets/confirm`, { email, code, newPassword }); }
+  confirmEmail(email: string, code: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/email-confirmations/confirm`, { email, code }); }
+  /** Sempre responde 204, exista ou não uma conta pendente para o e-mail. */
+  resendEmailConfirmation(email: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/email-confirmations`, { email }); }
   deleteAccount(password: string): Observable<void> { return this.http.delete<void>(`${this.base}/me`, { body: { password } }); }
   requestExport(): Observable<ExportRequest> { return this.http.post<ExportRequest>(`${this.base}/me/data-requests`, {}); }
   exportStatus(id: string): Observable<ExportRequest> { return this.http.get<ExportRequest>(`${this.base}/me/data-requests/${id}`); }

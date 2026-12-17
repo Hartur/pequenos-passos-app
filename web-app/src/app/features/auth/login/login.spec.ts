@@ -1,13 +1,14 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { Login } from './login';
 
 describe('Login', () => {
   async function render() {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'confirmar-email', children: [] }])] });
     const fixture = TestBed.createComponent(Login);
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement };
@@ -27,5 +28,31 @@ describe('Login', () => {
     expect(element.querySelector('#email-error')?.getAttribute('role')).toBe('alert');
     expect(element.querySelector('#password-error')?.textContent).toBe('Informe sua senha.');
     TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('offers the e-mail confirmation when the account is not confirmed', async () => {
+    const { fixture, element } = await render();
+    fixture.componentInstance.form.setValue({ email: 'pessoa@example.com', password: 'SufficientPass123' });
+    fixture.componentInstance.submit();
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/login').flush(
+      { code: 'EMAIL_NOT_CONFIRMED', detail: 'Confirme seu e-mail antes de entrar.' }, { status: 403, statusText: 'Forbidden' });
+    await fixture.whenStable();
+    expect(element.querySelector('.form-error')?.textContent).toContain('Confirme seu e-mail antes de entrar.');
+    const link = element.querySelector<HTMLAnchorElement>('a[href="/confirmar-email"]')!;
+    expect(link).not.toBeNull();
+    link.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/confirmar-email');
+    expect((TestBed.inject(Location).getState() as { email?: string }).email).toBe('pessoa@example.com');
+  });
+
+  it('does not offer the e-mail confirmation for other refusals', async () => {
+    const { fixture, element } = await render();
+    fixture.componentInstance.form.setValue({ email: 'pessoa@example.com', password: 'WrongPass12345' });
+    fixture.componentInstance.submit();
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/login').flush(
+      { code: 'INVALID_CREDENTIALS', detail: 'E-mail ou senha incorretos.' }, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    expect(element.querySelector('a[href="/confirmar-email"]')).toBeNull();
   });
 });
