@@ -8,6 +8,15 @@ API REST do MVP web do Pequenos Passos. O contrato OpenAPI é gerado do código 
 - PostgreSQL 18, ou versão compatível com os tipos e migrações usados.
 - Docker disponível para os testes de integração com Testcontainers.
 
+## IntelliJ IDEA Community
+
+1. Abra a pasta `backend-api` no IntelliJ ou abra o `pom.xml` e escolha **Open as Project**. Aguarde a importação do Maven.
+2. Em **File > Project Structure**, selecione um JDK 25 para o projeto e para o SDK do módulo.
+3. Na raiz do repositório, inicie o PostgreSQL e o MailHog com `docker compose up -d`.
+4. Selecione **Pequenos Passos API** na lista de execução e clique em **Run**. A configuração usa a classe principal e as variáveis locais de desenvolvimento; não reutilize sua chave JWT fora da máquina local.
+
+O arquivo `.run/Pequenos Passos API.run.xml` contém uma configuração de aplicação Java compatível com a edição Community. Ela fica disponível ao abrir `backend-api` como projeto.
+
 ## Configuração local
 
 O arquivo `compose.yaml`, na raiz do repositório, inicia o PostgreSQL 18 e o MailHog para desenvolvimento local. Execute na raiz:

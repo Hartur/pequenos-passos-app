@@ -1,0 +1,20 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Pequenos Passos API" type="Application" factoryName="Application">
+    <option name="ALTERNATIVE_JRE_PATH" />
+    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="false" />
+    <module name="backend-api" />
+    <option name="MAIN_CLASS_NAME" value="app.pequenos.passos.api.PequenosPassosApiApplication" />
+    <option name="VM_PARAMETERS" value="" />
+    <option name="PROGRAM_PARAMETERS" value="" />
+    <envs>
+      <env name="CORS_ALLOWED_ORIGINS" value="http://localhost:5173" />
+      <env name="DB_PASSWORD" value="pequenos_passos_local" />
+      <env name="DB_USERNAME" value="pequenos_passos" />
+      <env name="SECURE_COOKIES" value="false" />
+      <env name="SECURITY_JWT_SECRET" value="cGVxdWVub3MtcGFzc29zLWRldmVsb3BtZW50LW9ubHktc2VjcmV0LWtleQ==" />
+    </envs>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
