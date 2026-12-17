@@ -73,6 +73,7 @@ Fora das etapas 7 e 11:
 | Formulários | Reactive Forms tipados | Validação de cadastro de hábito, perfil e complementação. |
 | HTTP | HttpClient com interceptadores para autenticação, renovação de sessão e erros | Oficial do framework; centraliza o tratamento das respostas da API. |
 | Componentes | Angular Material (Material 3) e CDK, com tema próprio | Componentes acessíveis (diálogos, menus, seletores de data, campos) sem construir do zero; o tema aplica a identidade visual. |
+| Fontes | Fraunces e DM Sans pelos pacotes `@fontsource-variable/fraunces` e `@fontsource-variable/dm-sans` (licença OFL-1.1) | Os arquivos são servidos pela própria aplicação, sem requisições a terceiros, o que preserva a privacidade e permite a CSP restritiva. |
 | Gráficos | SVG em componentes próprios | O relatório simples tem barras por dia; não justifica uma biblioteca. Uma biblioteca será avaliada com os relatórios avançados. |
 | Estado | Serviços por área com signals | A aplicação é pequena; uma biblioteca de estado global seria complexidade desnecessária. |
 | Cliente da API | Tipos e serviços gerados a partir do OpenAPI da API | *Proposta.* Evita divergência entre web e API. Alternativa: tipos escritos à mão, aceitável no início. |
@@ -136,6 +137,7 @@ Siga a [identidade visual](../../docs/identidade%20visual/README.md) do produto,
 
 - As cores, a tipografia e os raios ficam definidos uma única vez no tema do Angular Material e em variáveis CSS, nunca repetidos nos componentes.
 - O tema do Material 3 é gerado a partir da paleta sálvia: primária escura `#2F4A3A` para ações principais, fundo creme e superfícies conforme a identidade visual. Os estados completo, parcial e sem registro usam as cores próprias da identidade visual, e não as cores padrão do tema.
+- O contorno de foco usa a primária escura no lugar do sálvia do desenho, que não atinge o contraste de 3:1 sobre o creme.
 - O desenho não usa sombras nem gradientes. Desative a elevação dos componentes do Material e separe as áreas com bordas de 1 px.
 - Chips, cards de hábito, seletor de dia e barra de progresso têm aparência própria no desenho. Use os componentes do Material quando eles puderem ser ajustados pelo tema e por tokens; crie componentes próprios em `shared/` só quando o ajuste não for suficiente.
 - As fontes Fraunces e DM Sans são carregadas pela própria aplicação, com as alternativas indicadas na identidade visual.

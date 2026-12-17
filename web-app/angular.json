@@ -30,6 +30,8 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/fraunces/opsz.css",
+              "@fontsource-variable/dm-sans/opsz.css",
               "src/styles.scss"
             ]
           },

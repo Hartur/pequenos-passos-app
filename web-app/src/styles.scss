@@ -1,91 +1,204 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
+@use './theme-colors' as theme;
+
+// Identidade visual (paleta sálvia). Cores, tipografia e raios são definidos somente aqui.
+// Referência: ../docs/identidade visual/README.md
+:root {
+  // Base
+  --pp-background: #f6f3ec;
+  --pp-surface: #fffdf8;
+  --pp-surface-secondary: #ece9df;
+  --pp-border: #e4e1d6;
+  --pp-border-control: #d5d9cc;
+  --pp-border-inactive: #c9cdbf;
+  --pp-scrim: rgba(31, 42, 34, .45);
+
+  // Texto
+  --pp-text: #1f2a22;
+  --pp-text-secondary: #5e6b60;
+  --pp-text-label: #3b4a3f;
+  --pp-text-disabled: #6f776f;
+
+  // Marca e ações
+  --pp-primary: #2f4a3a;
+  --pp-primary-hover: #1e3226;
+  --pp-on-primary: var(--pp-background);
+  --pp-sage: #7a9a7e;
+  --pp-sage-light: #dce5d8;
+  --pp-terracotta: #c8684a;
+  --pp-danger: #a8502f;
+  --pp-on-danger: var(--pp-surface);
+  --pp-focus: var(--pp-primary); // o sálvia não atinge 3:1 sobre o creme
+
+  // Estados de registro
+  --pp-done: #3f6b4e;
+  --pp-done-on-dark: #9fc2a6;
+  --pp-partial: #d9a441;
+  --pp-partial-text: #7a5a12;
+  --pp-partial-soft: #fbf3df;
+  --pp-partial-icon: #b08325;
+  --pp-partial-on: #3d2e08;
+  --pp-not-done: #8c948a; // neutro, sem tom de culpa; 3:1 sobre a superfície
+  --pp-no-record-fill: var(--pp-surface-secondary);
+  --pp-no-record-border: var(--pp-border-inactive);
+  --pp-no-record-icon: #b7bdb0;
+
+  // Avisos e destaques
+  --pp-notice: #f5ead0;
+  --pp-notice-text: #5c430b;
+  --pp-highlight: var(--pp-partial);
+  --pp-highlight-text: #2b1f05;
+
+  // Categorias
+  --pp-category-reading: #e3eae0;
+  --pp-category-reading-ink: var(--pp-primary);
+  --pp-category-exercise: #f4e1d8;
+  --pp-category-exercise-ink: var(--pp-danger);
+  --pp-category-study: var(--pp-notice);
+  --pp-category-study-ink: var(--pp-partial-text);
+
+  // Tipografia
+  --pp-font-title: 'Fraunces Variable', Georgia, serif;
+  --pp-font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --pp-font-size-page-title: 2.125rem; // 34 px
+  --pp-font-size-access-title: 2rem; // 32 px
+  --pp-font-size-modal-title: 1.5rem; // 24 px
+  --pp-font-size-day-summary: 1.625rem; // 26 px
+  --pp-font-size-stat: 1.75rem; // 28 px
+  --pp-font-size-habit-name: 1rem; // 16 px
+  --pp-font-size-body: 1rem; // 16 px
+  --pp-font-size-label: .875rem; // 14 px
+  --pp-font-size-meta: .8125rem; // 13 px
+
+  // Raios
+  --pp-radius-sheet: 24px;
+  --pp-radius-dialog: 22px;
+  --pp-radius-panel: 20px;
+  --pp-radius-card: 18px;
+  --pp-radius-group: 16px;
+  --pp-radius-indicator: 15px;
+  --pp-radius-button: 14px;
+  --pp-radius-field: 12px;
+  --pp-radius-tag: 10px;
+  --pp-radius-bar: 4px;
+
+  // Largura máxima do conteúdo, sem as margens.
+}
 
 html {
   height: 100%;
+  color-scheme: light;
+
   @include mat.theme(
     (
       color: (
-        primary: mat.$violet-palette,
-        tertiary: mat.$magenta-palette,
+        primary: theme.$primary-palette,
+        tertiary: theme.$tertiary-palette,
+        theme-type: light,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: var(--pp-font-body),
+        brand-family: var(--pp-font-title),
+      ),
       density: 0,
+    ),
+    $overrides: (
+      primary: var(--pp-primary),
+      on-primary: var(--pp-on-primary),
+      primary-container: var(--pp-sage-light),
+      on-primary-container: var(--pp-primary),
+      secondary: var(--pp-primary),
+      secondary-container: var(--pp-sage-light),
+      on-secondary-container: var(--pp-primary),
+      error: var(--pp-danger),
+      on-error: var(--pp-on-danger),
+      background: var(--pp-background),
+      on-background: var(--pp-text),
+      surface: var(--pp-surface),
+      surface-variant: var(--pp-surface-secondary),
+      surface-container-lowest: var(--pp-surface),
+      surface-container-low: var(--pp-surface),
+      surface-container: var(--pp-surface),
+      surface-container-high: var(--pp-surface),
+      surface-container-highest: var(--pp-surface-secondary),
+      surface-tint: var(--pp-primary),
+      on-surface: var(--pp-text),
+      on-surface-variant: var(--pp-text-secondary),
+      outline: var(--pp-border-control),
+      outline-variant: var(--pp-border),
+
+      corner-extra-small: var(--pp-radius-field),
+      corner-medium: var(--pp-radius-card),
+      corner-large: var(--pp-radius-group),
+      corner-extra-large: var(--pp-radius-dialog),
+
+      // Sem sombras: a separação vem das bordas.
+      level0: 0,
+      level1: 0,
+      level2: 0,
+      level3: 0,
+      level4: 0,
+      level5: 0,
     )
   );
+
+  @include mat.button-overrides((
+    filled-container-shape: var(--pp-radius-button),
+    outlined-container-shape: var(--pp-radius-field),
+    text-container-shape: var(--pp-radius-field),
+  ));
+  @include mat.select-overrides((container-elevation-shadow: none));
 }
 
+* { box-sizing: border-box; }
+html, body { min-width: 320px; margin: 0; }
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  min-height: 100vh;
+  background: var(--pp-background);
+  color: var(--pp-text);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
-  margin: 0;
-  height: 100%;
-}
-:root {
-  color-scheme: light;
-  --pp-primary: #7041ee;
-  --pp-primary-dark: #5325d6;
-  --pp-primary-soft: #f1edff;
-  --pp-ink: #17183f;
-  --pp-muted: #74758f;
-  --pp-border: #eeedf5;
-  --pp-surface: #ffffff;
-  --pp-canvas: #f8f8fc;
-  --pp-success: #12a86b;
-  --pp-warning: #e69516;
-  --pp-danger: #ca466d;
-  --pp-radius-sm: 12px;
-  --pp-radius: 20px;
-  --pp-radius-lg: 28px;
-  --pp-shadow: 0 12px 36px rgba(36, 31, 83, .07);
-  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  color: var(--pp-ink);
-  background: var(--pp-canvas);
+  font-size: var(--pp-font-size-body);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
-
-* { box-sizing: border-box; }
-html, body { min-width: 320px; min-height: 100%; margin: 0; }
-body { min-height: 100vh; }
 button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
 a { color: inherit; }
-::selection { color: #fff; background: var(--pp-primary); }
-:focus-visible { outline: 3px solid #a68cff; outline-offset: 3px; }
+::selection { color: var(--pp-on-primary); background: var(--pp-primary); }
+:focus-visible { outline: 2px solid var(--pp-focus); outline-offset: 2px; }
+// Os botões do Material removem o contorno no CSS do componente.
+html .mat-mdc-button-base:focus-visible { outline: 2px solid var(--pp-focus); outline-offset: 2px; }
+// Os controles nativos do Material ficam ocultos; o contorno vai no componente.
+.mat-mdc-radio-button:has(:focus-visible) { outline: 2px solid var(--pp-focus); border-radius: var(--pp-radius-tag); }
+.mat-calendar-body-cell:focus-visible .mat-calendar-body-cell-content { outline: 2px solid var(--pp-focus); outline-offset: 1px; }
 
-h1, h2, h3 { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; color: var(--pp-ink); }
-h1 { font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.15; letter-spacing: -.045em; }
-h2 { font-size: 1.4rem; letter-spacing: -.03em; }
+h1, h2, h3 { font-family: var(--pp-font-title); font-weight: 500; color: var(--pp-primary); }
+h1 { font-size: var(--pp-font-size-page-title); line-height: 1.15; }
+h2 { font-size: 1.4rem; }
 p { line-height: 1.55; }
+
+// Bordas de 1 px no lugar da elevação.
+html .mat-mdc-card { border: 1px solid var(--pp-border); } // o seletor vence o CSS do componente
+.mat-mdc-select-panel, .mat-datepicker-content { border: 1px solid var(--pp-border-control); }
+.mat-datepicker-content { box-shadow: none; }
+.cdk-overlay-dark-backdrop.cdk-overlay-backdrop-showing { background: var(--pp-scrim); }
+
+// O tema M3 não aplica `color="warn"`.
+.mat-mdc-button-base.mat-warn {
+  @include mat.button-overrides((
+    filled-container-color: var(--pp-danger),
+    filled-label-text-color: var(--pp-on-danger),
+    text-label-text-color: var(--pp-danger),
+  ));
+}
 
 .page-content { width: 100%; max-width: 1440px; margin-inline: auto; padding: 42px clamp(20px, 4vw, 64px) 56px; }
 .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
 .page-heading h1 { margin: 0; }
-.page-heading p { margin: 8px 0 0; color: var(--pp-muted); }
-.surface-card { background: var(--pp-surface); border: 1px solid var(--pp-border); border-radius: var(--pp-radius); box-shadow: var(--pp-shadow); }
-.primary-button, .secondary-button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; font-weight: 700; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
-.primary-button { color: #fff; background: linear-gradient(135deg, #8052ff, #6331e8); box-shadow: 0 8px 18px #7041ee30; }
-.primary-button:hover { transform: translateY(-1px); box-shadow: 0 12px 22px #7041ee40; }
-.secondary-button { color: var(--pp-primary); background: var(--pp-primary-soft); }
-.muted { color: var(--pp-muted); }
+.page-heading p { margin: 8px 0 0; color: var(--pp-text-secondary); }
+.muted { color: var(--pp-text-secondary); }
 
 @media (max-width: 599px) {
   .page-content { padding: 24px 18px 100px; }
