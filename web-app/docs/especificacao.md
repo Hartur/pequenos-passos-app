@@ -151,7 +151,7 @@ Siga a [identidade visual](../../docs/identidade%20visual/README.md) do produto,
 - Ao receber `401`, o interceptador tenta renovar a sessão uma vez e repete a requisição. Se não conseguir, leva ao login e volta para a mesma página depois.
 - Rotas internas são protegidas por guardas; rotas de acesso redirecionam quem já está logado.
 - Após o cadastro, a área de acesso informa que foi enviado um link para confirmação de e-mail. A rota de confirmação recebe o token pela query string e o envia à API; tokens não são persistidos em armazenamento do navegador nem exibidos em logs. A recuperação de senha segue o mesmo padrão de link com token e, após definir uma nova senha, a pessoa retorna ao login.
-- Enquanto a escolha do hábito estiver pendente, um guarda leva qualquer rota de hábitos e registros para a tela de escolha. A resposta `409` com `code` `ACTIVE_HABIT_CHOICE_REQUIRED` também leva a essa tela, cobrindo a mudança de plano com a página já aberta.
+- Enquanto a escolha do hábito estiver pendente, um guarda leva qualquer rota de hábitos e registros para a tela de escolha. A resposta `409` com `code` `ACTIVE_HABIT_CHOICE_REQUIRED` também leva a essa tela, cobrindo a mudança de plano com a página já aberta. Mais e Assinatura ficam fora desse guarda, para que a pessoa possa assinar novamente, pedir os dados e sair; essas telas não consultam hábitos nem registros.
 
 ### Dados e concorrência
 

@@ -1,1 +1,51 @@
-<main class="choice-wrap"><p class="eyebrow">Uma escolha para continuar</p><h1>Escolha seu hábito ativo</h1><p class="intro">Seu período Premium terminou. Para continuar no plano gratuito, escolha um hábito para manter ativo.</p><mat-card class="notice"><strong>Sobre os demais hábitos</strong><p>Eles deixarão de aparecer e ficarão guardados por três meses. Se você assinar novamente nesse período, eles voltam. Depois disso, serão removidos. Você também pode solicitar seus dados pela LGPD.</p><a mat-button routerLink="/mais">Ver opções da conta</a></mat-card><p class="inline-error" role="status" *ngIf="error()">{{ error() }}</p><mat-radio-group class="candidate-list" [(ngModel)]="selected"><mat-card class="candidate" *ngFor="let candidate of choice()?.candidates" (click)="selected.set(candidate.id)"><mat-radio-button [value]="candidate.id"><span class="candidate-name">{{ candidate.name }}</span><span class="candidate-meta">{{ candidate.category || 'Hábito' }}<ng-container *ngIf="candidate.lastLogDate"> · Último registro {{ candidate.lastLogDate | date:'d MMM y':'':'pt-BR' }}</ng-container></span></mat-radio-button></mat-card></mat-radio-group><button mat-flat-button color="primary" [disabled]="!selected()" (click)="confirm()">Confirmar escolha</button></main>
+<div class="brand">
+  <app-brand-logo />
+  <span>Pequenos Passos</span>
+</div>
+
+<header>
+  <h1>Escolha seu hábito ativo</h1>
+  <p class="muted">Seu período Premium terminou. Para continuar no plano gratuito, escolha um hábito para manter ativo.</p>
+</header>
+
+<p class="pp-notice">
+  Os demais hábitos deixarão de aparecer e ficarão guardados por 3 meses@if (choice()?.removalAt; as removalAt) {, até {{ removalAt | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}}.
+  Depois disso, serão removidos, a menos que você assine novamente.
+</p>
+
+@if (loadError()) {
+  <p class="pp-error" role="alert">{{ loadError() }} <button mat-button type="button" (click)="reload()">Tentar novamente</button></p>
+}
+
+@if (choice(); as current) {
+  <mat-radio-group class="candidates" aria-label="Hábito que continua ativo" [value]="selected()" (change)="selected.set($event.value)">
+    @for (item of current.candidates; track item.id) {
+      <div class="candidate" [class.selected]="selected() === item.id" (click)="selected.set(item.id)">
+        <app-category-icon [category]="item.category" />
+        <mat-radio-button [value]="item.id">
+          <span class="name">{{ item.name }}</span>
+          <span class="meta">
+            {{ item.category || 'Sem categoria' }} ·
+            {{ item.lastLogDate ? 'Último registro em ' + (item.lastLogDate | date: 'd MMM y' : '' : 'pt-BR') : 'Sem registro' }}
+          </span>
+        </mat-radio-button>
+      </div>
+    }
+  </mat-radio-group>
+  @if (error()) {
+    <p class="pp-error" role="alert">{{ error() }}</p>
+  }
+  <button class="confirm" mat-flat-button type="button" [disabled]="!candidate() || saving()" (click)="confirmChoice()">Confirmar escolha</button>
+} @else if (!loadError()) {
+  <p class="muted" role="status">Carregando…</p>
+}
+
+<section class="pp-panel" aria-labelledby="options-title">
+  <h2 id="options-title">Outras opções</h2>
+  <p class="muted">Você também pode voltar ao Premium ou receber uma cópia dos seus dados pela LGPD.</p>
+  <div class="pp-actions">
+    <a mat-stroked-button routerLink="/assinatura">Assinar novamente</a>
+    <a mat-stroked-button routerLink="/mais" fragment="meus-dados">Solicitar meus dados</a>
+    <button mat-button type="button" (click)="logout()">Sair da conta</button>
+  </div>
+</section>

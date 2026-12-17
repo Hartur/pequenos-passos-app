@@ -18,8 +18,9 @@ export const routes: Routes = [
   { path: 'habitos', loadComponent: () => import('./features/habits/habits-page/habits-page').then(m => m.HabitsPage), canActivate: [authGuard, activeHabitChoiceGuard] },
   { path: 'habitos/:id', loadComponent: () => import('./features/habits/habit-detail-page/habit-detail-page').then(m => m.HabitDetailPage), canActivate: [authGuard, activeHabitChoiceGuard] },
   { path: 'registros', loadComponent: () => import('./features/records/records-page/records-page').then(m => m.RecordsPage), canActivate: [authGuard, activeHabitChoiceGuard] },
-  { path: 'mais', loadComponent: () => import('./features/more/more-page/more-page').then(m => m.MorePage), canActivate: [authGuard, activeHabitChoiceGuard] },
-  { path: 'assinatura', loadComponent: () => import('./features/subscription/subscription-page/subscription-page').then(m => m.SubscriptionPage), canActivate: [authGuard, activeHabitChoiceGuard] },
+  // Sem o guard de escolha: não mostram hábitos, e a pessoa precisa poder assinar, pedir os dados e sair.
+  { path: 'mais', loadComponent: () => import('./features/more/more-page/more-page').then(m => m.MorePage), canActivate: [authGuard] },
+  { path: 'assinatura', loadComponent: () => import('./features/subscription/subscription-page/subscription-page').then(m => m.SubscriptionPage), canActivate: [authGuard] },
   { path: '', pathMatch: 'full', redirectTo: 'hoje' },
   { path: '**', redirectTo: 'hoje' },
 ];
