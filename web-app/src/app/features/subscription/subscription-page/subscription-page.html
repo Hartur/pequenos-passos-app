@@ -1,0 +1,75 @@
+<a class="back" [routerLink]="choicePending() ? '/escolher-habito' : '/mais'">
+  <span aria-hidden="true">‹</span> {{ choicePending() ? 'Voltar à escolha do hábito' : 'Mais' }}
+</a>
+
+<header>
+  <h1>{{ premium() ? 'Sua assinatura' : 'Dê o próximo passo' }}</h1>
+  @if (state()) {
+    <p class="muted">Você está no plano {{ premium() ? 'Premium' : 'gratuito' }}.</p>
+  }
+</header>
+
+@if (loadError()) {
+  <p class="pp-error" role="alert">{{ loadError() }} <button mat-button type="button" (click)="reload()">Tentar novamente</button></p>
+}
+
+@if (state(); as current) {
+  <p class="pp-notice">O pagamento é simulado: nenhuma cobrança é feita e nenhum dado de cartão é pedido.</p>
+
+  <p class="pp-status" role="status" [class.empty]="!status()">{{ status() }}</p>
+  @if (restored()) {
+    <p class="pp-status">Os hábitos guardados voltaram como arquivados. <a routerLink="/habitos">Reative-os em Hábitos</a>.</p>
+  }
+  @if (error()) {
+    <p class="pp-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (choicePending()) {
+    <p class="pp-notice">Você ainda não escolheu o hábito do plano gratuito. Assinando agora, seus hábitos continuam ativos.</p>
+  } @else if (!premium() && current.subscription.hiddenHabitCount) {
+    <p class="pp-notice">
+      {{ current.subscription.hiddenHabitCount }}
+      {{ current.subscription.hiddenHabitCount === 1 ? 'hábito guardado' : 'hábitos guardados' }}
+      até {{ current.subscription.removalAt | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}. Assinando antes dessa data, eles voltam como arquivados.
+    </p>
+  }
+
+  <div class="plans">
+    @for (plan of plans(); track plan.id) {
+      <section class="pp-panel plan" [class.premium]="plan.id === 'PREMIUM'" [attr.aria-labelledby]="'plan-' + plan.id">
+        <div class="plan-heading">
+          <h2 [id]="'plan-' + plan.id">{{ plan.name }}</h2>
+          @if (plan.current) { <span class="badge">Seu plano</span> }
+        </div>
+        <ul>
+          <li>{{ plan.habits === 1 ? '1 hábito ativo' : 'Até ' + plan.habits + ' hábitos ativos' }}</li>
+          <li>{{ plan.logs === 1 ? '1 registro por hábito por dia' : 'Até ' + plan.logs + ' registros por hábito por dia' }}</li>
+        </ul>
+        @if (plan.id === 'PREMIUM') {
+          @if (!premium()) {
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="subscribe()">Assinar Premium</button>
+          } @else {
+            @if (current.subscription.periodEndAt; as end) {
+              <p>
+                @if (current.subscription.cancelAtPeriodEnd) {
+                  Cancelada. O Premium vale até {{ end | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}.
+                } @else {
+                  Válida até {{ end | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}, com renovação automática.
+                }
+              </p>
+            }
+            @if (current.subscription.cancelAtPeriodEnd) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="resume()">Desfazer cancelamento</button>
+            } @else {
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="cancel()">Cancelar assinatura</button>
+            }
+          }
+        }
+      </section>
+    }
+  </div>
+
+  <p class="muted footnote">Os dois planos têm o relatório simples e a solicitação dos seus dados. Você pode cancelar o Premium quando quiser.</p>
+} @else if (!loadError()) {
+  <p class="muted" role="status">Carregando…</p>
+}

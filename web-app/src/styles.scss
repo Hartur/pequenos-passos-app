@@ -201,6 +201,18 @@ html .mat-mdc-card { border: 1px solid var(--pp-border); } // o seletor vence o 
 .page-heading p { margin: 8px 0 0; color: var(--pp-text-secondary); }
 .muted { color: var(--pp-text-secondary); }
 
+// Blocos das telas de conta: Mais, assinatura e escolha do hábito.
+.pp-panel { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; border: 1px solid var(--pp-border); border-radius: var(--pp-radius-card); background: var(--pp-surface); }
+.pp-panel h2 { margin: 0; font: 700 var(--pp-font-size-body)/1.4 var(--pp-font-body); color: var(--pp-text); }
+.pp-panel p { margin: 0; overflow-wrap: anywhere; }
+.pp-panel .mat-mdc-button-base, .pp-actions .mat-mdc-button-base { min-height: 44px; }
+.pp-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pp-notice, .pp-status, .pp-error { margin: 0; padding: 12px 16px; border-radius: var(--pp-radius-field); overflow-wrap: anywhere; }
+.pp-notice { background: var(--pp-notice); color: var(--pp-notice-text); }
+.pp-notice a { font-weight: 700; }
+.pp-status { background: var(--pp-sage-light); color: var(--pp-primary); }
+.pp-error { border: 1px solid var(--pp-danger); background: var(--pp-surface); color: var(--pp-danger); }
+
 @media (max-width: 599.98px) {
   h1 { font-size: 1.75rem; } // 28 px no celular
   .page-content { padding: 24px 18px calc(100px + env(safe-area-inset-bottom)); }

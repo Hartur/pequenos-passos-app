@@ -1,18 +1,26 @@
-import { DatePipe, NgIf } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { Component, DOCUMENT, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { FeatureApi, PlanInfo, Profile, Subscription } from '../../feature-api.service';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subject, catchError, forkJoin, merge, of, switchMap } from 'rxjs';
+
 import { Auth } from '../../../core/auth/auth';
-import { Router } from '@angular/router';
+import { apiCode } from '../../../shared/log-error';
+import { reloadTriggers } from '../../../shared/reload-triggers';
+import { UserAvatar } from '../../../shared/user-avatar/user-avatar';
+import { FeatureApi, PlanInfo, Profile, Subscription } from '../../feature-api.service';
+import { DataExport } from '../data-export/data-export';
+import { DeleteAccountDialog } from '../delete-account-dialog/delete-account-dialog';
+import { PasswordDialog } from '../password-dialog/password-dialog';
 
 @Component({
   selector: 'app-more-page',
-  imports: [DatePipe, NgIf, FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, UserAvatar, DataExport],
   templateUrl: './more-page.html',
   styleUrl: './more-page.scss',
 })
@@ -20,36 +28,136 @@ export class MorePage implements OnInit {
   private readonly api = inject(FeatureApi);
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
-  readonly profile = signal<Profile | null>(null);
-  readonly plan = signal<PlanInfo | null>(null);
-  readonly subscription = signal<Subscription | null>(null);
-  readonly exportId = signal('');
-  readonly exportState = signal('');
-  readonly busy = signal(false);
-  readonly message = signal('');
-  displayName = ''; timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  ngOnInit(): void { this.load(); }
-  load(): void {
-    this.api.profile().subscribe({ next: profile => { this.profile.set(profile); this.displayName = profile.displayName; this.timezone = profile.timezone; }, error: () => this.message.set('Não foi possível carregar seu perfil.') });
-    this.api.plan().subscribe({ next: value => this.plan.set(value), error: () => this.message.set('Não foi possível carregar as informações do plano.') });
-    this.api.subscription().subscribe({ next: value => this.subscription.set(value), error: () => undefined });
+  private readonly route = inject(ActivatedRoute);
+  private readonly dialog = inject(MatDialog);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly profile = signal<Profile | null>(null);
+  protected readonly plan = signal<PlanInfo | null>(null);
+  protected readonly subscription = signal<Subscription | null>(null);
+  protected readonly choicePending = signal(false);
+  protected readonly loadError = signal('');
+  protected readonly status = signal('');
+
+  protected readonly editing = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly profileError = signal('');
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    displayName: ['', [Validators.required, Validators.pattern(/.*\S.*/), Validators.maxLength(80)]],
+    timezone: ['', [Validators.required, Validators.maxLength(64)]],
+  });
+
+  private readonly dataHeading = viewChild.required<ElementRef<HTMLElement>>('dataHeading');
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly editButton = viewChild<string, ElementRef<HTMLButtonElement>>('editButton', { read: ElementRef });
+  private readonly injector = inject(Injector);
+  private readonly reloads = new Subject<void>();
+  private dialogRef?: MatDialogRef<unknown, boolean>;
+
+  constructor() {
+    this.reloads
+      .pipe(
+        switchMap(() => forkJoin({
+          profile: this.api.profile().pipe(catchError(() => of(null))),
+          plan: this.api.plan().pipe(catchError(() => of(null))),
+          subscription: this.api.subscription().pipe(catchError(() => of(null))),
+          choice: this.api.activeHabitChoice().pipe(catchError(() => of(null))),
+        })),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ profile, plan, subscription, choice }) => {
+        // Uma falha ao recarregar mantém o que já estava na tela.
+        if (profile) this.profile.set(profile);
+        if (plan) this.plan.set(plan);
+        if (subscription) this.subscription.set(subscription);
+        if (choice) this.choicePending.set(choice.pending);
+        this.loadError.set(profile && plan && subscription ? '' : 'Não foi possível carregar todas as informações da conta.');
+      });
+    merge(this.api.accountChanged, reloadTriggers(this.document))
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.reload());
+    afterNextRender(() => {
+      if (this.route.snapshot.fragment === 'meus-dados') this.dataHeading().nativeElement.focus();
+    });
+    this.destroyRef.onDestroy(() => this.dialogRef?.close());
   }
-  saveProfile(): void { this.api.updateProfile(this.displayName.trim(), this.timezone.trim()).subscribe({ next: p => { this.profile.set(p); this.message.set('Perfil atualizado.'); }, error: () => this.message.set('Não foi possível atualizar o perfil.') }); }
-  buyPremium(): void { if (!confirm('A assinatura Premium usa um pagamento simulado. Nenhuma cobrança será feita. Deseja continuar?')) return; this.api.subscribe().subscribe({ next: value => { this.subscription.set(value); this.load(); this.message.set('Premium ativado. Nenhuma cobrança foi feita.'); }, error: () => this.message.set('Não foi possível ativar o Premium.') }); }
-  changeSubscription(): void { const current = this.subscription(); if (!current) return; const resume = !!current.cancelAtPeriodEnd; const question = resume ? 'Desfazer o cancelamento da assinatura?' : 'Cancelar ao fim do período já pago?'; if (!confirm(question)) return; const request = resume ? this.api.resumeSubscription() : this.api.cancelSubscription(); request.subscribe({ next: value => { this.subscription.set(value); this.message.set(resume ? 'Cancelamento desfeito.' : 'A assinatura segue ativa até o fim do período.'); }, error: () => this.message.set('Não foi possível atualizar a assinatura.') }); }
-  requestData(): void { this.busy.set(true); this.api.requestExport().subscribe({ next: value => { this.exportId.set(value.id); this.exportState.set(value.status); this.message.set('Solicitação recebida. Consulte o andamento para baixar seus dados.'); this.checkExport(); }, error: () => { this.busy.set(false); this.message.set('Não foi possível solicitar seus dados.'); } }); }
-  checkExport(): void { if (!this.exportId()) return; this.api.exportStatus(this.exportId()).subscribe({ next: value => { this.exportState.set(value.status); this.busy.set(false); if (value.status === 'READY') this.download(); }, error: () => { this.busy.set(false); this.message.set('Não foi possível consultar a solicitação.'); } }); }
-  private download(): void { this.api.downloadExport(this.exportId()).subscribe({ next: blob => { const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'meus-dados-pequenos-passos.zip'; anchor.click(); URL.revokeObjectURL(url); }, error: () => this.message.set('O arquivo ainda não está disponível para download.') }); }
-  changePassword(): void {
-    const current = prompt('Digite sua senha atual:'); if (!current) return;
-    const next = prompt('Digite a nova senha (mínimo de 12 caracteres):'); if (!next) return;
-    this.api.changePassword(current, next).subscribe({ next: () => { this.auth.clear(); void this.router.navigateByUrl('/entrar'); }, error: () => this.message.set('Não foi possível alterar a senha. Confira a senha atual e os requisitos.') });
+
+  ngOnInit(): void {
+    this.reload();
   }
-  logout(): void { this.auth.logout().subscribe({ next: () => void this.router.navigateByUrl('/entrar'), error: () => { this.auth.clear(); void this.router.navigateByUrl('/entrar'); } }); }
-  deleteAccount(): void {
-    if (!confirm('Excluir a conta remove seus dados pessoais, hábitos e registros. Esta ação não pode ser desfeita. Deseja continuar?')) return;
-    const password = prompt('Confirme sua senha para excluir a conta:'); if (!password) return;
-    this.api.deleteAccount(password).subscribe({ next: () => { this.auth.clear(); void this.router.navigateByUrl('/entrar'); }, error: () => this.message.set('Não foi possível excluir a conta. Confira sua senha e tente novamente.') });
+
+  protected reload(): void {
+    this.reloads.next();
   }
-  unavailable(feature: string): void { alert(`${feature} ainda não foi desenvolvido.`); }
+
+  protected edit(): void {
+    const profile = this.profile();
+    if (!profile) return;
+    this.status.set('');
+    this.profileError.set('');
+    this.form.reset({ displayName: profile.displayName ?? '', timezone: profile.timezone });
+    this.editing.set(true);
+    this.focusAfterRender(this.nameInput);
+  }
+
+  protected stopEditing(): void {
+    this.editing.set(false);
+    this.focusAfterRender(this.editButton);
+  }
+
+  /** O formulário e o botão se substituem na tela: sem isso o foco do teclado se perde. */
+  private focusAfterRender(target: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(() => target()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected saveProfile(): void {
+    if (this.saving()) return;
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+    const { displayName, timezone } = this.form.getRawValue();
+    this.saving.set(true);
+    this.profileError.set('');
+    this.api.updateProfile(displayName.trim(), timezone.trim()).subscribe({
+      next: (profile) => {
+        this.saving.set(false);
+        this.profile.set(profile);
+        this.stopEditing();
+        this.status.set('Perfil atualizado.');
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.profileError.set(apiCode(error) === 'INVALID_TIMEZONE'
+          ? 'Fuso horário inválido. Use um nome como America/Sao_Paulo.'
+          : 'Não foi possível atualizar o perfil.');
+      },
+    });
+  }
+
+  protected changePassword(): void {
+    this.openAccountDialog(PasswordDialog);
+  }
+
+  protected deleteAccount(): void {
+    this.openAccountDialog(DeleteAccountDialog);
+  }
+
+  protected logout(): void {
+    // `logout` limpa a sessão mesmo quando a API falha.
+    const leave = () => void this.router.navigateByUrl('/entrar');
+    this.auth.logout().subscribe({ next: leave, error: leave });
+  }
+
+  /** As duas ações encerram a sessão quando concluídas. */
+  private openAccountDialog(component: typeof PasswordDialog | typeof DeleteAccountDialog): void {
+    this.dialogRef = this.dialog.open<PasswordDialog | DeleteAccountDialog, unknown, boolean>(component, {
+      width: 'calc(100vw - 32px)',
+      maxWidth: '460px',
+    });
+    this.dialogRef.afterClosed().subscribe((done) => {
+      if (!done) return;
+      this.auth.clear();
+      void this.router.navigateByUrl('/entrar');
+    });
+  }
 }

@@ -1,0 +1,28 @@
+<p class="muted">Receba um arquivo ZIP com planilhas CSV da sua conta, hábitos e registros, em qualquer plano. Serve apenas para consulta: não pode ser importado de volta.</p>
+
+@if (request(); as current) {
+  @switch (current.status) {
+    @case ('READY') {
+      <p class="pp-status">
+        Seu arquivo está pronto.
+        @if (current.expiresAt) { Disponível até {{ current.expiresAt | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}. }
+      </p>
+      <button mat-flat-button type="button" [disabled]="busy()" (click)="download()">Baixar arquivo</button>
+    }
+    @case ('FAILED') {
+      <p class="pp-error">Não foi possível preparar o arquivo. Um novo pedido pode ser feito 24 horas depois do anterior.</p>
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="ask()">Solicitar novamente</button>
+    }
+    @default {
+      <p class="pp-status">Arquivo em preparação.</p>
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="check()">Consultar andamento</button>
+    }
+  }
+} @else {
+  <button mat-stroked-button type="button" [disabled]="busy()" (click)="ask()">Solicitar meus dados</button>
+}
+
+<p class="live muted" role="status">{{ status() }}</p>
+@if (error()) {
+  <p class="pp-error" role="alert">{{ error() }}</p>
+}

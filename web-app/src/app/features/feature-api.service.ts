@@ -20,7 +20,7 @@ export interface PlanInfo { plan: 'FREE'|'PREMIUM'; limits: Record<string, numbe
 export interface Subscription { status: string; periodEndAt?: string; cancelAtPeriodEnd?: boolean; paymentSimulated: boolean; hiddenHabitCount: number; removalAt?: string; paymentNotice?: string; }
 export interface ActiveHabitChoice { pending: boolean; removalAt?: string; candidates: Array<{ id: string; name: string; category?: string; lastLogDate?: string; removalScheduledAt?: string }> }
 export interface Profile { id: string; email: string; displayName: string; timezone: string; plan?: string; }
-export interface ExportRequest { id: string; status: string; }
+export interface ExportRequest { id: string; status: 'PENDING' | 'READY' | 'FAILED'; expiresAt?: string; }
 
 @Injectable({ providedIn: 'root' })
 export class FeatureApi {
@@ -73,6 +73,6 @@ export class FeatureApi {
   confirmEmail(token: string): Observable<void> { return this.http.post<void>(`${this.base}/auth/email-confirmations/confirm`, { token }); }
   deleteAccount(password: string): Observable<void> { return this.http.delete<void>(`${this.base}/me`, { body: { password } }); }
   requestExport(): Observable<ExportRequest> { return this.http.post<ExportRequest>(`${this.base}/me/data-requests`, {}); }
-  exportStatus(id: string): Observable<ExportRequest & { downloadPath?: string }> { return this.http.get<ExportRequest & { downloadPath?: string }>(`${this.base}/me/data-requests/${id}`); }
+  exportStatus(id: string): Observable<ExportRequest> { return this.http.get<ExportRequest>(`${this.base}/me/data-requests/${id}`); }
   downloadExport(id: string): Observable<Blob> { return this.http.get(`${this.base}/me/data-requests/${id}/download`, { responseType: 'blob' }); }
 }

@@ -1,7 +1,114 @@
-<section class="page-heading"><div><p class="eyebrow">Sua conta, suas escolhas</p><h1>Mais</h1><p>Gerencie seu perfil, conheça seu plano e cuide dos seus dados.</p></div></section>
-<p class="message" role="status" *ngIf="message()">{{ message() }}</p>
-<div class="settings-grid"><mat-card class="settings-card"><div class="card-icon">◉</div><h2>Perfil</h2><p>Atualize como seu nome aparece e o fuso horário dos seus registros.</p><mat-form-field appearance="outline"><mat-label>Nome de exibição</mat-label><input matInput maxlength="80" [(ngModel)]="displayName"></mat-form-field><mat-form-field appearance="outline"><mat-label>Fuso horário</mat-label><input matInput maxlength="64" [(ngModel)]="timezone"></mat-form-field><button mat-flat-button color="primary" (click)="saveProfile()">Salvar perfil</button><button mat-button (click)="changePassword()">Alterar senha</button><p class="muted">Foto de perfil ainda não está disponível.</p></mat-card>
-<mat-card class="settings-card"><div class="card-icon">✦</div><h2>Seu plano</h2><p class="plan-name">{{ plan()?.plan === 'PREMIUM' ? 'Premium' : 'Gratuito' }}</p><p *ngIf="plan()">{{ plan()?.usage?.activeHabits }} de {{ plan()?.limits?.['activeHabits'] }} hábitos ativos · {{ plan()?.usage?.dailyLogs }} registros hoje</p><p class="muted" *ngIf="subscription()?.paymentSimulated">Nenhuma cobrança é feita no pagamento simulado.</p><p *ngIf="subscription()?.periodEndAt">Válida até {{ subscription()?.periodEndAt | date:'d MMMM y':'':'pt-BR' }}</p><button mat-flat-button color="primary" *ngIf="plan()?.plan !== 'PREMIUM'" (click)="buyPremium()">Conhecer Premium</button><button mat-button *ngIf="plan()?.plan === 'PREMIUM'" (click)="changeSubscription()">{{ subscription()?.cancelAtPeriodEnd ? 'Desfazer cancelamento' : 'Cancelar assinatura' }}</button><p *ngIf="subscription()?.hiddenHabitCount">{{ subscription()?.hiddenHabitCount }} hábitos guardados até {{ subscription()?.removalAt | date:'d MMM y':'':'pt-BR' }}.</p></mat-card>
-<mat-card class="settings-card"><div class="card-icon">⇩</div><h2>Meus dados</h2><p>Solicite uma cópia dos dados da sua conta em CSV, disponível para qualquer plano.</p><button mat-flat-button color="primary" [disabled]="busy()" (click)="requestData()">Solicitar meus dados</button><div class="export-state" *ngIf="exportId()"><p>Solicitação: {{ exportState() }}</p><button mat-button (click)="checkExport()">Consultar andamento</button></div></mat-card>
-<mat-card class="settings-card"><div class="card-icon">⚙</div><h2>Conta</h2><p>Controle o acesso à sua conta e seus dados pessoais.</p><button mat-button (click)="logout()">Sair da conta</button><button mat-button color="warn" (click)="deleteAccount()">Excluir conta</button></mat-card></div>
+<header>
+  <h1>Mais</h1>
+  <p class="muted">Seu perfil, seu plano e seus dados.</p>
+</header>
 
+@if (choicePending()) {
+  <p class="pp-notice">
+    Falta escolher o hábito que continua no plano gratuito. <a routerLink="/escolher-habito">Escolher hábito</a>
+  </p>
+}
+@if (loadError()) {
+  <p class="pp-error" role="alert">{{ loadError() }} <button mat-button type="button" (click)="reload()">Tentar novamente</button></p>
+}
+<p class="pp-status" role="status" [class.empty]="!status()">{{ status() }}</p>
+
+<div class="columns">
+  <div class="column side">
+    <section class="pp-panel profile" aria-labelledby="profile-title">
+      <h2 id="profile-title" class="sr-only">Perfil</h2>
+      <app-user-avatar [name]="profile()?.displayName ?? null" />
+      @if (!editing()) {
+        <div>
+          <p class="name">{{ profile()?.displayName || 'Sua conta' }}</p>
+          <p class="muted">{{ profile()?.email }}</p>
+          @if (profile()) { <p class="muted meta">Fuso horário: {{ profile()!.timezone }}</p> }
+        </div>
+        <button #editButton mat-stroked-button type="button" [disabled]="!profile()" (click)="edit()">Editar perfil</button>
+        <p class="muted meta">Foto de perfil ainda não está disponível.</p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="saveProfile()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Nome de exibição</mat-label>
+            <input #nameInput matInput formControlName="displayName" maxlength="80" autocomplete="name" />
+            <mat-error>Informe um nome.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Fuso horário</mat-label>
+            <input matInput formControlName="timezone" maxlength="64" />
+            <mat-error>Informe o fuso horário.</mat-error>
+          </mat-form-field>
+          @if (profileError()) { <p class="pp-error" role="alert">{{ profileError() }}</p> }
+          <div class="pp-actions">
+            <button mat-flat-button type="submit" [disabled]="saving()">Salvar perfil</button>
+            <button mat-stroked-button type="button" [disabled]="saving()" (click)="stopEditing()">Cancelar</button>
+          </div>
+        </form>
+      }
+    </section>
+
+    <section class="plan" aria-labelledby="plan-title">
+      @if (plan(); as current) {
+        <span class="badge">{{ current.plan === 'PREMIUM' ? 'Premium' : 'Gratuito' }}</span>
+        <h2 id="plan-title">
+          @if (choicePending()) {
+            Escolha de hábito pendente
+          } @else {
+            {{ current.usage.activeHabits }} de {{ current.limits['activeHabits'] }}
+            {{ current.limits['activeHabits'] === 1 ? 'hábito em uso' : 'hábitos em uso' }}
+          }
+        </h2>
+        <p>
+          Até {{ current.limits['dailyLogsPerHabit'] }}
+          {{ current.limits['dailyLogsPerHabit'] === 1 ? 'registro' : 'registros' }} por hábito por dia.
+          Registros feitos hoje: {{ current.usage.dailyLogs }}.
+        </p>
+        @if (current.plan === 'PREMIUM') {
+          @if (subscription()?.periodEndAt; as end) {
+            <p>
+              @if (subscription()!.cancelAtPeriodEnd) {
+                Assinatura cancelada. O Premium vale até {{ end | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}.
+              } @else {
+                Assinatura ativa até {{ end | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}, com renovação automática.
+              }
+            </p>
+          }
+          <p>Pagamento simulado: nenhuma cobrança é feita.</p>
+          <a class="plan-link" routerLink="/assinatura">Gerenciar assinatura</a>
+        } @else {
+          @if (subscription(); as current) {
+            @if (current.hiddenHabitCount) {
+              <p>
+                {{ current.hiddenHabitCount }} {{ current.hiddenHabitCount === 1 ? 'hábito guardado' : 'hábitos guardados' }}
+                até {{ current.removalAt | date: 'd \'de\' MMMM \'de\' y' : '' : 'pt-BR' }}.
+              </p>
+            }
+          }
+          <a class="plan-link highlight" routerLink="/assinatura">Conhecer o Premium</a>
+        }
+      } @else {
+        <h2 id="plan-title">Seu plano</h2>
+        <p>{{ loadError() ? 'Plano indisponível.' : 'Carregando…' }}</p>
+      }
+    </section>
+  </div>
+
+  <div class="column main">
+    <section class="pp-panel" aria-labelledby="security-title">
+      <h2 id="security-title">Segurança</h2>
+      <p class="muted">Troque a senha de acesso. As sessões abertas são encerradas.</p>
+      <button mat-stroked-button type="button" (click)="changePassword()">Alterar senha</button>
+    </section>
+    <section class="pp-panel" aria-labelledby="meus-dados">
+      <h2 #dataHeading id="meus-dados" tabindex="-1">Meus dados</h2>
+      <app-data-export />
+    </section>
+    <section class="pp-panel" aria-labelledby="account-title">
+      <h2 id="account-title">Conta</h2>
+      <div class="pp-actions">
+        <button mat-stroked-button type="button" (click)="logout()">Sair da conta</button>
+        <button mat-button color="warn" type="button" (click)="deleteAccount()">Excluir conta</button>
+      </div>
+    </section>
+  </div>
+</div>

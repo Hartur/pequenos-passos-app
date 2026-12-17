@@ -1,0 +1,18 @@
+:host { display: flex; max-width: 880px; margin-inline: auto; flex-direction: column; gap: 24px; }
+.back { display: flex; min-height: 44px; align-self: flex-start; align-items: center; gap: 6px; color: var(--pp-primary); font-weight: 500; text-decoration: none; }
+header { text-align: center; }
+h1 { margin: 0; font-size: 2.375rem; }
+header p { margin: 8px 0 0; }
+.pp-notice, .pp-status, .pp-error { text-align: center; }
+.pp-status.empty { position: absolute; padding: 0; }
+.plans { display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px; }
+.plan { flex: 1 1 300px; align-items: stretch; padding: 24px; border-radius: var(--pp-radius-panel); }
+.plan.premium { border: 2px solid var(--pp-done); }
+.plan-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan h2 { font-size: 1.25rem; }
+.badge { padding: 3px 10px; border-radius: var(--pp-radius-tag); background: var(--pp-surface-secondary); color: var(--pp-text-label); font-size: .75rem; font-weight: 700; }
+ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+li::before { content: '✓' / ''; margin-right: 10px; color: var(--pp-done); font-weight: 700; }
+.plan button { min-height: 50px; margin-top: auto; }
+.footnote { margin: 0; font-size: var(--pp-font-size-meta); text-align: center; }
+@media (max-width: 599.98px) { h1 { font-size: 1.75rem; } }

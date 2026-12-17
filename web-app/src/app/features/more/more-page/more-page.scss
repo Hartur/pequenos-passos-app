@@ -1,1 +1,23 @@
-:host{display:block}.page-heading{margin-bottom:24px}.page-heading h1{font-size:clamp(2rem,4vw,2.7rem);letter-spacing:-.04em;margin:4px 0}.page-heading p{color:#665f72;margin:0}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:700;color:#6551a4!important}.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.settings-card{padding:22px;border-radius:20px;background:#fffefa}.settings-card h2{font-size:1.15rem;margin:10px 0}.settings-card p{color:#6b6472;line-height:1.5}.settings-card mat-form-field{width:100%;margin-top:6px}.card-icon{color:#7159af;font-size:1.3rem}.muted{font-size:.84rem;color:#817a89!important}.plan-name{font-weight:700;color:#473a75!important;font-size:1.2rem}.message{background:#f0ecfa;color:#473a75;border-radius:12px;padding:12px 16px}.export-state{border-top:1px solid #eeeaf1;margin-top:12px;padding-top:8px}.export-state p{text-transform:capitalize}.settings-card button{margin-right:6px}.settings-card [color=warn]{color:#9a4637}@media(max-width:640px){.settings-card{padding:18px}}
+:host { display: flex; flex-direction: column; gap: 24px; }
+h1 { margin: 0; }
+header p { margin: 4px 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; margin: -1px; clip: rect(0 0 0 0); white-space: nowrap; }
+// A região de status permanece na página para ser anunciada.
+.pp-status.empty { position: absolute; padding: 0; }
+.columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+.column { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.side { flex: 1 1 320px; }
+.main { flex: 2 1 420px; }
+.profile { align-items: center; text-align: center; }
+.profile > div { max-width: 100%; }
+app-user-avatar { width: 96px; height: 96px; font-size: 2rem; }
+.name { font-size: 1.25rem; font-weight: 700; }
+.meta { font-size: var(--pp-font-size-meta); }
+form { display: flex; width: 100%; flex-direction: column; gap: 4px; text-align: left; }
+.plan { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; border-radius: var(--pp-radius-card); background: var(--pp-primary); color: var(--pp-on-primary); }
+.plan h2 { margin: 0; color: inherit; font-size: 1.375rem; }
+.plan p { margin: 0; color: var(--pp-sage-light); font-size: var(--pp-font-size-label); }
+.badge { padding: 3px 10px; border-radius: var(--pp-radius-tag); background: var(--pp-sage-light); color: var(--pp-primary); font-size: .75rem; font-weight: 700; }
+.plan-link { display: flex; min-height: 46px; align-self: stretch; align-items: center; justify-content: center; border: 1px solid var(--pp-sage-light); border-radius: var(--pp-radius-field); color: inherit; font-weight: 700; text-decoration: none; }
+.plan-link.highlight { border-color: var(--pp-highlight); background: var(--pp-highlight); color: var(--pp-highlight-text); }
+.plan-link:focus-visible { outline-color: var(--pp-highlight); }

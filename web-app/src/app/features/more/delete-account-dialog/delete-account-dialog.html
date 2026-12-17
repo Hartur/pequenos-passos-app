@@ -1,0 +1,18 @@
+<h2 mat-dialog-title>Excluir conta</h2>
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content>
+    <p>Seus dados pessoais, hábitos e registros serão removidos. Não é possível desfazer.</p>
+    <mat-form-field appearance="outline">
+      <mat-label>Confirme sua senha</mat-label>
+      <input matInput type="password" formControlName="password" autocomplete="current-password" maxlength="72" />
+      <mat-error>Informe sua senha.</mat-error>
+    </mat-form-field>
+    @if (error()) {
+      <p class="pp-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-stroked-button type="button" mat-dialog-close [disabled]="deleting()">Cancelar</button>
+    <button mat-flat-button color="warn" type="submit" [disabled]="deleting()">Excluir conta</button>
+  </mat-dialog-actions>
+</form>
