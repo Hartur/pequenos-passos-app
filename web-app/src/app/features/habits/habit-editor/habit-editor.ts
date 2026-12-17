@@ -2,8 +2,10 @@ import { Component, ElementRef, OnInit, afterNextRender, inject, input, output, 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
-import { dateKey } from '../../../shared/record-state';
+import { provideDatepicker } from '../../../shared/datepicker';
+import { dateKey, parseDateKey } from '../../../shared/record-state';
 import { Habit } from '../../feature-api.service';
 import {
   CATEGORY_CHOICES, CategoryChoice, HabitWrite, UNIT_SUGGESTIONS, WEEKDAYS,
@@ -13,7 +15,8 @@ import {
 /** Painel de criação e edição. Recrie o componente para trocar de hábito. */
 @Component({
   selector: 'app-habit-editor',
-  imports: [ReactiveFormsModule, MatButtonModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatDatepickerModule],
+  providers: [provideDatepicker()],
   templateUrl: './habit-editor.html',
   styleUrl: './habit-editor.scss',
 })
@@ -40,7 +43,7 @@ export class HabitEditor implements OnInit {
     unit: new FormControl('', { nonNullable: true, validators: Validators.maxLength(40) }),
     description: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
     context: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
-    startDate: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    startDate: new FormControl<Date | null>(null, Validators.required),
   });
   protected readonly name = toSignal(this.form.controls.name.valueChanges, { initialValue: '' });
   protected readonly category = signal<CategoryChoice>('');
@@ -62,7 +65,7 @@ export class HabitEditor implements OnInit {
       unit: habit?.unit ?? '',
       description: habit?.description ?? '',
       context: habit?.context ?? '',
-      startDate: habit?.startDate ?? dateKey(new Date()),
+      startDate: parseDateKey(habit?.startDate ?? dateKey(new Date())),
     });
   }
 
@@ -106,7 +109,7 @@ export class HabitEditor implements OnInit {
       unit: value.unit.trim(),
       description: value.description.trim(),
       context: value.context.trim(),
-      startDate: value.startDate,
+      startDate: dateKey(value.startDate!),
       ...scheduleOf(this.days()),
     });
   }

@@ -19,4 +19,7 @@ textarea { resize: vertical; }
 .remove, .link { min-height: 44px; border: 0; background: none; font-size: var(--pp-font-size-label); font-weight: 500; cursor: pointer; }
 .remove { padding: 0 6px; color: var(--pp-danger); }
 .link { padding: 0; color: var(--pp-primary); text-decoration: underline; }
+.date { position: relative; }
+.date input { padding-right: 52px; cursor: pointer; }
+.date mat-datepicker-toggle { position: absolute; top: 50%; right: 2px; transform: translateY(-50%); color: var(--pp-primary); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }

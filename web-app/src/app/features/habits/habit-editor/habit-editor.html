@@ -68,7 +68,14 @@
     </div>
     <div class="field">
       <label for="habit-start">Data de início</label>
-      <input id="habit-start" type="date" required formControlName="startDate" />
+      <!-- Somente leitura: o calendário abre no clique, e a data não depende do formato digitado. -->
+      <div class="date">
+        <input id="habit-start" readonly required formControlName="startDate" [matDatepicker]="startPicker"
+          (click)="startPicker.open()" (keydown.enter)="$event.preventDefault(); startPicker.open()"
+          (keydown.space)="$event.preventDefault(); startPicker.open()" />
+        <mat-datepicker-toggle [for]="startPicker" />
+        <mat-datepicker #startPicker />
+      </div>
       @if (submitted() && form.controls.startDate.invalid) { <p class="error" role="alert">Informe a data de início.</p> }
     </div>
 

@@ -78,6 +78,19 @@ describe('HabitEditor', () => {
     expect(saved).toEqual([]);
   });
 
+  it('opens the calendar on click and saves the picked start date', async () => {
+    await render(habit);
+    field('start').click();
+    await fixture.whenStable();
+    const calendar = document.querySelector('mat-calendar')!;
+    expect(calendar).toBeTruthy();
+    const day = [...calendar.querySelectorAll<HTMLButtonElement>('.mat-calendar-body-cell')].find((cell) => cell.textContent?.trim() === '20')!;
+    day.click();
+    await fixture.whenStable();
+    await submit();
+    expect(saved[0].startDate).toBe('2026-01-20');
+  });
+
   it('moves focus to the panel when it opens', async () => {
     await render(null);
     document.body.appendChild(element);
