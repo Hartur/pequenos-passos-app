@@ -48,6 +48,7 @@ public class EmailConfirmationService {
         accountRepository.findByEmail(normalize(email))
                 .flatMap(account -> accountRepository.findByIdForUpdate(account.getId()))
                 .filter(account -> !account.isEmailConfirmed())
+                .filter(this::canIssueCode)
                 .ifPresent(account -> {
                     tokenRepository.invalidateUnusedForAccount(account.getId(), Instant.now());
                     sendConfirmation(account);
@@ -76,6 +77,14 @@ public class EmailConfirmationService {
         }
         token.markUsed(now);
         account.confirmEmail();
+    }
+
+    /** Over the limit the request still answers 204 but sends nothing, and the current code stays valid. */
+    private boolean canIssueCode(UserAccount account) {
+        Instant now = Instant.now();
+        return VerificationCodes.canIssue(
+                tokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(3600)),
+                tokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(86_400)));
     }
 
     private static String normalize(String email) { return email.trim().toLowerCase(Locale.ROOT); }

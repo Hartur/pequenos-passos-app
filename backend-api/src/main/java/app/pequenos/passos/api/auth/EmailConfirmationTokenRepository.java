@@ -12,6 +12,8 @@ public interface EmailConfirmationTokenRepository extends JpaRepository<EmailCon
     /** The latest unused token of the account; callers lock the account first, which serializes attempts. */
     Optional<EmailConfirmationToken> findFirstByAccountIdAndUsedAtIsNullOrderByCreatedAtDesc(UUID accountId);
 
+    long countByAccountIdAndCreatedAtAfter(UUID accountId, Instant since);
+
     @Modifying
     @Query("update EmailConfirmationToken token set token.usedAt = :now where token.account.id = :accountId and token.usedAt is null")
     int invalidateUnusedForAccount(@Param("accountId") UUID accountId, @Param("now") Instant now);

@@ -160,6 +160,43 @@ class PasswordResetIntegrationTests {
         authService.login("reset-owner-b@example.com", "OtherNewPass789");
     }
 
+    @Test
+    void requestStopsIssuingCodesAfterFivePerHourAndKeepsTheCurrentCodeValid() throws Exception {
+        authService.register("reset-hourly@example.com", "SufficientPass123", null, null);
+        for (int i = 0; i < 5; i++) requestReset("reset-hourly@example.com");
+        assertThat(resetCodesIssued("reset-hourly@example.com")).isEqualTo(5);
+        plantCode("reset-hourly@example.com", "13579");
+
+        requestReset("reset-hourly@example.com");
+
+        assertThat(resetCodesIssued("reset-hourly@example.com")).isEqualTo(5);
+        confirm("reset-hourly@example.com", "13579", "BrandNewPass456").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void requestStopsIssuingCodesAfterTenPerDayButIgnoresOlderOnes() throws Exception {
+        authService.register("reset-daily@example.com", "SufficientPass123", null, null);
+        insertPastResetCodes("reset-daily@example.com", 5, "30 hours");
+        insertPastResetCodes("reset-daily@example.com", 10, "3 hours");
+
+        requestReset("reset-daily@example.com");
+
+        assertThat(resetCodesIssued("reset-daily@example.com")).isEqualTo(15);
+    }
+
+    private int resetCodesIssued(String email) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM app.password_reset_token WHERE account_id = ?",
+                Integer.class, accountId(email));
+    }
+
+    private void insertPastResetCodes(String email, int count, String age) {
+        for (int i = 0; i < count; i++) {
+            jdbcTemplate.update("INSERT INTO app.password_reset_token (id, account_id, token_hash, expires_at, used_at, created_at) "
+                    + "VALUES (gen_random_uuid(), ?, 'old', CURRENT_TIMESTAMP - CAST(? AS INTERVAL), CURRENT_TIMESTAMP - CAST(? AS INTERVAL), "
+                    + "CURRENT_TIMESTAMP - CAST(? AS INTERVAL))", accountId(email), age, age, age);
+        }
+    }
+
     private void requestReset(String email) throws Exception {
         mockMvc.perform(post("/api/v1/auth/password-resets").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\"}"))

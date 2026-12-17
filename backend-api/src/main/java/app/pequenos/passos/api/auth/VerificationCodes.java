@@ -13,6 +13,14 @@ import java.util.UUID;
  */
 final class VerificationCodes {
     static final int MAX_FAILED_ATTEMPTS = 5;
+    /** Codes an account may receive per flow; each code allows MAX_FAILED_ATTEMPTS guesses, so this caps guessing. */
+    static final int MAX_CODES_PER_HOUR = 5;
+    static final int MAX_CODES_PER_DAY = 10;
+
+    /** Whether another code may be issued, given how many the account received in the last hour and the last 24 hours. */
+    static boolean canIssue(long issuedInLastHour, long issuedInLastDay) {
+        return issuedInLastHour < MAX_CODES_PER_HOUR && issuedInLastDay < MAX_CODES_PER_DAY;
+    }
     static final long VALIDITY_SECONDS = 1800;
     private static final SecureRandom RANDOM = new SecureRandom();
 

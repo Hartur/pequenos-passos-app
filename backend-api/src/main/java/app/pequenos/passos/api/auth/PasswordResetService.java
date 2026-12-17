@@ -42,6 +42,7 @@ public class PasswordResetService {
     public void request(String email) {
         accountRepository.findByEmail(normalize(email))
                 .flatMap(account -> accountRepository.findByIdForUpdate(account.getId()))
+                .filter(this::canIssueCode)
                 .ifPresent(account -> {
                     Instant now = Instant.now();
                     resetTokenRepository.invalidateUnusedForAccount(account.getId(), now);
@@ -79,6 +80,14 @@ public class PasswordResetService {
         token.markUsed(now);
         account.changePassword(passwordEncoder.encode(newPassword));
         refreshTokenRepository.revokeAllActiveForAccount(account.getId());
+    }
+
+    /** Over the limit the request still answers 204 but sends nothing, and the current code stays valid. */
+    private boolean canIssueCode(UserAccount account) {
+        Instant now = Instant.now();
+        return VerificationCodes.canIssue(
+                resetTokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(3600)),
+                resetTokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(86_400)));
     }
 
     private static String normalize(String email) { return email.trim().toLowerCase(Locale.ROOT); }

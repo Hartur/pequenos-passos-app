@@ -173,6 +173,58 @@ class EmailConfirmationIntegrationTests {
         expectInvalidCode(confirm("second-owner@example.com", "00123"));
     }
 
+    @Test
+    void resendStopsIssuingCodesAfterFivePerHourAndKeepsTheCurrentCodeValid() throws Exception {
+        register("hourly@example.com");
+        for (int i = 0; i < 4; i++) resend("hourly@example.com");
+        assertThat(codesIssued("hourly@example.com")).isEqualTo(5);
+        plantCode("hourly@example.com", "24680");
+
+        resend("hourly@example.com");
+
+        assertThat(codesIssued("hourly@example.com")).isEqualTo(5);
+        confirm("hourly@example.com", "24680").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void resendStopsIssuingCodesAfterTenPerDay() throws Exception {
+        register("daily@example.com");
+        insertPastCodes("daily@example.com", 9, "2 hours");
+
+        resend("daily@example.com");
+
+        assertThat(codesIssued("daily@example.com")).isEqualTo(10);
+    }
+
+    @Test
+    void codesOlderThanADayDoNotCountTowardsTheLimit() throws Exception {
+        register("old-codes@example.com");
+        insertPastCodes("old-codes@example.com", 10, "25 hours");
+
+        resend("old-codes@example.com");
+
+        assertThat(codesIssued("old-codes@example.com")).isEqualTo(12);
+    }
+
+    private void resend(String email) throws Exception {
+        mockMvc.perform(post("/api/v1/auth/email-confirmations").contentType("application/json")
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isNoContent());
+    }
+
+    private int codesIssued(String email) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM app.email_confirmation_token WHERE account_id = ?",
+                Integer.class, accountId(email));
+    }
+
+    private void insertPastCodes(String email, int count, String age) {
+        for (int i = 0; i < count; i++) {
+            jdbcTemplate.update("INSERT INTO app.email_confirmation_token (id, account_id, token_hash, expires_at, used_at, created_at) "
+                    + "VALUES (gen_random_uuid(), ?, 'old', CURRENT_TIMESTAMP - CAST(? AS INTERVAL), CURRENT_TIMESTAMP - CAST(? AS INTERVAL), "
+                    + "CURRENT_TIMESTAMP - CAST(? AS INTERVAL))", accountId(email), age, age, age);
+        }
+    }
+
     private void plantCode(String email, String code) {
         jdbcTemplate.update("UPDATE app.email_confirmation_token SET token_hash = encode(sha256(convert_to(id::text || ':' || ?, 'UTF8')), 'hex') "
                 + "WHERE account_id = ? AND used_at IS NULL", code, accountId(email));

@@ -12,6 +12,8 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
     /** The latest unused token of the account; callers lock the account first, which serializes attempts. */
     Optional<PasswordResetToken> findFirstByAccountIdAndUsedAtIsNullOrderByCreatedAtDesc(UUID accountId);
 
+    long countByAccountIdAndCreatedAtAfter(UUID accountId, Instant since);
+
     @Modifying
     @Query("update PasswordResetToken token set token.usedAt = :now where token.account.id = :accountId and token.usedAt is null")
     int invalidateUnusedForAccount(@Param("accountId") UUID accountId, @Param("now") Instant now);
