@@ -70,21 +70,23 @@ public class HabitLog {
         this.id = id;
         this.accountId = accountId;
         this.habit = habit;
+        // The declaration moment is fixed at creation: corrections must not reorder the day's declarations.
+        this.declaredAt = declaredAt;
         this.createdAt = declaredAt;
-        update(recordDate, status, quantity, durationMinutes, observation, source, declaredAt, occurredAt);
+        update(recordDate, status, quantity, durationMinutes, observation, source, occurredAt, declaredAt);
     }
 
+    /** Corrects the log; only {@code updatedAt} moves, {@code declaredAt} and {@code createdAt} are kept. */
     public void update(LocalDate recordDate, HabitLogStatus status, BigDecimal quantity, Integer durationMinutes,
-            String observation, HabitLogSource source, Instant declaredAt, Instant occurredAt) {
+            String observation, HabitLogSource source, Instant occurredAt, Instant updatedAt) {
         this.recordDate = recordDate;
         this.status = status;
         this.quantity = quantity;
         this.durationMinutes = durationMinutes;
         this.observation = observation;
         this.source = source;
-        this.declaredAt = declaredAt;
         this.occurredAt = occurredAt;
-        this.updatedAt = declaredAt;
+        this.updatedAt = updatedAt;
     }
 
     public UUID getId() { return id; }

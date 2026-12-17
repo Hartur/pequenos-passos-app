@@ -262,6 +262,55 @@ class HabitLogIntegrationTests {
                 .andExpect(jsonPath("$.limit").value(5));
     }
 
+    @Test
+    void correctingAnEarlierLogKeepsItsDeclarationTimeAndDoesNotReorderThePremiumDay() throws Exception {
+        String email = email();
+        var session = authService.register(email, "SufficientPass123", null, ZONE);
+        var account = accountRepository.findByEmail(email).orElseThrow();
+        account.changePlan(AccountPlan.PREMIUM);
+        accountRepository.saveAndFlush(account);
+        UUID habitId = createHabit(session.accessToken(), "Leitura");
+        LocalDate date = LocalDate.now(ZoneId.of(ZONE));
+        UUID morningLogId = UUID.randomUUID();
+
+        String created = mockMvc.perform(put(logPath(habitId, morningLogId))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(session.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON).content(logRequest(date, "DONE", "WEB")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        mockMvc.perform(put(logPath(habitId, UUID.randomUUID()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(session.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON).content(logRequest(date, "NOT_DONE", "WEB")))
+                .andExpect(status().isCreated());
+
+        String corrected = mockMvc.perform(put(logPath(habitId, morningLogId))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(session.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON).content(logRequest(date, "PARTIALLY_DONE", "WEB")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        var createdJson = objectMapper.readTree(created);
+        var correctedJson = objectMapper.readTree(corrected);
+        assertThat(correctedJson.get("declaredAt")).isEqualTo(createdJson.get("declaredAt"));
+        assertThat(correctedJson.get("createdAt")).isEqualTo(createdJson.get("createdAt"));
+        assertThat(java.time.Instant.parse(correctedJson.get("updatedAt").asString()))
+                .isAfter(java.time.Instant.parse(createdJson.get("updatedAt").asString()));
+
+        mockMvc.perform(get("/api/v1/reports/daily").param("from", date.toString()).param("to", date.toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(session.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.habits[0].days[0].statuses.length()").value(2))
+                .andExpect(jsonPath("$.habits[0].days[0].statuses[0]").value("PARTIALLY_DONE"))
+                .andExpect(jsonPath("$.habits[0].days[0].statuses[1]").value("NOT_DONE"));
+
+        mockMvc.perform(get(logCollectionPath(habitId)).param("from", date.toString()).param("to", date.toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(session.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(morningLogId.toString()))
+                .andExpect(jsonPath("$[0].status").value("PARTIALLY_DONE"))
+                .andExpect(jsonPath("$[1].status").value("NOT_DONE"));
+    }
+
     private UUID createHabit(String accessToken, String name) throws Exception {
         UUID habitId = UUID.randomUUID();
         String body = objectMapper.writeValueAsString(new HabitPayload(habitId, name));

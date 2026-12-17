@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.DateTimeException;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -57,15 +58,15 @@ public class HabitLogService {
         Habit habit = findOwnedHabitForUpdate(accountId, habitId);
 
         ZoneId zoneId = resolveZone(data.timezone(), account.getTimezone());
-        LocalDate today = LocalDate.now(zoneId);
+        // PostgreSQL keeps microseconds; truncating keeps the PUT response equal to what later reads return.
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         try {
-            policy.requireAllowedActivityDate(data.date(), today);
+            policy.requireAllowedActivityDate(data.date(), now, zoneId);
         } catch (HabitLogPolicy.InvalidHabitLogDateException exception) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "LOG_DATE_TOO_FAR_IN_FUTURE", exception.getMessage());
         }
 
         HabitLogSource source = data.source() == null ? HabitLogSource.WEB : data.source();
-        Instant declaredAt = Instant.now();
         HabitLog existing = logRepository.findByIdAndAccountIdAndHabitId(logId, accountId, habitId).orElse(null);
         if (existing != null) {
             // Archived habits remain readable and their existing logs may be corrected, but no new log is accepted.
@@ -75,7 +76,7 @@ public class HabitLogService {
                 planLimitService.requireDailyLogCapacity(plan, targetDayLogs);
             }
             existing.update(data.date(), data.status(), data.quantity(), data.durationMinutes(),
-                    normalizeObservation(data.observation()), source, declaredAt, data.occurredAt());
+                    normalizeObservation(data.observation()), source, data.occurredAt(), now);
             return new UpsertResult(existing, false);
         }
 
@@ -88,7 +89,7 @@ public class HabitLogService {
         long existingLogs = logRepository.countByAccountIdAndHabitIdAndRecordDate(accountId, habitId, data.date());
         planLimitService.requireDailyLogCapacity(plan, existingLogs);
         HabitLog newLog = new HabitLog(logId, accountId, habit, data.date(), data.status(), data.quantity(),
-                data.durationMinutes(), normalizeObservation(data.observation()), source, declaredAt, data.occurredAt());
+                data.durationMinutes(), normalizeObservation(data.observation()), source, now, data.occurredAt());
         try {
             return new UpsertResult(logRepository.saveAndFlush(newLog), true);
         } catch (DataIntegrityViolationException exception) {
