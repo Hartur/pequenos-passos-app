@@ -30,9 +30,9 @@ Os arquivos de produção são gerados em `dist/pequenos-passos-web`. A hospedag
 
 ## Organização
 
-- `src/app/core`: autenticação, guardas e interceptador HTTP.
-- `src/app/features`: acesso, Hoje, Hábitos, Registros, Mais e assinatura.
+- `src/app/core`: autenticação, guardas, interceptador HTTP e modelos da API.
+- `src/app/features`: `auth`, `today`, `habits`, `records`, `more` e `subscription`, além do cliente da API (`feature-api.service.ts`).
 - `src/app/shared`: navegação e componentes compartilhados.
 - `src/proxy.conf.json`: encaminhamento local da API.
 
-O cliente HTTP está tipado manualmente a partir do contrato atual. Confirmação de e-mail e recuperação de senha aparecem como ações indisponíveis até a API oferecer esses fluxos. O cadastro não confirma o e-mail.
+O cliente HTTP está tipado manualmente a partir do contrato atual. O cadastro envia um link de confirmação de e-mail, obrigatória antes do primeiro login, e a recuperação de senha também usa link por e-mail. Localmente, as mensagens aparecem no MailHog (http://localhost:8025).

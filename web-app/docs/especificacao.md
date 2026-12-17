@@ -84,24 +84,24 @@ Fora das etapas 7 e 11:
 
 ## 4. Organização do código
 
-*Proposta.*
-
 ```
 web-app/
   src/app/
-    core/        autenticação, interceptadores, tratamento de erros, layout principal
-    api/         cliente gerado a partir do OpenAPI
+    core/
+      auth/      autenticação, guardas e interceptador
+      api/       modelos da API
     features/
-      auth/      cadastro, confirmação de e-mail, login e recuperação de senha
-      hoje/
-      habitos/
-      registros/
-      assinatura/
-      mais/      perfil, meus dados (LGPD), excluir conta
-    shared/      componentes visuais reutilizáveis (card de hábito, legenda, gráficos SVG)
+      auth/          cadastro, confirmação de e-mail, login e recuperação de senha
+      today/         Hoje
+      habits/        Hábitos
+      records/       Registros
+      subscription/  assinatura e escolha do hábito
+      more/          perfil, meus dados (LGPD), excluir conta
+      feature-api.service.ts  cliente da API
+    shared/      componentes visuais reutilizáveis
 ```
 
-Cada área tem seus componentes, rotas e serviço de dados. Componentes só exibem e capturam interação; chamadas à API e preparação dos dados ficam nos serviços. Regras de negócio permanecem na API.
+Cada área tem seus componentes. As rotas ficam em `app.routes.ts` e as chamadas à API em `features/feature-api.service.ts`. Componentes só exibem e capturam interação; a preparação dos dados deve ficar em serviços. Regras de negócio permanecem na API.
 
 ## 5. Layout responsivo
 
