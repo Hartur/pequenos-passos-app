@@ -10,11 +10,11 @@ O estado sem conta existe apenas no aplicativo Android; a aplicação web exige 
 
 ## Recuperar e redefinir senha
 
-Na área de acesso da web, a pessoa pode informar o e-mail para solicitar a recuperação. A confirmação da solicitação é neutra e não informa se existe uma conta para aquele endereço. O e-mail contém o token e um link para abrir diretamente a tela de redefinição com o token preenchido. Nessa tela, a pessoa informa e confirma a nova senha; após a conclusão, recebe confirmação e pode entrar novamente. Tokens inválidos ou expirados recebem orientação para solicitar outro link, sem perder acesso à tela de solicitação.
+Na área de acesso da web, a pessoa pode informar o e-mail para solicitar a recuperação. A confirmação da solicitação é neutra e não informa se existe uma conta para aquele endereço. O e-mail contém um código de 5 números, válido por 30 minutos, e um link que abre diretamente a tela de redefinição com o e-mail e o código preenchidos. Nessa tela, a pessoa informa o e-mail e o código, se ainda não estiverem preenchidos, e confirma a nova senha; após a conclusão, recebe confirmação e pode entrar novamente. Códigos errados, expirados ou já usados recebem orientação para solicitar outro código, sem perder acesso à tela de solicitação. Depois de 5 tentativas erradas, o código deixa de valer.
 
 ## Cadastro e confirmação de e-mail
 
-Depois de criar a conta, a pessoa recebe uma mensagem com um link para confirmar o e-mail. A conta só permite entrar após a confirmação. O link abre a tela de confirmação; após concluir, a pessoa pode ir para a tela de entrada. Links inválidos ou expirados explicam que a confirmação não foi concluída.
+Depois de criar a conta, a pessoa recebe uma mensagem com um código de 5 números, válido por 30 minutos, e um link para confirmar o e-mail. A conta só permite entrar após a confirmação. O link abre a tela de confirmação com o e-mail e o código preenchidos; a pessoa também pode abrir essa tela e digitar o código. Após concluir, a pessoa pode ir para a tela de entrada. Códigos errados, expirados ou já usados explicam que a confirmação não foi concluída e permitem pedir um novo código. Depois de 5 tentativas erradas, o código deixa de valer. Cada conta recebe no máximo 5 códigos por hora e 10 por dia; acima disso, a tela mostra a mesma mensagem neutra, mas nenhum código novo é enviado.
 
 ## Navegação principal
 

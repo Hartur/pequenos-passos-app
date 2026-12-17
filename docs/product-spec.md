@@ -15,7 +15,7 @@ Os pilares são autonomia (o usuário escolhe hábitos e objetivos), simplicidad
 
 Com uma conta, os dados ficam disponíveis em qualquer lugar: a pessoa pode registrar pelo celular e acompanhar pelo navegador, inclusive no plano gratuito. Sem conta, o aplicativo Android continua útil e totalmente offline.
 
-Na web, a pessoa confirma o endereço de e-mail após criar a conta por meio de um token enviado por e-mail e de uso único. A confirmação usa a mesma estratégia de segurança da recuperação de senha: token aleatório, armazenado apenas como hash e com validade limitada. A pessoa também pode solicitar recuperação de senha por e-mail; a mensagem inclui token e link para redefinição e a solicitação não revela se o endereço possui conta.
+Na web, a pessoa confirma o endereço de e-mail após criar a conta por meio de um código de 5 números enviado por e-mail, de uso único. A confirmação usa a mesma estratégia de segurança da recuperação de senha: código aleatório, armazenado apenas como hash, com validade limitada e número limitado de tentativas. A pessoa também pode solicitar recuperação de senha por e-mail; a mensagem inclui o código e um link para redefinição e a solicitação não revela se o endereço possui conta.
 
 ## 2. Princípios do produto
 

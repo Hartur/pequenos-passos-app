@@ -210,7 +210,7 @@ O desenho traz textos e elementos que conflitam com as regras de negócio, o esc
 
 ### Acesso
 
-- **Código de 6 dígitos x link com token:** o desenho recupera a senha com um código de 6 dígitos válido por 15 minutos, digitado no app. A documentação descreve um link com token enviado por e-mail.
+- **Código de 6 dígitos x 5 dígitos:** o desenho recupera a senha com um código de 6 dígitos válido por 15 minutos, digitado no app. A documentação define um código de 5 dígitos válido por 30 minutos, que pode ser digitado ou chegar preenchido pelo link do e-mail, tanto na recuperação de senha quanto na confirmação de e-mail.
 - **Falta a confirmação de e-mail** após o cadastro (ver acima).
 
 ### Registros e estados
