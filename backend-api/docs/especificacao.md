@@ -51,7 +51,7 @@ Toda consulta é filtrada pela conta autenticada. Nenhum endpoint aceita o ident
 - Exclusão de conta remove hábitos, registros, sessões, assinatura, arquivos de exportação pendentes e dados de perfil. O prazo de expiração de cópias de segurança do provedor deve ser informado na política de privacidade.
 - Login com provedores externos (Google e outros) é evolução posterior.
 
-O cadastro cria a conta sem confirmar o e-mail e envia token para confirmação. A confirmação usa a mesma estratégia da recuperação de senha: token aleatório, de uso único, armazenado somente como hash e válido por 30 minutos. O e-mail inclui o token e um link para a web com o token na query string. A confirmação invalida o token, e o login é recusado até a confirmação. A recuperação de senha usa `POST /auth/password-resets` para solicitar o envio e `POST /auth/password-resets/confirm` para concluir a troca; a solicitação sempre retorna resposta genérica, exista ou não a conta, para não revelar contas cadastradas. Não registrar token, senha ou e-mail completo em logs. O serviço de envio de e-mail é configurado por ambiente; falhas não devem expor se existe conta. Na entrega inicial, as sessões usam `clientType=WEB` (padrão) ou `ANDROID`: ambos recebem access token no JSON; a web recebe o refresh token somente em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, e o Android recebe o refresh token no corpo. Requisições web de refresh/logout enviam `X-Refresh-Request: true` e o cookie.
+O cadastro cria a conta sem confirmar o e-mail e envia um código para confirmação. A confirmação de e-mail e a recuperação de senha usam a mesma estratégia: código numérico de 5 dígitos (de `00000` a `99999`, com zeros à esquerda) gerado por fonte criptograficamente segura, de uso único, vinculado à conta, armazenado somente como hash e válido por 30 minutos. Como o código é curto, ele nunca identifica a conta sozinho: a validação recebe o e-mail e o código, considera apenas o código mais recente ainda não usado da conta e aceita no máximo 5 tentativas erradas; a quinta tentativa errada invalida o código, e é preciso solicitar outro. E-mail sem conta, código errado, expirado, já usado ou invalidado recebem a mesma resposta `400`, sem revelar qual caso ocorreu. O e-mail inclui o código e um link para a web com `email` e `code` na query string; a tela também permite digitar o código. A confirmação (`POST /auth/email-confirmations/confirm` com `email` e `code`) invalida o código, e o login é recusado até a confirmação. `POST /auth/email-confirmations` com o e-mail reenvia a confirmação: para conta ainda não confirmada, gera novo código e invalida os anteriores não usados; a resposta é sempre `204`, exista ou não a conta, esteja ou não confirmada. O e-mail de confirmação só é enviado depois que a transação que grava o token é confirmada, e fora da thread da requisição, para que o tempo de resposta não dependa do envio; falha no envio não altera a resposta. A recuperação de senha usa `POST /auth/password-resets` para solicitar o envio do código e `POST /auth/password-resets/confirm`, com `email`, `code` e `newPassword`, para concluir a troca; a solicitação sempre retorna resposta genérica, exista ou não a conta, para não revelar contas cadastradas. Cada nova solicitação para uma conta invalida os códigos de redefinição anteriores não usados. O e-mail de redefinição é enviado depois que a transação é confirmada e fora da thread da requisição, para que o tempo de resposta não dependa do envio do e-mail; pelo mesmo motivo, o login com e-mail sem conta também executa uma verificação de senha com custo equivalente. Não registrar código, token, senha ou e-mail completo em logs. O serviço de envio de e-mail é configurado por ambiente; falhas não devem expor se existe conta. Na entrega inicial, as sessões usam `clientType=WEB` (padrão) ou `ANDROID`: ambos recebem access token no JSON; a web recebe o refresh token somente em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, e o Android recebe o refresh token no corpo. Requisições web de refresh/logout enviam `X-Refresh-Request: true` e o cookie.
 
 No contrato inicial de `/me`, os dados editáveis são nome de exibição e fuso horário. Foto e preferências ainda não têm formato/campos de produto definidos e ficam fora desta entrega; não armazenar URLs ou JSON arbitrário como substituto.
 
@@ -62,10 +62,10 @@ Prefixo `/api/v1`. Formato JSON. Erros no formato *Problem Details* (RFC 9457), 
 | Recurso | Operações | Etapa |
 |---|---|---|
 | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` | cadastro, autenticação, renovação e revogação de sessão | 7 |
-| `/auth/email-confirmations/confirm` | validar token e confirmar o e-mail cadastrado | 7 |
-| `/auth/password-resets`, `/auth/password-resets/confirm` | solicitar token de recuperação por e-mail; validar token e definir nova senha | 7 |
+| `/auth/email-confirmations`, `/auth/email-confirmations/confirm` | reenviar código de confirmação por e-mail; validar e-mail e código e confirmar o e-mail cadastrado | 7 |
+| `/auth/password-resets`, `/auth/password-resets/confirm` | solicitar código de recuperação por e-mail; validar e-mail e código e definir nova senha | 7 |
 | `/me`, `/me/password` | consultar/alterar nome e fuso horário; alterar senha; `DELETE /me` exclui a conta | 7 |
-| `/me/plan` | plano atual, limites e uso atual (hábitos ativos, registros do dia) | 7 |
+| `/me/plan` | plano atual, limites e uso atual: hábitos ativos; `dailyLogs`, total de registros do dia (fuso da conta) somando todos os hábitos não ocultados; e `dailyLogsByHabit` (`habitId`, `count`), registros do dia por hábito, que é o valor comparável a `limits.dailyLogsPerHabit` | 7 |
 | `/me/subscription` | consultar; `POST` assina; `POST /cancel` cancela ao fim do período; `POST /resume` desfaz o cancelamento antes do fim | 7 |
 | `/me/active-habit` | `GET` informa se a escolha está pendente e lista os candidatos; `POST` registra a escolha, aceita uma única vez por mudança de plano | 7 |
 | `/me/data-requests` | `POST` solicita; `GET /{requestId}` consulta o andamento; `GET /{requestId}/download` baixa o arquivo | 7 |
@@ -84,7 +84,7 @@ O `PUT` com identificador do cliente torna a gravação de registros idempotente
 - Os valores de cada plano vêm de [planos e limites](../../docs/produto/planos-e-limites.md) e ficam em um único ponto do domínio, nunca espalhados pelos controladores.
 - Criar hábito, reativar hábito, criar registro e importar backup verificam o limite dentro da mesma transação que grava o dado. A verificação bloqueia a linha da conta ou do hábito (`SELECT ... FOR UPDATE`) para que duas requisições simultâneas não ultrapassem o limite.
 - Atualizar um registro existente não consome limite.
-- A contagem diária usa a data local do registro informada pelo cliente, validada contra o fuso horário enviado (rejeitando datas futuras além de um dia de tolerância).
+- A contagem diária usa a data local do registro informada pelo cliente, validada contra o fuso horário enviado (rejeitando datas futuras além de um dia de tolerância). O fuso enviado é aceito para atender quem viaja e a fila offline, mas o "hoje" usado na validação nunca passa da data atual em UTC+14, o fuso mais adiantado do planeta; deslocamentos aceitos pelo formato, como `+18:00`, não ampliam a tolerância.
 - Recusas por limite retornam `409 Conflict` com `code` `PLAN_LIMIT_ACTIVE_HABITS` ou `PLAN_LIMIT_DAILY_LOGS` e os valores do limite, para que os clientes expliquem a situação sem culpa.
 
 ## 7. Assinatura e pagamento simulado
@@ -95,7 +95,7 @@ Até a etapa 13 do roadmap, todo pagamento é simulado e sempre aprovado.
 - O provedor ativo é escolhido por configuração. A troca pelo provedor real na etapa 13 não deve alterar as regras de plano, a assinatura nem as transições.
 - A assinatura registra estado (ativa, cancelada ao fim do período, expirada), início e fim do período, renovação automática e o provedor usado (`simulated`).
 - *Proposta:* período mensal. A duração é configurável, para que os testes possam simular expirações em minutos.
-- Uma tarefa agendada processa os fins de período: renova as assinaturas não canceladas (com o provedor simulado, sempre com sucesso) e expira as canceladas, executando a mudança para o gratuito descrita abaixo.
+- Uma tarefa agendada processa os fins de período: renova as assinaturas não canceladas (com o provedor simulado, sempre com sucesso) e expira as canceladas, executando a mudança para o gratuito descrita abaixo. Cada assinatura é processada em uma transação própria; a falha de uma é registrada em log e não impede o processamento das demais, que voltam a ser tentadas na execução seguinte.
 - As respostas de assinatura informam que o pagamento é simulado, para que os clientes mostrem esse aviso.
 - Preços não estão definidos; o provedor simulado não registra valores cobrados.
 - A duração do período é configurada por `SUBSCRIPTION_PERIOD` (padrão técnico de 30 dias; testes podem usar minutos). A renovação e a expiração são processadas por tarefa agendada.
@@ -130,7 +130,7 @@ Conforme [planos e limites](../../docs/produto/planos-e-limites.md#cancelar-ou-d
 ## 8. Remoção de hábitos ocultados
 
 - Uma tarefa agendada diária remove definitivamente os hábitos ocultados cuja data de remoção já passou, junto com seus registros e histórico de metas.
-- A tarefa é idempotente e processa em lotes pequenos, para não bloquear o banco.
+- A tarefa é idempotente e processa cada conta em uma transação própria, para não bloquear o banco; a falha em uma conta não impede a remoção nas demais.
 - Os aparelhos Android já apagam a cópia local no momento da ocultação (ver seção 13); a remoção definitiva não exige nova sincronização.
 - *Proposta:* outra tarefa diária envia os avisos por e-mail 30 e 7 dias antes da remoção, registrando o envio para não repetir avisos.
 - Os avisos por e-mail ainda não são enviados: dependem da escolha de um serviço de e-mail, que permanece em aberto. A data de remoção é disponibilizada pela API para a interface informar a pessoa.
@@ -140,11 +140,14 @@ Conforme [planos e limites](../../docs/produto/planos-e-limites.md#cancelar-ou-d
 
 - Disponível para qualquer conta, em qualquer plano.
 - A geração é assíncrona: a solicitação é registrada, o arquivo é montado em segundo plano e a pessoa baixa pela aplicação quando estiver pronto.
+- Antes de gerar, o processamento reserva a solicitação com bloqueio da linha (`FOR UPDATE SKIP LOCKED`) e só prossegue se ela ainda estiver pendente; assim, duas execuções nunca geram a mesma solicitação. Uma falha na geração marca a solicitação como `FAILED`.
+- Se a fila de processamento estiver cheia, a solicitação continua pendente (a resposta segue `202 Accepted`). Uma tarefa agendada (`data-export.recovery-cron`, padrão a cada 5 minutos) gera de novo as solicitações pendentes há mais de `data-export.recovery.stale-after` (padrão 10 minutos), como as perdidas por reinício do servidor, e marca como `FAILED` as pendentes há mais de `data-export.recovery.fail-after` (padrão 1 hora).
 - O formato é um arquivo ZIP com um CSV por tipo de dado (`conta.csv`, `assinaturas.csv`, `habitos.csv`, `metas.csv`, `registros.csv`), em UTF-8 com BOM e separador ponto e vírgula, para abrir corretamente em planilhas configuradas em português.
 - O arquivo é armazenado como `BYTEA` na linha da solicitação, com acesso somente por conta autenticada; a exclusão da conta remove a linha pelo vínculo `ON DELETE CASCADE`.
 - O download exige autenticação, expira em 7 dias e a tarefa diária remove a solicitação e o conteúdo armazenado depois disso.
-- É permitida no máximo uma solicitação a cada 24 horas por conta, usando o bloqueio transacional da linha da conta para evitar duplicidade concorrente.
-- Valores de texto que possam ser interpretados como fórmula por planilhas recebem escape no CSV. O conteúdo dos campos é sempre citado e aspas internas são escapadas.
+- É permitida no máximo uma solicitação a cada 24 horas por conta, usando o bloqueio transacional da linha da conta para evitar duplicidade concorrente. Solicitações com estado `FAILED` não contam nesse limite, para que a pessoa possa tentar de novo.
+- Textos digitados pela pessoa (nome, e-mail, nome e descrição do hábito, categoria, unidade, contexto e observação) que comecem por `=`, `+`, `-`, `@`, tabulação ou retorno de carro recebem um apóstrofo inicial para não serem interpretados como fórmula por planilhas. Valores gerados pelo sistema (identificadores, números, datas e estados) são exportados sem alteração. O conteúdo dos campos é sempre citado e aspas internas são escapadas.
+- A coluna `dias_da_semana` de `habitos.csv` lista os dias com os números usados pela API, de 1 (segunda-feira) a 7 (domingo), separados por vírgula (por exemplo, `1,3,5`).
 - O histórico de metas registra os valores configurados desde a implantação da tabela; a API não cria histórico retroativo que não tenha sido persistido.
 - Nenhum endpoint importa CSV. O arquivo é somente para consulta.
 
@@ -198,7 +201,7 @@ Recurso premium da etapa 11.
 | Descrição do hábito | 500 caracteres |
 | Observação do registro | 1.000 caracteres |
 | Itens por envio de sincronização | 200 |
-| Solicitações de dados pela LGPD | 1 a cada 24 horas |
+| Solicitações de dados pela LGPD | 1 a cada 24 horas (solicitações que falharam não contam) |
 | Geração de backups | *a definir na etapa 11* |
 | Total de hábitos armazenados por conta | ponto aberto em [planos e limites](../../docs/produto/planos-e-limites.md) |
 
@@ -212,7 +215,7 @@ Tabelas iniciais, derivadas das estruturas conceituais da [visão do produto](..
 - **refresh_token:** id, conta, hash do token, expiração, revogação, aparelho ou navegador de origem.
 - **subscription:** id, conta, estado, provedor, início e fim do período, cancelamento ao fim do período, datas de criação e atualização.
 - **habit:** id (UUID do cliente), conta, nome, descrição, categoria, unidade, meta, frequência, dias da semana, contexto, início, arquivado em, ocultado em, motivo da ocultação, data de remoção agendada, versão, datas de criação, atualização e exclusão.
-- **habit_log:** id (UUID do cliente), hábito, conta, data local, status, quantidade, duração, observação, origem (notificação, Android, web, importação), horário da declaração, horário da atividade quando informado, versão, datas de criação, atualização e exclusão.
+- **habit_log:** id (UUID do cliente), hábito, conta, data local, status, quantidade, duração, observação, origem (notificação, Android, web, importação), horário da declaração, horário da atividade quando informado, versão, datas de criação, atualização e exclusão. O horário da declaração é o momento em que o registro foi criado e não muda quando ele é corrigido; a correção altera somente a data de atualização. Os vários status de um dia no Premium seguem a ordem de declaração.
 - **habit_goal_history:** hábito, meta, início e fim da vigência.
 - **data_export_request:** id, conta, estado, arquivo ZIP, criação e expiração.
 - **removal_notice:** hábito, tipo de aviso (30 ou 7 dias), data de envio.
