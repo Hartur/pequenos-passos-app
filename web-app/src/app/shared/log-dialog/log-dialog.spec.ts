@@ -55,17 +55,31 @@ describe('LogDialog', () => {
 
   it('derives the result from the shortcuts and the stepper', async () => {
     await open();
-    await click('Metade');
+    await click('Parcial');
     expect(status()).toBe('Parcial: 50% da meta');
     await click('Aumentar');
     expect(status()).toBe('Parcial: 60% da meta');
-    await click('Meta toda');
+    await click('Completa');
     expect(status()).toBe('Concluído');
     await click('Não fiz');
     expect(status()).toBe('Não realizado');
     await click('Salvar registro');
     expect(saved).toEqual([{ status: 'NOT_DONE', quantity: 0, durationMinutes: undefined, observation: undefined }]);
     expect(closed).toBe(true);
+  });
+
+  it('highlights the option that matches the typed quantity and asks only for it', async () => {
+    await open();
+    const pressed = () => element.querySelector('.choice[aria-pressed="true"]')?.textContent?.trim();
+    const input = element.querySelector<HTMLInputElement>('#log-quantity')!;
+    for (const [value, label] of [['0', 'Não fiz'], ['3', 'Parcial'], ['10', 'Completa'], ['12', 'Completa']]) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle();
+      expect(pressed()).toBe(label);
+    }
+    expect(element.querySelectorAll('input').length).toBe(1);
+    expect(element.textContent).not.toContain('Duração');
   });
 
   it('keeps the status and details of an existing record when the quantity does not change', async () => {
@@ -83,7 +97,7 @@ describe('LogDialog', () => {
 
   it('stays open and explains when saving fails', async () => {
     await open({ fails: true });
-    await click('Meta toda');
+    await click('Completa');
     await click('Salvar registro');
     expect(closed).toBe(false);
     expect(element.querySelector('[role="alert"]')?.textContent).toBe('Não foi possível salvar.');

@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -29,7 +29,12 @@ export interface LogDialogData {
   errorMessage: (error: unknown) => string;
 }
 
-const integer: ValidatorFn = (control) => (control.value === null || Number.isInteger(control.value) ? null : { integer: true });
+interface Choice {
+  status: HabitLog['status'];
+  label: string;
+  /** Parte da meta que a opção preenche. */
+  fraction: 0 | 0.5 | 1;
+}
 
 /** Complementação opcional de um registro ("Detalhar"). */
 @Component({
@@ -45,7 +50,6 @@ export class LogDialog {
 
   protected readonly form = new FormGroup({
     quantity: new FormControl<number | null>(this.data.log?.quantity ?? null, [Validators.min(0), Validators.max(999_999_999)]),
-    durationMinutes: new FormControl<number | null>(this.data.log?.durationMinutes ?? null, [Validators.min(0), Validators.max(1440), integer]),
     observation: new FormControl(this.data.log?.observation ?? '', { nonNullable: true, validators: Validators.maxLength(1000) }),
   });
 
@@ -56,10 +60,11 @@ export class LogDialog {
   protected readonly error = signal('');
   protected readonly stateOf = stateOf;
 
-  protected readonly choices: ReadonlyArray<{ status: HabitLog['status']; label: string }> = [
-    { status: 'DONE', label: 'Fiz' },
-    { status: 'PARTIALLY_DONE', label: 'Parcial' },
-    { status: 'NOT_DONE', label: 'Não fiz' },
+  /** Com meta, cada opção preenche a quantidade correspondente; sem meta, define o resultado. */
+  protected readonly choices: readonly Choice[] = [
+    { status: 'NOT_DONE', label: 'Não fiz', fraction: 0 },
+    { status: 'PARTIALLY_DONE', label: 'Parcial', fraction: 0.5 },
+    { status: 'DONE', label: 'Completa', fraction: 1 },
   ];
 
   constructor() {
@@ -73,8 +78,12 @@ export class LogDialog {
     this.form.controls.quantity.setValue(Math.round(next * 1000) / 1000);
   }
 
-  protected shortcut(fraction: 0 | 0.5 | 1): void {
-    const goal = this.goal!;
+  protected choose(choice: Choice): void {
+    if (this.goal) this.fill(this.goal, choice.fraction);
+    else this.status.set(choice.status);
+  }
+
+  private fill(goal: number, fraction: 0 | 0.5 | 1): void {
     let quantity = goal * fraction;
     // Metas inteiras ficam com metade inteira (5 de 9), sem transformar a metade de 1 na meta toda.
     if (fraction === 0.5 && Number.isInteger(goal) && goal > 1) quantity = Math.ceil(quantity);
@@ -93,7 +102,7 @@ export class LogDialog {
   protected save(): void {
     const status = this.status();
     if (!status || this.form.invalid || this.saving()) return;
-    const { quantity, durationMinutes, observation } = this.form.getRawValue();
+    const { quantity, observation } = this.form.getRawValue();
     this.saving.set(true);
     this.dialog.disableClose = true;
     this.error.set('');
@@ -101,7 +110,8 @@ export class LogDialog {
       .save({
         status,
         quantity: quantity === null ? undefined : Math.round(quantity * 1000) / 1000,
-        durationMinutes: durationMinutes ?? undefined,
+        // A quantidade, na unidade do hábito, já registra o tempo; a duração antiga é mantida.
+        durationMinutes: this.data.log?.durationMinutes,
         observation: observation.trim() || undefined,
       })
       .subscribe({

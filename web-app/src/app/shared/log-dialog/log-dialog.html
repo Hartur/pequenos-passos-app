@@ -28,26 +28,15 @@
       <p class="status" aria-live="polite" [attr.data-state]="stateOf(status())">
         <app-log-status-icon [state]="stateOf(status())" />{{ describe() }}
       </p>
-      <div class="row">
-        <button mat-stroked-button type="button" (click)="shortcut(0)">Não fiz</button>
-        <button mat-stroked-button type="button" (click)="shortcut(0.5)">Metade</button>
-        <button mat-stroked-button type="button" (click)="shortcut(1)">Meta toda</button>
-      </div>
-    } @else {
-      <div class="row" role="group" aria-label="Resultado">
-        @for (choice of choices; track choice.status) {
-          <button mat-stroked-button type="button" class="choice" [attr.aria-pressed]="status() === choice.status" (click)="status.set(choice.status)">
-            <app-log-status-icon [state]="stateOf(choice.status)" />{{ choice.label }}
-          </button>
-        }
-      </div>
     }
+    <div class="row" role="group" aria-label="Resultado">
+      @for (choice of choices; track choice.status) {
+        <button mat-stroked-button type="button" class="choice" [attr.data-state]="stateOf(choice.status)" [attr.aria-pressed]="status() === choice.status" (click)="choose(choice)">
+          <app-log-status-icon [state]="stateOf(choice.status)" />{{ choice.label }}
+        </button>
+      }
+    </div>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Duração em minutos (opcional)</mat-label>
-      <input matInput type="number" min="0" max="1440" inputmode="numeric" formControlName="durationMinutes" />
-      <mat-error>Use um número inteiro de 0 a 1440.</mat-error>
-    </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>Observação (opcional)</mat-label>
       <textarea matInput rows="2" maxlength="1000" formControlName="observation"></textarea>

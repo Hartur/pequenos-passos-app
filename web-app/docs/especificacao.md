@@ -19,7 +19,7 @@ Características:
 | Área | Incluído |
 |---|---|
 | Acesso | Cadastro, login, confirmação de e-mail, recuperação de senha, sair da conta |
-| Hoje | Hábitos do dia em foco, seletor de dia, resumo, registro com um clique, complementação opcional (quantidade, duração, observação), registro parcial quando o hábito admitir, contagem de registros do dia no premium |
+| Hoje | Hábitos do dia em foco, seletor de dia, resumo, registro com um clique, complementação opcional (quantidade na unidade do hábito e observação; as opções Não fiz, Parcial e Completa acompanham a quantidade informada), registro parcial quando o hábito admitir, contagem de registros do dia no premium |
 | Hábitos | Listar, criar, editar, edição rápida no card (dias e duração), remover vários com confirmação, arquivar, reativar e consultar arquivados |
 | Registros | Relatório simples semanal, mensal e anual, com a legenda registrado, parcial e sem registro |
 | Assinatura | Assinar o premium com pagamento simulado, ver até quando vale, cancelar e desfazer o cancelamento; após o fim do premium, informar quantos hábitos estão guardados e até quando |
