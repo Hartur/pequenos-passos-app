@@ -1,5 +1,7 @@
 # Auditoria de consistência da documentação
 
+> **Retrato histórico** (commit `33bdd3c`). Contagens, inventário e achados refletem a documentação daquela data. Depois dela, os documentos de arquitetura e planejamento passaram para `android-app/docs/` (caminhos atualizados abaixo) e o escopo de conta e assinatura mudou, o que torna o DOC-009 desatualizado. As decisões P-1 a P-5 devem ser conferidas antes do incremento de notificações. Não é fonte de regras. O ODT e o PNG de identidade visual citados abaixo estão agora em `docs/identidade visual/V001_backup/` e foram superados pela [identidade visual](docs/identidade%20visual/README.md) com a paleta sálvia.
+
 ## 1. Resumo executivo
 
 Foram analisados **9 arquivos**: `AGENTS.md` e os oito arquivos de `docs/` (seis Markdown, um ODT e uma imagem PNG). Todos estavam acessíveis. O ODT foi extraído e lido; a imagem foi inspecionada visualmente.
@@ -17,8 +19,8 @@ Os riscos principais são implementações divergentes de adiamento e complement
 | `docs/product-spec.md` | Visão do produto, princípios, fundamentação, funcionalidades planejadas, hipóteses comerciais e direção técnica conceitual. |
 | `docs/produto/telas-e-interacoes.md` | Conteúdo e estados do protótipo visual; delimita que notificações têm especificação própria. |
 | `docs/produto/notificacoes-e-registro-rapido.md` | Regras de produto para configuração, ações de notificação, complementação e histórico. |
-| `docs/planejamento/mvp-notificacoes-e-registro-rapido.md` | Critérios de aceitação e prioridade do incremento de notificações. |
-| `docs/arquitetura/notificacoes-e-persistencia-local.md` | Restrições técnicas para agendamento, ações, persistência, navegação e idempotência. |
+| `android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md` | Critérios de aceitação e prioridade do incremento de notificações. |
+| `android-app/docs/arquitetura/notificacoes-e-persistencia-local.md` | Restrições técnicas para agendamento, ações, persistência, navegação e idempotência. |
 | `docs/identidade visual/V001_backup/Identidade visual do Pequenos Passos.odt` | Direção visual proposta, referências de estilo, paleta candidata e necessidades de validação. |
 | `docs/identidade visual/V001_backup/Identidade Visual do app.png` | Referência visual do app com telas de cadastro de atividade, Hoje e progresso. Não define regras funcionais em texto. |
 
@@ -30,7 +32,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** indefinição
 - **Severidade:** alta
-- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seção 2; `docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, seção Priorização; `docs/roadmap.md`, incremento documentado e Fora do escopo inicial.
+- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seção 2; `android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, seção Priorização; `docs/roadmap.md`, incremento documentado e Fora do escopo inicial.
 - **Evidências:** o documento de produto permite configurar horário, dias da semana e duração de adiamento; o planejamento manda começar pelo fluxo básico e posterga “personalizações avançadas de horários” e múltiplas notificações; o roadmap fala em configuração e desativação por hábito, sem dizer quais opções configuráveis cabem no primeiro incremento. Não há definição do que diferencia horário básico de personalização avançada.
 - **Impacto:** escopo e critérios de conclusão podem variar entre implementação, testes e revisão de produto; a equipe pode implementar opções que o planejamento pretendia adiar ou deixar de fora algo considerado essencial.
 - **Recomendação:** explicitar no documento de planejamento quais campos/opções fazem parte do MVP e quais ficam para etapa posterior, referenciando a especificação de produto para os comportamentos detalhados.
@@ -40,7 +42,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** indefinição
 - **Severidade:** alta
-- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seção 3 (“Adiar”); `docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critérios 2 e 7; `docs/arquitetura/notificacoes-e-persistencia-local.md`, considerações técnicas.
+- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seção 3 (“Adiar”); `android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critérios 2 e 7; `android-app/docs/arquitetura/notificacoes-e-persistencia-local.md`, considerações técnicas.
 - **Evidências:** a regra de produto diz “conforme a opção de adiamento escolhida ou uma duração padrão configurável”, mas não enumera opções nem define o padrão; o planejamento exige que adiar não registre sucesso ou falha, mas não define quando reaparece. A arquitetura apenas cita considerar adiamento.
 - **Impacto:** comportamentos e testes de adiamento não podem ser determinados de forma reproduzível; diferentes implementações podem reagendar para prazos distintos ou não reagendar.
 - **Recomendação:** registrar a duração padrão e se haverá escolhas de adiamento no MVP; alinhar os critérios de aceitação a essa decisão. Se escolhas configuráveis forem futuras, remover essa expectativa do escopo inicial e deixar a especificação como comportamento futuro.
@@ -50,7 +52,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** incongruência
 - **Severidade:** média
-- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seções 2 e 6; `docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critério 4.
+- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seções 2 e 6; `android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critério 4.
 - **Evidências:** a seção 2 associa a opção de abrir para detalhes à configuração do lembrete por hábito e diz que ela poderá ser desativada “nas configurações do aplicativo”; a seção 6 a chama de preferência nas configurações, sem indicar se global ou individual. O planejamento exige respeitar a preferência, sem definir precedência ou herança.
 - **Impacto:** UI, persistência e testes podem tratar a preferência como global ou por hábito, gerando experiências diferentes e migrações posteriores se o escopo mudar.
 - **Recomendação:** definir uma única fonte de configuração (global ou por hábito), o padrão e eventual precedência. Atualizar a outra seção para apontar a regra canônica, sem duplicá-la.
@@ -60,7 +62,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** lacuna
 - **Severidade:** alta
-- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seções 3, 6 e 7; `docs/product-spec.md`, seção 6 (HabitLog); `docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critérios 3, 5 e 6.
+- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seções 3, 6 e 7; `docs/product-spec.md`, seção 6 (HabitLog); `android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critérios 3, 5 e 6.
 - **Evidências:** a especificação exige distinguir o horário em que a atividade ocorreu do horário em que o resultado foi informado e diz que o horário do toque não deve ser apresentado como horário exato da execução. O modelo conceitual `HabitLog` lista uma data, mas não identifica separadamente instante da atividade, instante de declaração, fuso horário ou qual data determina o agrupamento diário. Os critérios de aceitação também não verificam essa distinção.
 - **Impacto:** registros feitos com atraso podem aparecer no dia ou horário errado, afetando calendário, relatórios e recomendações; a persistência e os testes ficam sujeitos a interpretações diferentes.
 - **Recomendação:** documentar os campos temporais necessários e sua semântica (inclusive o que ocorre quando o usuário não informa quando realizou a atividade) na fonte de verdade do modelo de dados; acrescentar critério verificável de histórico e fuso/agrupamento diário.
@@ -70,7 +72,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** indefinição
 - **Severidade:** alta
-- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seção 6; `docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critério 8; `docs/arquitetura/notificacoes-e-persistencia-local.md`, Idempotência.
+- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seção 6; `android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md`, critério 8; `android-app/docs/arquitetura/notificacoes-e-persistencia-local.md`, Idempotência.
 - **Evidências:** produto menciona toques repetidos, notificações antigas e alterações simultâneas no app; planejamento apenas exige que toques repetidos não criem duplicatas; arquitetura exige idempotência, mas não define identidade/chave do evento, janela de validade, tratamento de ação tardia nem qual alteração prevalece quando app e notificação registram resultados diferentes.
 - **Impacto:** duplicatas ou sobrescritas podem ocorrer em situações comuns de corrida, e os testes não têm resultado esperado inequívoco.
 - **Recomendação:** especificar uma chave idempotente estável para a ocorrência do lembrete, o comportamento de ações antigas e a regra de conflito com registro/edição já feito no app; refletir os casos nos critérios de aceitação.
@@ -80,7 +82,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** lacuna
 - **Severidade:** média
-- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seções 2 e 3; `docs/arquitetura/notificacoes-e-persistencia-local.md`; `docs/produto/telas-e-interacoes.md`, seção Hábitos.
+- **Documentos envolvidos:** `docs/produto/notificacoes-e-registro-rapido.md`, seções 2 e 3; `android-app/docs/arquitetura/notificacoes-e-persistencia-local.md`; `docs/produto/telas-e-interacoes.md`, seção Hábitos.
 - **Evidências:** os documentos cobrem ativar/desativar, adiamento e limitações após reinicialização, mas não dizem o que ocorre com lembretes já agendados ao editar dias/horários, desativar, excluir ou arquivar um hábito. O protótipo prevê remoção de hábitos, mas não conecta a remoção ao ciclo de vida do lembrete.
 - **Impacto:** lembretes obsoletos podem continuar aparecendo ou deixar de ser reagendados; a remoção de um hábito pode deixar notificações que abrem um registro inválido.
 - **Recomendação:** adicionar regras de cancelamento/reagendamento por alteração, desativação e remoção, incluindo destino de ações de uma notificação já exibida. Manter implementação Android específica no documento de arquitetura e comportamento observável no documento de produto.
@@ -168,8 +170,8 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 | Etapas autorizadas, prioridade e fora de escopo | `docs/roadmap.md` | `AGENTS.md` referencia o roadmap. O planejamento do incremento detalha critérios, mas sua prioridade deve permanecer subordinada à etapa autorizada. |
 | Estados e conteúdo das telas de protótipo | `docs/produto/telas-e-interacoes.md` | PNG e ODT são referências visuais; não devem ser usados como autoridade para regra de negócio ausente. |
 | Comportamento esperado de notificações e registros | `docs/produto/notificacoes-e-registro-rapido.md` | Manter aqui as regras canônicas; roadmap e planejamento devem resumir e referenciar. |
-| Critérios de aceitação e ordem do incremento | `docs/planejamento/mvp-notificacoes-e-registro-rapido.md` | Precisa explicitar fronteira MVP/futuro e referenciar regras sem reescrevê-las. |
-| Restrições e decisões de implementação Android/local | `docs/arquitetura/notificacoes-e-persistencia-local.md` | Definir aqui mecanismos, persistência e idempotência técnica, alinhados ao comportamento definido no produto. |
+| Critérios de aceitação e ordem do incremento | `android-app/docs/planejamento/mvp-notificacoes-e-registro-rapido.md` | Precisa explicitar fronteira MVP/futuro e referenciar regras sem reescrevê-las. |
+| Restrições e decisões de implementação Android/local | `android-app/docs/arquitetura/notificacoes-e-persistencia-local.md` | Definir aqui mecanismos, persistência e idempotência técnica, alinhados ao comportamento definido no produto. |
 | Direção visual, tokens e acessibilidade | ODT de identidade visual, evoluído para especificação aprovada | A imagem deve permanecer referência; o ODT já diferencia proposta de decisão final, mas carece de critérios de aprovação. |
 | Instruções para agentes e limites gerais | `AGENTS.md` | Está adequadamente posicionado como índice de autoridade e processo; preservar sua função concisa. |
 
