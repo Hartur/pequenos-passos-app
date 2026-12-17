@@ -26,7 +26,19 @@ $env:DB_USERNAME = 'pequenos_passos'
 $env:DB_PASSWORD = 'pequenos_passos_local'
 $env:SECURITY_JWT_SECRET = 'chave-base64-com-no-minimo-32-bytes-aleatorios'
 $env:SECURE_COOKIES = 'false' # somente para desenvolvimento local por HTTP
-$env:CORS_ALLOWED_ORIGINS = 'http://localhost:5173'
+$env:CORS_ALLOWED_ORIGINS = 'http://localhost:4200'
+```
+
+No Linux ou macOS (bash), a partir de `backend-api`:
+
+```sh
+export DB_USERNAME=pequenos_passos
+export DB_PASSWORD=pequenos_passos_local
+export SECURITY_JWT_SECRET="$(openssl rand -base64 32)"
+export SECURE_COOKIES=false # somente para desenvolvimento local por HTTP
+export CORS_ALLOWED_ORIGINS=http://localhost:4200
+sh mvnw verify
+sh mvnw spring-boot:run
 ```
 
 Gere `SECURITY_JWT_SECRET` com uma fonte criptograficamente segura, por exemplo `openssl rand -base64 32`. A API recusa iniciar sem uma chave Base64 válida de pelo menos 256 bits. Em produção, injete a chave pelo gerenciador de segredos e mantenha `SECURE_COOKIES=true`.
@@ -42,8 +54,8 @@ Configurações adicionais:
 | `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` | Servidor SMTP; localmente, use o MailHog do Compose. |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | vazios | Credenciais SMTP, quando necessárias. |
 | `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | `false` | Ativa autenticação e STARTTLS no transporte SMTP. |
-| `MAIL_FROM` | `no-reply@pequenos-passos.app` | Remetente das mensagens de recuperação. |
-| `WEB_BASE_URL` | `http://localhost:4200` | URL base usada no link de redefinição de senha. |
+| `MAIL_FROM` | `no-reply@pequenos-passos.app` | Remetente das mensagens de confirmação e de recuperação. |
+| `WEB_BASE_URL` | `http://localhost:4200` | URL base dos links de confirmação de e-mail e de redefinição de senha. |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/pequenos_passos` | JDBC do PostgreSQL. |
 | `DB_USERNAME`, `DB_PASSWORD` | sem valor padrão | Credenciais do banco. |
 
@@ -59,18 +71,18 @@ cd backend-api
 .\mvnw.cmd spring-boot:run
 ```
 
-O health check público do Actuator fica em `/actuator/health`. O restante da API exige access token Bearer, exceto cadastro, login, refresh/logout e documentação OpenAPI.
+O health check público do Actuator fica em `/actuator/health`. O restante da API exige access token Bearer, exceto cadastro, confirmação de e-mail, login, recuperação de senha, refresh/logout e documentação OpenAPI.
 
 Cadastro e login recebem `clientType` (`WEB` ou `ANDROID`; omissão equivale a `WEB`). As respostas entregam o access token no JSON. Navegadores que enviam `Origin` recebem o refresh token somente em cookie `HttpOnly`, `SameSite=Strict` e `Secure` conforme `SECURE_COOKIES`; Android nativo sem `Origin` recebe-o no corpo. Refresh/logout do navegador enviam o cookie e `X-Refresh-Request: true`; Android envia o refresh token no corpo.
 
 ## Recursos do MVP
 
-- Cadastro, login, refresh rotativo, logout, perfil, troca de senha e exclusão de conta.
+- Cadastro com confirmação de e-mail, login, refresh rotativo, logout, recuperação e troca de senha, perfil e exclusão de conta.
 - Consulta de plano e limites, hábitos, registros idempotentes e relatório diário.
 - Assinatura Premium simulada, cancelamento/retomada e transição para o plano gratuito.
 - Solicitação, consulta e download dos próprios dados em ZIP com CSVs.
 
-O transporte SMTP local está configurado para o MailHog, mas confirmação de e-mail, recuperação de senha e avisos de remoção por e-mail ainda não são implementados. Foto e preferências de perfil estão fora do contrato atual.
+A confirmação de e-mail e a recuperação de senha enviam mensagens por SMTP (localmente, para o MailHog). Os avisos de remoção por e-mail ainda não são implementados. Foto e preferências de perfil estão fora do contrato atual.
 
 Sincronização Android, backups/importação, relatórios avançados, notificações push, autenticação por provedores externos e pagamentos reais não fazem parte desta etapa. O limite total de hábitos armazenados e a origem CORS de produção precisam ser definidos antes de abertura pública. Contas online e procedimento LGPD também devem passar pela revisão jurídica indicada na documentação do produto.
 
