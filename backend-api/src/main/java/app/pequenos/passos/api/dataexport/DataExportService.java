@@ -31,12 +31,12 @@ public class DataExportService {
     public ExportResponse request(UUID accountId) {
         UserAccount account = accountRepository.findByIdForUpdate(accountId).orElseThrow(this::unauthorized);
         Instant now = Instant.now();
-        requestRepository.findFirstByAccount_IdOrderByCreatedAtDesc(accountId).ifPresent(previous -> {
-            if (previous.getCreatedAt().isAfter(now.minus(REQUEST_INTERVAL))) {
-                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "DATA_EXPORT_RATE_LIMITED",
-                        "Uma solicitação de dados poderá ser feita novamente após 24 horas.");
-            }
-        });
+        // Solicitações que falharam não contam no limite, para que a pessoa possa tentar de novo.
+        if (requestRepository.existsByAccount_IdAndStatusNotAndCreatedAtAfter(accountId, DataExportStatus.FAILED,
+                now.minus(REQUEST_INTERVAL))) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "DATA_EXPORT_RATE_LIMITED",
+                    "Uma solicitação de dados poderá ser feita novamente após 24 horas.");
+        }
         DataExportRequest request = requestRepository.save(new DataExportRequest(UUID.randomUUID(), account,
                 now, now.plus(FILE_LIFETIME)));
         eventPublisher.publishEvent(new DataExportRequestedEvent(request.getId(), accountId));
@@ -63,13 +63,6 @@ public class DataExportService {
                     "Não foi possível preparar o arquivo de dados.");
         }
         return new DownloadPayload(request.getFileBytes(), request.getId());
-    }
-
-    @Transactional
-    public void markFailed(UUID requestId, UUID accountId) {
-        requestRepository.findByIdAndAccount_Id(requestId, accountId)
-                .filter(request -> request.getExpiresAt().isAfter(Instant.now()))
-                .ifPresent(DataExportRequest::markFailed);
     }
 
     @Transactional

@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DataExportZipFactory {
+    private static final String FORMULA_PREFIXES = "=+-@\t\r";
     private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
     private final UserAccountRepository accountRepository;
@@ -52,7 +54,7 @@ public class DataExportZipFactory {
                 ZipOutputStream zip = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
             addCsv(zip, "conta.csv", List.of(
                     List.of("id", "email", "nome", "plano", "fuso_horario", "email_confirmado", "criada_em", "atualizada_em"),
-                    List.of(value(account.getId()), value(account.getEmail()), value(account.getDisplayName()),
+                    List.of(value(account.getId()), text(account.getEmail()), text(account.getDisplayName()),
                             value(account.getPlan()), value(account.getTimezone()), value(account.isEmailConfirmed()),
                             value(account.getCreatedAt()), value(account.getUpdatedAt()))));
 
@@ -72,9 +74,9 @@ public class DataExportZipFactory {
                     "arquivado_em", "ocultado_em", "motivo_ocultacao", "remocao_agendada_em", "criado_em",
                     "atualizado_em"));
             for (Habit habit : habits) {
-                habitRows.add(List.of(value(habit.getId()), value(habit.getName()), value(habit.getDescription()),
-                        value(habit.getCategory()), value(habit.getUnit()), value(habit.getGoal()),
-                        value(habit.getFrequency()), value(habit.getDaysOfWeekMask()), value(habit.getContext()),
+                habitRows.add(List.of(value(habit.getId()), text(habit.getName()), text(habit.getDescription()),
+                        text(habit.getCategory()), text(habit.getUnit()), value(habit.getGoal()),
+                        value(habit.getFrequency()), daysOfWeek(habit.getDaysOfWeekMask()), text(habit.getContext()),
                         value(habit.getPreferredTime()), value(habit.getStartDate()), value(habit.getArchivedAt()),
                         value(habit.getHiddenAt()), value(habit.getHiddenReason()), value(habit.getRemovalScheduledAt()),
                         value(habit.getCreatedAt()), value(habit.getUpdatedAt())));
@@ -85,7 +87,7 @@ public class DataExportZipFactory {
             goalRows.add(List.of("id", "habito_id", "meta", "unidade", "valida_desde", "valida_ate"));
             for (HabitGoalHistory goal : goals) {
                 goalRows.add(List.of(value(goal.getId()), value(goal.getHabit().getId()), value(goal.getGoal()),
-                        value(goal.getUnit()), value(goal.getValidFrom()), value(goal.getValidUntil())));
+                        text(goal.getUnit()), value(goal.getValidFrom()), value(goal.getValidUntil())));
             }
             addCsv(zip, "metas.csv", goalRows);
 
@@ -95,7 +97,7 @@ public class DataExportZipFactory {
             for (HabitLog log : logs) {
                 logRows.add(List.of(value(log.getId()), value(log.getHabit().getId()), value(log.getRecordDate()),
                         value(log.getStatus()), value(log.getQuantity()), value(log.getDurationMinutes()),
-                        value(log.getObservation()), value(log.getSource()), value(log.getDeclaredAt()),
+                        text(log.getObservation()), value(log.getSource()), value(log.getDeclaredAt()),
                         value(log.getOccurredAt()), value(log.getCreatedAt()), value(log.getUpdatedAt())));
             }
             addCsv(zip, "registros.csv", logRows);
@@ -121,13 +123,29 @@ public class DataExportZipFactory {
         zip.closeEntry();
     }
 
-    private String quote(String value) {
+    static String quote(String value) {
         String normalized = value == null ? "" : value;
-        if (!normalized.isEmpty() && "=+-@\t\r".indexOf(normalized.charAt(0)) >= 0) {
-            normalized = "'" + normalized;
-        }
         return "\"" + normalized.replace("\"", "\"\"") + "\"";
     }
 
-    private String value(Object value) { return value == null ? "" : value.toString(); }
+    /** Valor gerado pelo sistema (identificador, número, data, estado): exportado sem alteração. */
+    static String value(Object value) { return value == null ? "" : value.toString(); }
+
+    /**
+     * Texto digitado pela pessoa: recebe um apóstrofo inicial quando começa por um caractere que planilhas
+     * interpretam como fórmula.
+     */
+    static String text(String value) {
+        if (value == null || value.isEmpty()) return "";
+        return FORMULA_PREFIXES.indexOf(value.charAt(0)) >= 0 ? "'" + value : value;
+    }
+
+    /** Dias da semana de 1 (segunda-feira) a 7 (domingo), como a API expõe {@code daysOfWeek}. */
+    static String daysOfWeek(int mask) {
+        StringJoiner days = new StringJoiner(",");
+        for (int day = 1; day <= 7; day++) {
+            if ((mask & (1 << (day - 1))) != 0) days.add(Integer.toString(day));
+        }
+        return days.toString();
+    }
 }
