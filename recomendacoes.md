@@ -19,8 +19,8 @@ Os riscos principais são implementações divergentes de adiamento e complement
 | `docs/produto/notificacoes-e-registro-rapido.md` | Regras de produto para configuração, ações de notificação, complementação e histórico. |
 | `docs/planejamento/mvp-notificacoes-e-registro-rapido.md` | Critérios de aceitação e prioridade do incremento de notificações. |
 | `docs/arquitetura/notificacoes-e-persistencia-local.md` | Restrições técnicas para agendamento, ações, persistência, navegação e idempotência. |
-| `docs/identidade visual/Identidade visual do Pequenos Passos.odt` | Direção visual proposta, referências de estilo, paleta candidata e necessidades de validação. |
-| `docs/identidade visual/Identidade Visual do app.png` | Referência visual do app com telas de cadastro de atividade, Hoje e progresso. Não define regras funcionais em texto. |
+| `docs/identidade visual/V001_backup/Identidade visual do Pequenos Passos.odt` | Direção visual proposta, referências de estilo, paleta candidata e necessidades de validação. |
+| `docs/identidade visual/V001_backup/Identidade Visual do app.png` | Referência visual do app com telas de cadastro de atividade, Hoje e progresso. Não define regras funcionais em texto. |
 
 Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem análise. O ODT menciona referências visuais externas (por exemplo, UIworkshop e Dribbble), mas os materiais externos não fazem parte do conjunto local auditado; a imagem PNG local foi examinada. `recomendacoes.md` não existia no início da auditoria.
 
@@ -90,7 +90,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** lacuna
 - **Severidade:** baixa
-- **Documentos envolvidos:** `docs/identidade visual/Identidade Visual do app.png`; `docs/produto/telas-e-interacoes.md`, seções Hoje e Registros; `docs/product-spec.md`, seção 2; `docs/produto/notificacoes-e-registro-rapido.md`, seção 5.
+- **Documentos envolvidos:** `docs/identidade visual/V001_backup/Identidade Visual do app.png`; `docs/produto/telas-e-interacoes.md`, seções Hoje e Registros; `docs/product-spec.md`, seção 2; `docs/produto/notificacoes-e-registro-rapido.md`, seção 5.
 - **Evidências:** a imagem mostra itens com marcação visual concluída ou círculo vazio, e gráficos com barras e contagens. Os textos definem estados “parcialmente realizado” e “sem registro” e exigem distingui-los. A imagem não apresenta uma representação inequívoca de parcial nem diferenciação visual explícita entre sem registro e não cumprido.
 - **Impacto:** se a referência for usada diretamente no protótipo ou implementação, a ausência de registro pode ser confundida com falha ou a execução parcial pode não ter affordance visual, contrariando princípios centrais do produto.
 - **Recomendação:** atualizar a referência ou acompanhá-la de anotação de estados, incluindo concluído, parcial, não cumprido e sem registro; confirmar que gráficos e ícones não dependem apenas de cor.
@@ -100,7 +100,7 @@ Não foram encontrados outros arquivos em `docs/`. Nenhum arquivo ficou sem aná
 
 - **Categoria:** indefinição
 - **Severidade:** baixa
-- **Documentos envolvidos:** `docs/identidade visual/Identidade visual do Pequenos Passos.odt`, seções de paleta e síntese; `docs/identidade visual/Identidade Visual do app.png`.
+- **Documentos envolvidos:** `docs/identidade visual/V001_backup/Identidade visual do Pequenos Passos.odt`, seções de paleta e síntese; `docs/identidade visual/V001_backup/Identidade Visual do app.png`.
 - **Evidências:** o ODT qualifica os códigos de cor como candidatos e exige teste de contraste, dimensões, estados e adaptação ao tema escuro antes da implementação. Também descreve consistência de componentes e acessibilidade como diretrizes, sem critérios mensuráveis ou indicação de decisão aprovada. A imagem ilustra uma tela clara, não o tema escuro nem todos os estados.
 - **Impacto:** designers e implementação podem interpretar valores, estados e acessibilidade de maneiras diferentes; cores de categorias podem ser inconsistentes ou insuficientes para contraste.
 - **Recomendação:** antes da etapa visual autorizada, registrar no documento de identidade quais tokens foram aprovados, contraste mínimo/uso de texto e ícones, tema escuro e estados de interação; manter a imagem identificada como referência exploratória até essa validação.
