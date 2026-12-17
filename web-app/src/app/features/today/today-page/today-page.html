@@ -3,7 +3,7 @@
     <p>{{ dateLabel() }}</p>
     <h1 [title]="account.name() ?? ''">{{ greeting() }}</h1>
   </div>
-  <a mat-stroked-button routerLink="/habitos"><span aria-hidden="true">＋&nbsp;</span>Novo hábito</a>
+  <a mat-stroked-button routerLink="/habitos" [queryParams]="{ novo: 1 }"><span aria-hidden="true">＋&nbsp;</span>Novo hábito</a>
 </header>
 
 <nav class="week-nav" aria-label="Semana">
@@ -59,7 +59,7 @@
       } @else {
         <h2>Comece com um hábito</h2>
         <p>Você ainda não tem hábitos ativos.</p>
-        <a mat-flat-button routerLink="/habitos">Criar hábito</a>
+        <a mat-flat-button routerLink="/habitos" [queryParams]="{ novo: 1 }">Criar hábito</a>
       }
     </div>
   }

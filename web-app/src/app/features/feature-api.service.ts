@@ -30,6 +30,9 @@ export class FeatureApi {
   /** Emite depois de uma alteração bem-sucedida de perfil ou plano. */
   readonly accountChanged = this.accountChanges.asObservable();
 
+  /** Para quando uma recusa revela que o plano mudou em outro lugar. */
+  refreshAccount(): void { this.accountChanges.next(); }
+
   private notifyAccountChange<T>(request: Observable<T>): Observable<T> {
     return request.pipe(tap(() => this.accountChanges.next()));
   }

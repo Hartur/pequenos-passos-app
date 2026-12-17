@@ -1,0 +1,22 @@
+:host { display: block; min-width: 0; scroll-margin-top: 80px; }
+section { padding: 24px; border: 1px solid var(--pp-border); border-radius: var(--pp-radius-panel); background: var(--pp-surface); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+h2 { margin: 0; font-size: 1.5rem; }
+form, .field { display: flex; flex-direction: column; }
+form { gap: 20px; }
+.field { min-width: 0; gap: 8px; }
+label, .label { color: var(--pp-primary); font-size: var(--pp-font-size-label); font-weight: 500; }
+input, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--pp-border-control); border-radius: var(--pp-radius-field); background: var(--pp-surface); color: var(--pp-text); }
+textarea { resize: vertical; }
+.help { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; color: var(--pp-text-secondary); font-size: var(--pp-font-size-meta); }
+.error { margin: 0; color: var(--pp-danger); font-size: var(--pp-font-size-label); }
+.pair { display: flex; flex-wrap: wrap; gap: 12px; }
+.pair .field { flex: 1 1 150px; }
+.chips, .days { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--pp-border-control); border-radius: 22px; background: var(--pp-surface); color: var(--pp-primary); font-size: var(--pp-font-size-label); font-weight: 500; cursor: pointer; }
+.days .chip { min-width: 48px; padding: 0 8px; }
+.chip[aria-pressed='true'] { border-color: var(--pp-primary); background: var(--pp-primary); color: var(--pp-on-primary); }
+.remove, .link { min-height: 44px; border: 0; background: none; font-size: var(--pp-font-size-label); font-weight: 500; cursor: pointer; }
+.remove { padding: 0 6px; color: var(--pp-danger); }
+.link { padding: 0; color: var(--pp-primary); text-decoration: underline; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }

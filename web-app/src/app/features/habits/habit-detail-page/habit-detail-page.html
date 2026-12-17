@@ -1,39 +1,60 @@
-<a class="back-link" mat-button routerLink="/habitos">‹ Voltar para Hábitos</a>
-<p class="loading" role="status" *ngIf="loading()">Carregando detalhes e histórico…</p>
-<p class="inline-error" role="alert" *ngIf="error()">{{ error() }}</p>
+<a mat-button class="back" routerLink="/habitos"><span aria-hidden="true">‹&nbsp;</span>Voltar para Hábitos</a>
 
-<ng-container *ngIf="habit() as item">
-  <section class="page-heading">
-    <div>
-      <p class="eyebrow">Detalhes do hábito</p>
+@if (loading()) { <p class="box" role="status">Carregando detalhes e histórico…</p> }
+@if (error()) {
+  <div class="error" role="alert">
+    <span>{{ error() }}</span>
+    <button mat-stroked-button type="button" (click)="reload()">Tentar novamente</button>
+  </div>
+}
+
+@if (habit(); as item) {
+  <header>
+    <app-category-icon [category]="item.category" />
+    <div class="title">
       <h1>{{ item.name }}</h1>
-      <p *ngIf="item.description">{{ item.description }}</p>
+      @if (item.description) { <p>{{ item.description }}</p> }
     </div>
-    <span class="archive-label" *ngIf="item.archivedAt">Arquivado</span>
-  </section>
+    @if (item.archivedAt) {
+      <span class="tag">Arquivado</span>
+    } @else {
+      <a mat-stroked-button routerLink="/habitos" [queryParams]="{ editar: item.id }">Editar hábito</a>
+    }
+  </header>
 
-  <mat-card class="habit-summary">
-    <div><span class="summary-label">Categoria</span><strong>{{ item.category || 'Meu hábito' }}</strong></div>
-    <div><span class="summary-label">Frequência</span><strong>{{ item.frequency === 'DAILY' ? 'Todos os dias' : 'Dias selecionados' }}</strong></div>
-    <div *ngIf="item.goal"><span class="summary-label">Meta</span><strong>{{ item.goal }} {{ item.unit }}</strong></div>
-    <div *ngIf="item.frequency === 'SELECTED_DAYS'"><span class="summary-label">Dias</span><strong>{{ item.daysOfWeek.join(', ') }}</strong></div>
-  </mat-card>
+  <dl class="facts">
+    @for (fact of facts(); track fact.label) {
+      <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
+    }
+  </dl>
 
   <section aria-labelledby="history-title">
-    <div class="history-heading"><div><p class="eyebrow">Suas anotações</p><h2 id="history-title">Histórico de registros</h2></div><span>{{ logs().length }} {{ logs().length === 1 ? 'registro' : 'registros' }}</span></div>
-    <p class="empty-state" *ngIf="!loading() && !logs().length">Ainda não há registros para este hábito.</p>
-    <div class="log-list">
-      <mat-card class="log-card" *ngFor="let log of logs()">
-        <div class="log-header">
-          <h3>{{ log.date | date:'EEEE, d MMMM y':'':'pt-BR' }}</h3>
-          <span class="status" [class.done]="log.status === 'DONE'" [class.partial]="log.status === 'PARTIALLY_DONE'" [class.not-done]="log.status === 'NOT_DONE'">{{ statusLabel(log.status) }}</span>
-        </div>
-        <dl class="log-details">
-          <div *ngIf="log.quantity !== null && log.quantity !== undefined"><dt>Quantidade</dt><dd>{{ log.quantity }} {{ item.unit }}</dd></div>
-          <div *ngIf="log.durationMinutes !== null && log.durationMinutes !== undefined"><dt>Duração</dt><dd>{{ log.durationMinutes }} min</dd></div>
-        </dl>
-        <p class="observation" *ngIf="log.observation"><span>Anotação</span>{{ log.observation }}</p>
-      </mat-card>
+    <div class="history-title">
+      <h2 id="history-title">Histórico de registros</h2>
+      <span>{{ logs().length }} {{ logs().length === 1 ? 'registro' : 'registros' }}</span>
     </div>
+    @if (!logs().length) {
+      <p class="box">Ainda não há registros para este hábito.</p>
+    } @else {
+      <ul>
+        @for (log of logs(); track log.id) {
+          <li>
+            <div class="log-header">
+              <h3>{{ log.date | date: 'EEEE, d \'de\' MMMM \'de\' y' }}</h3>
+              <span class="status" [attr.data-state]="stateOf(log.status)">
+                <app-log-status-icon [state]="stateOf(log.status)" />{{ labels[stateOf(log.status)] }}
+              </span>
+            </div>
+            @if (log.quantity != null || log.durationMinutes != null) {
+              <dl class="details">
+                @if (log.quantity != null) { <div><dt>Quantidade</dt><dd>{{ log.quantity.toLocaleString('pt-BR') }} {{ item.unit }}</dd></div> }
+                @if (log.durationMinutes != null) { <div><dt>Duração</dt><dd>{{ log.durationMinutes }} min</dd></div> }
+              </dl>
+            }
+            @if (log.observation) { <p class="observation"><span>Anotação</span>{{ log.observation }}</p> }
+          </li>
+        }
+      </ul>
+    }
   </section>
-</ng-container>
+}

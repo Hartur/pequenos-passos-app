@@ -1,0 +1,82 @@
+<section aria-labelledby="editor-title">
+  <header>
+    <h2 id="editor-title" #heading tabindex="-1">{{ habit() ? 'Editar hábito' : 'Novo hábito' }}</h2>
+    @if (habit()) {
+      <button type="button" class="remove" [disabled]="saving()" (click)="remove.emit()">Excluir hábito</button>
+    }
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="habit-name">Nome</label>
+      <input id="habit-name" type="text" maxlength="80" required formControlName="name" placeholder="Ler antes de dormir"
+        [attr.aria-invalid]="submitted() && form.controls.name.invalid" aria-describedby="habit-name-help" />
+      <p id="habit-name-help" class="help"><span>Nomes curtos são mais fáceis de ler na lista.</span><span>{{ name().length }}/80</span></p>
+      @if (submitted() && form.controls.name.invalid) { <p class="error" role="alert">Informe o nome do hábito.</p> }
+    </div>
+
+    <div class="field">
+      <span class="label" id="habit-type">Tipo (opcional)</span>
+      <div class="chips" role="group" aria-labelledby="habit-type">
+        @for (choice of categories; track choice) {
+          <button type="button" class="chip" [attr.aria-pressed]="category() === choice" (click)="pickCategory(choice)">{{ choice }}</button>
+        }
+      </div>
+      @if (category() === 'Outro') {
+        <label for="habit-category">Nome do tipo (opcional)</label>
+        <input id="habit-category" type="text" maxlength="40" formControlName="otherCategory" />
+      }
+    </div>
+
+    <div class="pair">
+      <div class="field">
+        <label for="habit-goal">Meta diária (opcional)</label>
+        <input id="habit-goal" type="number" min="0.001" step="any" inputmode="decimal" formControlName="goal"
+          #goalField (input)="badGoal.set(goalField.validity.badInput)" />
+      </div>
+      <div class="field">
+        <label for="habit-unit">Unidade (opcional)</label>
+        <input id="habit-unit" type="text" maxlength="40" list="habit-units" autocomplete="off" formControlName="unit" />
+        <datalist id="habit-units">
+          @for (unit of units; track unit) { <option [value]="unit"></option> }
+        </datalist>
+      </div>
+    </div>
+    @if (badGoal() || form.controls.goal.invalid) { <p class="error" role="alert">A meta precisa ser um número de 0,001 a 999.999.999.</p> }
+
+    <div class="field">
+      <span class="label" id="habit-days">Dias da semana</span>
+      <div class="days" role="group" aria-labelledby="habit-days">
+        @for (day of weekdays; track day.id) {
+          <button type="button" class="chip" [attr.aria-label]="day.name" [attr.aria-pressed]="days().includes(day.id)" (click)="toggleDay(day.id)">{{ day.short }}</button>
+        }
+      </div>
+      <p class="help" aria-live="polite">
+        <span>Frequência: {{ days().length === 7 ? 'todos os dias' : 'dias selecionados' }}</span>
+        @if (days().length < 7) { <button type="button" class="link" (click)="everyDay()">Marcar todos os dias</button> }
+      </p>
+      @if (!days().length) { <p class="error" role="alert">Escolha ao menos um dia da semana.</p> }
+    </div>
+
+    <div class="field">
+      <label for="habit-description">Descrição (opcional)</label>
+      <textarea id="habit-description" rows="2" maxlength="500" formControlName="description"></textarea>
+    </div>
+    <div class="field">
+      <label for="habit-context">Contexto (opcional)</label>
+      <input id="habit-context" type="text" maxlength="500" formControlName="context" placeholder="Onde ou quando você costuma fazer" />
+    </div>
+    <div class="field">
+      <label for="habit-start">Data de início</label>
+      <input id="habit-start" type="date" required formControlName="startDate" />
+      @if (submitted() && form.controls.startDate.invalid) { <p class="error" role="alert">Informe a data de início.</p> }
+    </div>
+
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+    <div class="actions">
+      <button mat-stroked-button type="button" (click)="cancel.emit()">Cancelar</button>
+      <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar hábito' }}</button>
+    </div>
+  </form>
+</section>

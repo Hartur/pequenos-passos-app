@@ -1,0 +1,45 @@
+<ng-template #summary>
+  <app-category-icon [category]="habit().category" />
+  <span class="text">
+    <span class="name" [title]="habit().name">{{ habit().name }}</span>
+    @if (meta()) { <span class="meta">{{ meta() }}</span> }
+  </span>
+</ng-template>
+
+@if (bulk()) {
+  <button type="button" class="select" [attr.aria-pressed]="selected()" (click)="pick.emit()">
+    <ng-container *ngTemplateOutlet="summary" />
+  </button>
+} @else {
+  <article>
+    <a class="open" [routerLink]="['/habitos', habit().id]" [attr.aria-label]="'Ver detalhes e histórico de ' + habit().name">
+      <ng-container *ngTemplateOutlet="summary" />
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+    </a>
+    @if (habit().description) { <p class="description">{{ habit().description }}</p> }
+
+    @if (editing()) {
+      <p class="hint">Editando no painel.</p>
+    } @else {
+      <div class="days" role="group" [attr.aria-label]="'Dias de ' + habit().name">
+        @for (day of weekdays; track day.id) {
+          <button type="button" [attr.aria-label]="day.name" [attr.aria-pressed]="days().includes(day.id)" [attr.aria-disabled]="busy()" (click)="dayToggle.emit(day.id)">{{ day.short }}</button>
+        }
+      </div>
+      <div class="quick">
+        <label>
+          <span>{{ habit().unit ? 'Meta (' + habit().unit + ')' : habit().goal ? 'Meta' : 'Duração (minutos)' }}</span>
+          <input #goalField type="number" min="0.001" step="any" inputmode="decimal" [value]="goal()" [readOnly]="busy()" [attr.aria-invalid]="invalidGoal()" (change)="changeGoal(goalField)" />
+        </label>
+        <span class="tag">{{ daysText() }}</span>
+      </div>
+      @if (invalidGoal()) { <p class="error" role="alert">Informe um número maior que zero.</p> }
+    }
+
+    <div class="actions">
+      <button mat-button type="button" class="edit" [attr.aria-label]="'Editar detalhes de ' + habit().name" (click)="edit.emit()">Editar detalhes</button>
+      <button mat-button type="button" class="archive" [attr.aria-label]="'Arquivar ' + habit().name" (click)="archive.emit()">Arquivar</button>
+      <button mat-button type="button" class="delete" [attr.aria-label]="'Remover ' + habit().name" (click)="remove.emit()">Remover</button>
+    </div>
+  </article>
+}
