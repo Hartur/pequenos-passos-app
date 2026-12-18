@@ -90,7 +90,10 @@ class SyncEngine(
         var sent = 0
         sent += send(logs.getPending().filter { it.deletedAt != null }.map { Outgoing(it.toPushItem(), log = it) })
         if (choiceRequired) return sent
-        sent += send(habits.getPending().filter { it.deletedAt == null }.map { Outgoing(it.toPushItem(), habit = it) })
+        // Arquivamentos antes dos demais: liberam vagas de ativos (a escolha da migração arquiva o hábito da conta para o
+        // do aparelho, que pode ser mais antigo; enviado antes, seria recusado pelo limite).
+        val upserts = habits.getPending().filter { it.deletedAt == null }.sortedBy { it.archivedAt == null }
+        sent += send(upserts.map { Outgoing(it.toPushItem(), habit = it) })
         if (choiceRequired) return sent
         // Registro de hábito que o servidor ainda não aceitou (recusado ou adiado) espera: do contrário viraria GONE.
         val logItems = mutableListOf<Outgoing>()

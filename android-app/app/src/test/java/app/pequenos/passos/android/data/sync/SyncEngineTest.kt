@@ -83,6 +83,19 @@ class SyncEngineTest {
         assertNull(habits.getByIdIncludingDeleted(goneHabit))
     }
 
+    @Test fun `push sends archivings before other habit changes so an older new habit is not refused by the limit`() = runBlocking {
+        // Migração com a escolha do hábito do aparelho: ele é mais antigo que o da conta, que foi arquivado.
+        val local = UUID.randomUUID()
+        val account = UUID.randomUUID()
+        habits.insert(habitRow(local).copy(createdAt = NOW.minusSeconds(86_400 * 30)))
+        habits.insert(habitRow(account, serverVersion = 1, version = 2).copy(archivedAt = NOW))
+
+        h.run()
+
+        val sent = h.fake.pushes.flatten().map { it["id"]!!.jsonPrimitive.content }
+        assertEquals(listOf(account.toString(), local.toString()), sent)
+    }
+
     @Test fun `push splits more than 200 items into several batches`() = runBlocking {
         val habitId = UUID.randomUUID()
         habits.insert(habitRow(habitId, serverVersion = 1, state = SyncState.SYNCED))
