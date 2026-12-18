@@ -10,7 +10,7 @@ Leia primeiro as [instruções gerais do repositório](../AGENTS.md). Este arqui
 
 ## Tecnologias e limites
 
-- Kotlin, Jetpack Compose, Room com SQLite, ViewModel, StateFlow e Kotlin Coroutines.
+- Kotlin, Jetpack Compose, Room com SQLite, ViewModel, StateFlow e Kotlin Coroutines. OkHttp e kotlinx.serialization para a API (WorkManager entra na sincronização).
 - Android Studio é o ambiente de desenvolvimento previsto.
 - Separe interface, regras de negócio e persistência. O registro sempre é salvo primeiro no Room; a sincronização acontece depois e nunca bloqueia o registro.
 - Os limites do plano também são verificados localmente, para manter o comportamento offline igual ao online. A decisão final, com conta, é da API.
