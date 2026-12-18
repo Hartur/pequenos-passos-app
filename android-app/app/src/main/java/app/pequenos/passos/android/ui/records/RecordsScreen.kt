@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -117,6 +121,7 @@ private fun Report(state: RecordsUiState, report: SimpleReport) {
         }
         RecordsChart(report.period, report.buckets, RecordsLabels.chartSummary(title, report))
         RecordsLegend(state.legend)
+        RecordsDataTable(RecordsLabels.tableRows(report), RecordsLabels.unit(report.period))
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -125,6 +130,36 @@ private fun Report(state: RecordsUiState, report: SimpleReport) {
             color = PpColors.TextPrimary, modifier = Modifier.semantics { heading() },
         )
         report.recent.forEach { RecentRow(it, state.today, single = state.selected != null) }
+    }
+}
+
+/** Alternativa ao gráfico para leitores de tela (e para quem prefere números): como "Ver os dados em tabela" da web. */
+@Composable
+private fun RecordsDataTable(rows: List<TableRow>, unit: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val toggle = stringResource(if (open) R.string.records_table_hide else R.string.records_table_show)
+    Column {
+        Box(
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp).clip(PpShapes.Field)
+                .clickable(role = Role.Button, onClick = { open = !open })
+                .semantics { stateDescription = if (open) "Expandido" else "Recolhido" },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(toggle, style = MaterialTheme.typography.labelLarge, color = PpColors.BrandDark)
+        }
+        if (open) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.records_table_unit, unit), style = MaterialTheme.typography.bodySmall, color = PpColors.TextSecondary)
+                rows.forEach { row ->
+                    // Cada linha é lida de uma vez: "Seg 14/12: 1 completo, 0 parciais, ...".
+                    Text(
+                        RecordsLabels.tableRowDescription(row),
+                        style = MaterialTheme.typography.bodySmall, color = PpColors.TextPrimary,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) { },
+                    )
+                }
+            }
+        }
     }
 }
 

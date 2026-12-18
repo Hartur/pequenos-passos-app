@@ -170,6 +170,9 @@
     <string name="records_stat_rate">Conclusão</string>
     <string name="records_rate_note">Conclusão: dias completos entre os dias de hábito programados ou com registro, até hoje. Sem registro não é falha.</string>
     <string name="records_period_empty">Nenhum registro neste período.</string>
+    <string name="records_table_show">Ver dados em tabela</string>
+    <string name="records_table_hide">Ocultar dados em tabela</string>
+    <string name="records_table_unit">Contagem por %s</string>
     <string name="records_recent_title">Últimos dias</string>
     <string name="records_empty_title">Seu histórico vai aparecer aqui</string>
     <string name="records_empty_body">Os registros dos seus hábitos ativos são mostrados por semana, mês e ano.</string>

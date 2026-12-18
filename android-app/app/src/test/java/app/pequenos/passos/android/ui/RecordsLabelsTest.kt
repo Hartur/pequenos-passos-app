@@ -5,7 +5,9 @@ import app.pequenos.passos.android.domain.report.Bucket
 import app.pequenos.passos.android.domain.report.Counts
 import app.pequenos.passos.android.domain.report.Period
 import app.pequenos.passos.android.domain.report.RecentDay
+import app.pequenos.passos.android.domain.report.SimpleReport
 import app.pequenos.passos.android.ui.records.RecordsLabels
+import app.pequenos.passos.android.ui.records.TableRow
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -52,5 +54,23 @@ class RecordsLabelsTest {
     @Test fun `rate shows a dash when there is none`() {
         assertEquals("—", RecordsLabels.rate(null))
         assertEquals("50%", RecordsLabels.rate(50))
+    }
+
+    @Test fun `table rows list each bucket with its counts and skip the future`() {
+        val report = SimpleReport(
+            period = Period.WEEK, start = today, endInclusive = today.plusDays(1),
+            buckets = listOf(
+                bucket(today, Counts(1, 2, 0, 3)),
+                bucket(today.plusDays(1), future = true),
+            ),
+            counts = Counts(1, 2, 0, 3), total = 6, rate = 17, recent = emptyList(),
+        )
+        val rows = RecordsLabels.tableRows(report)
+        assertEquals(1, rows.size)
+        assertEquals(TableRow("quarta-feira, 16/12", 1, 2, 0, 3), rows.single())
+        assertEquals(
+            "quarta-feira, 16/12: 1 completo, 2 parciais, 0 não realizados, 3 sem registro",
+            RecordsLabels.tableRowDescription(rows.single()),
+        )
     }
 }

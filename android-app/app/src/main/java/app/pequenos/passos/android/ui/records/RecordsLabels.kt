@@ -12,6 +12,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** Linha da tabela de dados do gráfico: um dia (ou mês) e a contagem de cada estado. */
+data class TableRow(val name: String, val done: Int, val partial: Int, val notDone: Int, val none: Int)
+
 /** Textos de Registros em português do Brasil. Função pura, sem Android, para testar. Sem tom de cobrança. */
 object RecordsLabels {
     private val PT_BR = Locale.forLanguageTag("pt-BR")
@@ -68,6 +71,18 @@ object RecordsLabels {
         if (bucket.future) "${bucketName(period, bucket)}: ainda não chegou"
         else if (bucket.counts.total == 0) "${bucketName(period, bucket)}: nenhum hábito programado"
         else "${bucketName(period, bucket)}: ${counts(bucket.counts)}"
+
+    /** Linhas da tabela alternativa ao gráfico (como "Ver os dados em tabela" da web); períodos futuros ficam de fora. */
+    fun tableRows(report: SimpleReport): List<TableRow> = report.buckets.filterNot { it.future }.map { bucket ->
+        TableRow(
+            name = bucketName(report.period, bucket),
+            done = bucket.counts.done, partial = bucket.counts.partial,
+            notDone = bucket.counts.notDone, none = bucket.counts.none,
+        )
+    }
+
+    /** Uma linha lida como um item só: "Seg 14/12: 1 completos, 0 parciais, ...". */
+    fun tableRowDescription(row: TableRow): String = "${row.name}: ${counts(Counts(row.done, row.partial, row.notDone, row.none))}"
 
     fun rate(rate: Int?): String = if (rate == null) "—" else "$rate%"
 
