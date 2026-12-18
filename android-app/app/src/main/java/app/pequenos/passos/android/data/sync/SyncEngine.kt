@@ -85,10 +85,16 @@ class SyncEngine(
 
     private class Outgoing(val item: PushItem, val habit: HabitEntity? = null, val log: HabitLogEntity? = null)
 
-    /** Ordem do contrato: exclusões de registros, hábitos, registros, exclusões de hábitos. */
+    /**
+     * Exclusões de registros, exclusões de hábitos, hábitos (arquivamentos primeiro) e registros. As exclusões e os
+     * arquivamentos vêm antes porque liberam vagas de ativos (a ordem do contrato é só recomendada). Enviar a exclusão
+     * do hábito antes dos registros é seguro: registros de hábito excluído nunca são enviados (virariam `GONE`).
+     */
     private suspend fun push(): Int {
         var sent = 0
         sent += send(logs.getPending().filter { it.deletedAt != null }.map { Outgoing(it.toPushItem(), log = it) })
+        if (choiceRequired) return sent
+        sent += send(habits.getPending().filter { it.deletedAt != null }.map { Outgoing(it.toPushItem(), habit = it) })
         if (choiceRequired) return sent
         // Arquivamentos antes dos demais: liberam vagas de ativos (a escolha da migração arquiva o hábito da conta para o
         // do aparelho, que pode ser mais antigo; enviado antes, seria recusado pelo limite).
@@ -104,8 +110,6 @@ class SyncEngine(
             }
         }
         sent += send(logItems)
-        if (choiceRequired) return sent
-        sent += send(habits.getPending().filter { it.deletedAt != null }.map { Outgoing(it.toPushItem(), habit = it) })
         return sent
     }
 

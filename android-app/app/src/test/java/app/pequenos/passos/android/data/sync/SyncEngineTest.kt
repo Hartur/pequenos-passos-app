@@ -64,7 +64,7 @@ class SyncEngineTest {
         assertEquals(SyncState.SYNCED, logs.getById(logId)!!.syncState)
     }
 
-    @Test fun `push sends the order deleted logs then habits then logs then deleted habits`() = runBlocking {
+    @Test fun `push sends deleted logs, then deleted habits, then habits, then logs`() = runBlocking {
         val kept = UUID.randomUUID()
         val goneHabit = UUID.randomUUID()
         val goneLog = UUID.randomUUID()
@@ -77,8 +77,8 @@ class SyncEngineTest {
         h.run()
 
         val sent = h.fake.pushes.flatten().map { it["type"]!!.jsonPrimitive.content + "/" + it["op"]!!.jsonPrimitive.content }
-        assertEquals(listOf("HABIT_LOG/DELETE", "HABIT/UPSERT", "HABIT_LOG/UPSERT", "HABIT/DELETE"), sent)
-        assertEquals(2, h.fake.pushes.flatten()[1]["baseVersion"]!!.jsonPrimitive.content.toInt())
+        assertEquals(listOf("HABIT_LOG/DELETE", "HABIT/DELETE", "HABIT/UPSERT", "HABIT_LOG/UPSERT"), sent)
+        assertEquals(2, h.fake.pushes.flatten()[2]["baseVersion"]!!.jsonPrimitive.content.toInt())
         assertNull(logs.getByIdIncludingDeleted(goneLog))
         assertNull(habits.getByIdIncludingDeleted(goneHabit))
     }
@@ -94,6 +94,19 @@ class SyncEngineTest {
 
         val sent = h.fake.pushes.flatten().map { it["id"]!!.jsonPrimitive.content }
         assertEquals(listOf(account.toString(), local.toString()), sent)
+    }
+
+    @Test fun `push sends a habit deletion before a new habit so the freed slot is used`() = runBlocking {
+        // Gratuito offline: excluiu o hábito sincronizado e criou outro.
+        val deleted = UUID.randomUUID()
+        val created = UUID.randomUUID()
+        habits.insert(habitRow(deleted, serverVersion = 1, version = 2, deletedAt = NOW).copy(createdAt = NOW.plusSeconds(60)))
+        habits.insert(habitRow(created).copy(createdAt = NOW.minusSeconds(60)))
+
+        h.run()
+
+        val sent = h.fake.pushes.flatten().map { it["id"]!!.jsonPrimitive.content + "/" + it["op"]!!.jsonPrimitive.content }
+        assertEquals(listOf("$deleted/DELETE", "$created/UPSERT"), sent)
     }
 
     @Test fun `push splits more than 200 items into several batches`() = runBlocking {
