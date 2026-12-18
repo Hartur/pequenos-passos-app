@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.pequenos.passos.android.data.repository.HabitRepository
 import app.pequenos.passos.android.data.repository.PreferencesRepository
 import app.pequenos.passos.android.domain.model.PlanLimits
+import app.pequenos.passos.android.domain.rules.ReminderPlanner
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,6 +22,8 @@ data class MoreUiState(
     val syncState: SyncState = SyncState.NO_ACCOUNT,
     /** Abrir a complementação após registrar pela notificação (padrão: ativado). */
     val openDetailsAfterNotification: Boolean = true,
+    /** Algum hábito ativo tem lembrete ligado. */
+    val remindersActive: Boolean = false,
 )
 
 /** Mais, sem conta: uso do plano gratuito local, estado de sincronização e preferências do aparelho. */
@@ -37,6 +40,7 @@ class MoreViewModel(
             activeHabits = list.count { !it.isArchived },
             activeLimit = limits.activeHabits,
             openDetailsAfterNotification = openDetails,
+            remindersActive = list.any { ReminderPlanner.isActive(it) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoreUiState(activeLimit = limits.activeHabits))
 

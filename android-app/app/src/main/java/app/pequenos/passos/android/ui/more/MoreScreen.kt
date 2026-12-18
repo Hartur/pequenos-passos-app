@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pequenos.passos.android.R
+import app.pequenos.passos.android.ui.notifications.NotificationsOffNote
+import app.pequenos.passos.android.ui.notifications.rememberNotificationsEnabled
 import app.pequenos.passos.android.ui.theme.PpColors
 import app.pequenos.passos.android.ui.theme.PpShapes
 
@@ -49,11 +51,22 @@ fun MoreRoute(viewModel: MoreViewModel) {
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
     }
-    MoreScreen(state, version, viewModel::setOpenDetailsAfterNotification)
+    val notificationsEnabled by rememberNotificationsEnabled()
+    MoreScreen(
+        state, version, viewModel::setOpenDetailsAfterNotification,
+        notificationsOff = state.remindersActive && !notificationsEnabled,
+    )
 }
 
 @Composable
-fun MoreScreen(state: MoreUiState, version: String, onOpenDetails: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun MoreScreen(
+    state: MoreUiState,
+    version: String,
+    onOpenDetails: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Há lembretes ligados, mas as notificações estão desativadas no aparelho. */
+    notificationsOff: Boolean = false,
+) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 24.dp),
@@ -67,6 +80,7 @@ fun MoreScreen(state: MoreUiState, version: String, onOpenDetails: (Boolean) -> 
         PlanCard(state)
         SyncRow()
         InviteCard()
+        if (notificationsOff) NotificationsOffNote()
         Column(
             modifier = Modifier.fillMaxWidth().clip(PpShapes.GroupedList).background(PpColors.Surface, PpShapes.GroupedList)
                 .border(1.dp, PpColors.CardBorder, PpShapes.GroupedList).padding(vertical = 4.dp),

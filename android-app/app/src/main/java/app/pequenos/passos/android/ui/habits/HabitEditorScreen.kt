@@ -1,5 +1,11 @@
 package app.pequenos.passos.android.ui.habits
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import app.pequenos.passos.android.ui.notifications.NotificationsOffNote
+import app.pequenos.passos.android.ui.notifications.rememberNotificationsEnabled
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -232,7 +238,9 @@ fun HabitEditorScreen(
                 }
             }
 
-            // Lembrete (só guarda; o agendamento vem depois)
+            // Lembrete: ao ligar, pede a permissão de notificações (API 33+) e, se estiverem desativadas, explica.
+            val notificationsEnabled by rememberNotificationsEnabled()
+            val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
             Column(
                 modifier = Modifier.fillMaxWidth().clip(PpShapes.GroupedList).background(PpColors.Surface)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -245,7 +253,13 @@ fun HabitEditorScreen(
                     }
                     val reminderLabel = stringResource(R.string.editor_reminder_title)
                     Switch(
-                        checked = state.reminderEnabled, onCheckedChange = onReminderEnabled,
+                        checked = state.reminderEnabled,
+                        onCheckedChange = { enabled ->
+                            onReminderEnabled(enabled)
+                            if (enabled && Build.VERSION.SDK_INT >= 33 && !notificationsEnabled) {
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
                         colors = SwitchDefaults.colors(checkedTrackColor = PpColors.Complete, uncheckedTrackColor = PpColors.InactiveBorder,
                             checkedThumbColor = PpColors.Surface, uncheckedThumbColor = PpColors.Surface, uncheckedBorderColor = Color.Transparent),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp).semantics { contentDescription = reminderLabel },
@@ -269,6 +283,7 @@ fun HabitEditorScreen(
                     if (FieldError.REMINDER_TIME_MISSING in state.errors) {
                         Text(stringResource(R.string.error_reminder_time), style = MaterialTheme.typography.bodySmall, color = PpColors.Destructive)
                     }
+                    if (!notificationsEnabled) NotificationsOffNote()
                 }
             }
 
