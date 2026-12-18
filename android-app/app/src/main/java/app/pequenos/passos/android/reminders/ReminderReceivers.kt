@@ -3,8 +3,10 @@ package app.pequenos.passos.android.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import app.pequenos.passos.android.PequenosPassosApplication
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private fun BroadcastReceiver.runAsync(context: Context, block: suspend (app.pequenos.passos.android.AppContainer) -> Unit) {
@@ -13,6 +15,11 @@ private fun BroadcastReceiver.runAsync(context: Context, block: suspend (app.peq
     container.appScope.launch {
         try {
             block(container)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Sem tratamento, a falha derrubaria o aplicativo em segundo plano; abrir o app reagenda os lembretes.
+            Log.w("PequenosPassos", "Falha ao tratar lembrete", e)
         } finally {
             pending.finish()
         }
