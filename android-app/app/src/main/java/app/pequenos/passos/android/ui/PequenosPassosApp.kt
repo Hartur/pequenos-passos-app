@@ -25,7 +25,13 @@ import app.pequenos.passos.android.AppContainer
 import app.pequenos.passos.android.ui.habits.HabitRoutes
 import app.pequenos.passos.android.ui.habits.habitsGraph
 import app.pequenos.passos.android.ui.navigation.Destination
-import app.pequenos.passos.android.ui.screens.PlaceholderScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.pequenos.passos.android.ui.more.MoreRoute
+import app.pequenos.passos.android.ui.more.MoreViewModel
+import app.pequenos.passos.android.ui.records.RecordsRoute
+import app.pequenos.passos.android.ui.records.RecordsViewModel
 import app.pequenos.passos.android.ui.today.TodayRoutes
 import app.pequenos.passos.android.ui.today.todayGraph
 import app.pequenos.passos.android.ui.theme.PpColors
@@ -49,15 +55,10 @@ fun PequenosPassosApp(container: AppContainer) {
                         NavigationBarItem(
                             selected = currentRoute == destination.route || belongsTo(destination, currentRoute),
                             onClick = {
-                                // Tocar no destino aberto volta ao início dele.
-                                if (currentRoute != destination.route && belongsTo(destination, currentRoute)) {
-                                    navController.popBackStack(destination.route, inclusive = false)
-                                    return@NavigationBarItem
-                                }
+                                // Voltar ao início do destino: nada de restaurar telas internas (detalhe, complementação).
                                 navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
                                     launchSingleTop = true
-                                    restoreState = true
                                 }
                             },
                             icon = { Icon(destination.icon, contentDescription = null) },
@@ -83,10 +84,17 @@ fun PequenosPassosApp(container: AppContainer) {
         ) {
             todayGraph(navController, container)
             habitsGraph(navController, container)
-            Destination.entries.filter { it != Destination.Habits && it != Destination.Today }.forEach { destination ->
-                composable(destination.route) {
-                    PlaceholderScreen(title = stringResource(destination.label))
-                }
+            composable(Destination.Records.route) {
+                val vm = viewModel<RecordsViewModel>(factory = viewModelFactory {
+                    initializer { RecordsViewModel(container.habitRepository, container.recordsRepository) }
+                })
+                RecordsRoute(vm, onOpenHabits = { navController.navigate(Destination.Habits.route) })
+            }
+            composable(Destination.More.route) {
+                val vm = viewModel<MoreViewModel>(factory = viewModelFactory {
+                    initializer { MoreViewModel(container.habitRepository, container.preferencesRepository, container.planLimits) }
+                })
+                MoreRoute(vm)
             }
         }
     }

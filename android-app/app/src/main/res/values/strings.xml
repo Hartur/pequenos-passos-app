@@ -4,7 +4,6 @@
     <string name="nav_habits">Hábitos</string>
     <string name="nav_records">Registros</string>
     <string name="nav_more">Mais</string>
-    <string name="placeholder_in_progress">Esta tela será construída nos próximos incrementos.</string>
 
     <!-- Hábitos -->
     <string name="habits_title">Seus hábitos</string>
@@ -162,4 +161,36 @@
     <string name="error_no_days">Escolha ao menos um dia da semana.</string>
     <string name="error_reminder_time">Escolha o horário do lembrete.</string>
     <string name="error_generic">Confira este campo.</string>
+
+    <!-- Registros -->
+    <string name="records_loading">Carregando registros…</string>
+    <string name="records_all">Todos</string>
+    <string name="records_stat_done">Completos</string>
+    <string name="records_stat_partial">Parciais</string>
+    <string name="records_stat_rate">Conclusão</string>
+    <string name="records_rate_note">Conclusão: dias completos entre os dias de hábito programados ou com registro, até hoje. Sem registro não é falha.</string>
+    <string name="records_period_empty">Nenhum registro neste período.</string>
+    <string name="records_recent_title">Últimos dias</string>
+    <string name="records_empty_title">Seu histórico vai aparecer aqui</string>
+    <string name="records_empty_body">Os registros dos seus hábitos ativos são mostrados por semana, mês e ano.</string>
+    <string name="records_empty_action">Ver hábitos</string>
+
+    <!-- Mais -->
+    <string name="more_device_title">Seus dados ficam neste aparelho</string>
+    <string name="more_device_body">Sem conta, hábitos e registros ficam guardados somente aqui e não são copiados para outro lugar. Se você desinstalar o aplicativo ou trocar de aparelho, eles não acompanham.</string>
+    <plurals name="more_usage">
+        <item quantity="one">%1$d de %2$d hábito em uso</item>
+        <item quantity="other">%1$d de %2$d hábitos em uso</item>
+    </plurals>
+    <string name="more_plan_caption">Hábitos ativos no seu plano</string>
+    <string name="more_sync_label">Sincronização</string>
+    <string name="more_sync_value">Sem conta</string>
+    <string name="more_invite_title">Quer acompanhar em outros lugares?</string>
+    <string name="more_invite_body">Com uma conta, seus hábitos também ficam disponíveis na web e em outros aparelhos. A criação de conta chega em breve; até lá, você segue registrando normalmente.</string>
+    <string name="more_group_settings">Preferências</string>
+    <string name="more_group_about">Ajuda e sobre</string>
+    <string name="more_setting_open_details">Abrir a complementação após registrar pela notificação</string>
+    <string name="more_setting_open_details_hint">Desativado, o resultado é salvo direto pela notificação, sem abrir o aplicativo.</string>
+    <string name="more_about_version">Versão %s</string>
+    <string name="more_about_body">Pequenos Passos ajuda você a criar hábitos com ações pequenas, no seu ritmo. Ausência de registro não é falha: o progresso anterior continua com você.</string>
 </resources>
