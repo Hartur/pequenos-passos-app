@@ -12,5 +12,6 @@ class PequenosPassosApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.reminderNotifier.ensureChannel()
+        container.startModeTracking()
     }
 }

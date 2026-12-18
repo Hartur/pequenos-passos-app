@@ -28,13 +28,20 @@ sealed interface SessionState {
 class SessionStore(private val file: File, private val cipher: TokenCipher) {
     private val lock = Any()
     private var tokens: Tokens?
+    private var account: String?
     private val _state = MutableStateFlow<SessionState>(SessionState.SignedOut)
+    private val _accountId = MutableStateFlow<String?>(null)
 
     val state: StateFlow<SessionState> = _state
+
+    /** Conta cujo banco local está em uso; nula no modo sem conta. Vale também com a sessão expirada. */
+    val accountId: StateFlow<String?> = _accountId
 
     init {
         val stored = read()
         tokens = stored?.let { s -> if (s.accessToken != null && s.refreshToken != null) Tokens(s.accessToken, s.refreshToken) else null }
+        account = stored?.accountId
+        _accountId.value = account
         _state.value = when {
             tokens != null -> SessionState.SignedIn
             stored?.expired == true -> SessionState.Expired
@@ -46,21 +53,30 @@ class SessionStore(private val file: File, private val cipher: TokenCipher) {
 
     fun signIn(newTokens: Tokens): Unit = synchronized(lock) {
         tokens = newTokens
-        write(Stored(newTokens.accessToken, newTokens.refreshToken, expired = false))
+        write(Stored(newTokens.accessToken, newTokens.refreshToken, expired = false, accountId = account))
         _state.value = SessionState.SignedIn
+    }
+
+    /** Liga a sessão à conta (depois de `GET /me`), o que passa o aplicativo ao banco dessa conta. */
+    fun bindAccount(id: String): Unit = synchronized(lock) {
+        account = id
+        write(Stored(tokens?.accessToken, tokens?.refreshToken, expired = _state.value == SessionState.Expired, accountId = id))
+        _accountId.value = id
     }
 
     /** Renovação recusada: apaga os tokens e sinaliza sessão expirada. */
     fun markExpired(): Unit = synchronized(lock) {
         tokens = null
-        write(Stored(null, null, expired = true))
+        write(Stored(null, null, expired = true, accountId = account))
         _state.value = SessionState.Expired
     }
 
     /** Saída da conta: apaga tudo. */
     fun clear(): Unit = synchronized(lock) {
         tokens = null
+        account = null
         file.delete()
+        _accountId.value = null
         _state.value = SessionState.SignedOut
     }
 
@@ -82,7 +98,7 @@ class SessionStore(private val file: File, private val cipher: TokenCipher) {
     }
 
     @Serializable
-    private class Stored(val accessToken: String?, val refreshToken: String?, val expired: Boolean)
+    private class Stored(val accessToken: String?, val refreshToken: String?, val expired: Boolean, val accountId: String? = null)
 
     private companion object {
         val JSON = Json

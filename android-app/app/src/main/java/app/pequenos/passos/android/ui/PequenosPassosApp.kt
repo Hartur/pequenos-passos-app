@@ -13,7 +13,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,6 +41,13 @@ import app.pequenos.passos.android.ui.theme.PpColors
 
 @Composable
 fun PequenosPassosApp(container: AppContainer, launchRoute: String? = null, onLaunchRouteHandled: () -> Unit = {}) {
+    // Trocar de modo (banco) reinicia a navegação e os ViewModels, que passam a ler o banco ativo.
+    val scope by container.modeHolder.scope.collectAsState()
+    key(scope.key) { PequenosPassosContent(container, launchRoute, onLaunchRouteHandled) }
+}
+
+@Composable
+private fun PequenosPassosContent(container: AppContainer, launchRoute: String?, onLaunchRouteHandled: () -> Unit) {
     val navController = rememberNavController()
     // Rota pedida por uma notificação (complementação do registro): vai para Hoje e abre a rota por cima dela.
     LaunchedEffect(launchRoute) {

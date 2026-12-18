@@ -39,6 +39,15 @@ class ReminderScheduler(
         habits.all().forEach { refresh(it.id) }
     }
 
+    /**
+     * Troca de modo: os lembretes dos hábitos do banco anterior ([previousIds]) deixam de valer e os do banco ativo
+     * são agendados. Lembretes são do aparelho: cada banco tem os seus.
+     */
+    suspend fun reschedule(previousIds: Collection<UUID>) {
+        previousIds.forEach { cancelAll(it) }
+        refreshAll()
+    }
+
     /** Disparo de um alarme: mostra a notificação (e agenda o próximo lembrete, quando não é adiamento). */
     suspend fun onAlarm(habitId: UUID, date: LocalDate?, snoozed: Boolean) {
         val habit = habits.find(habitId)

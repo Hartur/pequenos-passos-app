@@ -60,4 +60,19 @@ class SessionStoreTest {
         assertFalse(Tokens("secret-a", "secret-r").toString().contains("secret"))
         assertTrue(true)
     }
+
+    @Test fun boundAccountSurvivesRefreshExpiryAndRestartButNotClear() {
+        val file = File(folder.root, "session.bin")
+        val first = store(file)
+        assertNull(first.accountId.value)
+        first.signIn(Tokens("a", "r"))
+        first.bindAccount("acc-1")
+        first.signIn(Tokens("a2", "r2")) // renovação do token
+        assertEquals("acc-1", first.accountId.value)
+        first.markExpired()
+        assertEquals("acc-1", store(file).accountId.value)
+        first.clear()
+        assertNull(first.accountId.value)
+        assertNull(store(file).accountId.value)
+    }
 }
