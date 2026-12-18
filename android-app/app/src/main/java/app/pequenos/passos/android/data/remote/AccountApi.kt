@@ -6,7 +6,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AccountProfile(val id: String, val email: String, val displayName: String? = null, val timezone: String? = null)
 
+@Serializable
+internal data class DeleteAccountBody(val password: String)
+
 /** Chamadas autenticadas da conta. Falhas viram [ApiError]. */
 class AccountApi(private val client: ApiClient) {
     suspend fun me(): AccountProfile = client.get("me")
+
+    /** `DELETE /me`: exclui a conta e todos os dados no servidor. Senha errada resulta em `INVALID_CREDENTIALS`. */
+    suspend fun deleteAccount(password: String) = client.deleteNoContent("me", DeleteAccountBody(password))
 }

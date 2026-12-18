@@ -123,6 +123,9 @@ interface SyncMetaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(meta: SyncMetaEntity)
 
+    @Query("DELETE FROM sync_issue WHERE id = :id")
+    suspend fun deleteIssue(id: Long)
+
     @Query("SELECT * FROM sync_issue ORDER BY createdAt, id")
     fun observeIssues(): Flow<List<SyncIssueEntity>>
 

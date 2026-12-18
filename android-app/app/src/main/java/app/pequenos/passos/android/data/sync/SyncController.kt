@@ -46,6 +46,9 @@ class SyncController(
         }
     }
 
+    /** Roda [block] sem sincronização em andamento (sair da conta apaga o banco que o motor usaria). */
+    suspend fun whileIdle(block: suspend () -> Unit) = mutex.withLock { block() }
+
     /** Depois de cada gravação local no modo conta: agenda o envio com pequena espera, sem bloquear a gravação. */
     fun onLocalWrite() = scheduler.requestSync(debounced = true)
 

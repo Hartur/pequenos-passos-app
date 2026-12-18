@@ -64,6 +64,11 @@ class ApiClient(
         call("POST", path, json.encodeToString(serializer<B>(), body), authenticated)
     }
 
+    /** `DELETE` autenticado com corpo (a exclusão da conta pede a senha). */
+    suspend inline fun <reified B> deleteNoContent(path: String, body: B) {
+        call("DELETE", path, json.encodeToString(serializer<B>(), body), authenticated = true)
+    }
+
     @PublishedApi
     internal inline fun <reified R> decode(text: String): R = try {
         json.decodeFromString(serializer<R>(), text)

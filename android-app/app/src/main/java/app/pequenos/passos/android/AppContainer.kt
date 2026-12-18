@@ -9,6 +9,7 @@ import app.pequenos.passos.android.data.remote.AuthApi
 import app.pequenos.passos.android.ui.auth.AccessGateway
 import app.pequenos.passos.android.ui.auth.ApiAccessGateway
 import app.pequenos.passos.android.data.session.KeystoreTokenCipher
+import app.pequenos.passos.android.data.session.AccountExit
 import app.pequenos.passos.android.data.session.SessionStore
 import app.pequenos.passos.android.data.repository.HabitLogRepository
 import app.pequenos.passos.android.data.repository.HabitRepository
@@ -136,6 +137,18 @@ class AppContainer(context: Context) {
     val authApi: AuthApi by lazy { AuthApi(apiClient, sessionStore) }
     val accountApi: AccountApi by lazy { AccountApi(apiClient) }
     val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore, migrationGateway) }
+
+    /** Sair da conta e excluir a conta: sessão, banco da conta, trabalho em segundo plano e lembretes. */
+    val accountExit: AccountExit by lazy {
+        AccountExit(
+            modeHolder, sessionStore,
+            revokeSession = { authApi.logout() },
+            deleteRemote = accountApi::deleteAccount,
+            cancelSync = syncController::onSignedOut,
+            whileSyncIdle = syncController::whileIdle,
+            deleteDatabase = { appContext.deleteDatabase(it.databaseName) },
+        )
+    }
 
     /** Há uma migração do modo sem conta a oferecer (depois de entrar); a tela bloqueia o restante até terminar. */
     val migrationPending = MutableStateFlow(false)
