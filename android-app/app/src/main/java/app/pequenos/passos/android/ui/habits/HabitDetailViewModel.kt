@@ -28,14 +28,18 @@ class HabitDetailViewModel(
     private val habitId: UUID,
     private val habits: HabitRepository,
     logs: HabitLogRepository,
-    private val activeLimit: Int,
+    private val activeLimits: StateFlow<Int>,
 ) : ViewModel() {
+    /** Limite fixo (sem conta, testes). */
+    constructor(habitId: UUID, habits: HabitRepository, logs: HabitLogRepository, activeLimit: Int) :
+        this(habitId, habits, logs, MutableStateFlow(activeLimit))
+
     private val notice = MutableStateFlow<HabitsNotice?>(null)
 
     val state: StateFlow<HabitDetailUiState> =
-        combine(habits.observeHabit(habitId), logs.observeHistory(habitId), notice) { habit, history, notice ->
+        combine(habits.observeHabit(habitId), logs.observeHistory(habitId), notice, activeLimits) { habit, history, notice, activeLimit ->
             HabitDetailUiState(loading = false, habit = habit, history = history, activeLimit = activeLimit, notice = notice)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitDetailUiState(activeLimit = activeLimit))
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitDetailUiState(activeLimit = activeLimits.value))
 
     fun archive() {
         viewModelScope.launch { notice.value = habits.archive(habitId).toNotice() }

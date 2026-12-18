@@ -73,6 +73,8 @@ fun TodayHabitCard(
     onToggle: () -> Unit,
     onDetail: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Com mais de 1 registro por dia (Premium), o card mostra quantos já existem. */
+    logLimit: Int = 1,
 ) {
     val habit = item.habit
     val state = item.state
@@ -115,6 +117,12 @@ fun TodayHabitCard(
                             .background(if (state == RecordState.DONE) PpColors.Complete else PpColors.Partial),
                     )
                 }
+            }
+            if (logLimit > 1) {
+                Text(
+                    stringResource(R.string.today_logs_count, item.logs.size, logLimit),
+                    style = MaterialTheme.typography.bodySmall, color = PpColors.TextSecondary,
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Text(

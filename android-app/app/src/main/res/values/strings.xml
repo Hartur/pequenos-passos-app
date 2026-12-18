@@ -15,8 +15,8 @@
     <string name="habits_subtitle">%1$s · %2$s</string>
     <string name="habits_new">Novo hábito</string>
     <plurals name="habits_limit_note">
-        <item quantity="one">O plano gratuito sem conta permite %d hábito ativo. O Premium amplia esse limite. Para acompanhar outro agora, você pode arquivar o atual: ele continua disponível para consulta.</item>
-        <item quantity="other">O plano gratuito permite %d hábitos ativos. O Premium amplia esse limite. Para acompanhar outro agora, você pode arquivar um deles: ele continua disponível para consulta.</item>
+        <item quantity="one">O plano gratuito permite %d hábito ativo. O Premium, disponível com conta, amplia esse limite. Para acompanhar outro agora, você pode arquivar o atual: ele continua disponível para consulta.</item>
+        <item quantity="other">O seu plano permite até %d hábitos ativos. Para acompanhar outro agora, você pode arquivar um deles: ele continua disponível para consulta.</item>
     </plurals>
     <string name="habits_limit_title">Limite de hábitos ativos</string>
     <string name="habits_empty_title">Nenhum hábito por aqui ainda</string>
@@ -110,8 +110,8 @@
     <string name="today_invite_body">Com uma conta, seus hábitos ficam disponíveis também na web e em outros aparelhos. Se preferir, seus dados continuam só neste aparelho e você segue registrando normalmente.</string>
     <string name="today_notice_limit_title">Limite de registros do dia</string>
     <plurals name="today_notice_limit_body">
-        <item quantity="one">O plano gratuito sem conta guarda %d registro por hábito por dia. Nada foi apagado: você pode corrigir ou complementar o registro que já existe.</item>
-        <item quantity="other">O plano gratuito guarda %d registros por hábito por dia. Nada foi apagado: você pode corrigir ou complementar os registros que já existem.</item>
+        <item quantity="one">O plano gratuito guarda %d registro por hábito por dia. O Premium, disponível com conta, amplia esse limite. Nada foi apagado: você pode corrigir ou complementar o registro que já existe.</item>
+        <item quantity="other">O seu plano guarda até %d registros por hábito por dia. Nada foi apagado: você pode corrigir ou complementar os registros que já existem.</item>
     </plurals>
     <string name="today_notice_not_saved">Não foi possível salvar agora. A tela mostra o que está guardado.</string>
 
@@ -311,7 +311,6 @@
     <string name="auth_error_too_many">Muitas tentativas. Aguarde um pouco e tente novamente.</string>
     <string name="auth_error_network">Sem conexão com a internet. Verifique a conexão e tente novamente. Seus dados neste aparelho não foram alterados.</string>
     <string name="auth_error_generic">Algo deu errado. Tente novamente em instantes.</string>
-    <string name="auth_error_different_account">Este e-mail não é o da conta que está neste aparelho, então não foi possível entrar. Para usar outra conta, saia da atual em Mais; as alterações ainda não sincronizadas aqui serão descartadas.</string>
 
     <string name="login_title">Entre na sua conta</string>
     <string name="login_submit">Entrar</string>
@@ -369,4 +368,91 @@
     <string name="migration_confirm">Levar para a conta</string>
     <string name="migration_busy">Levando…</string>
     <string name="migration_decline">Agora não</string>
+
+    <!-- Mais com conta: plano e assinatura -->
+    <string name="more_plan_premium">Premium</string>
+    <string name="more_subscription_title">Assinatura</string>
+    <string name="more_subscription_free">Você está no plano gratuito. O Premium amplia os limites de hábitos e de registros.</string>
+    <string name="more_subscription_premium">Você está no plano Premium.</string>
+    <string name="more_subscription_open">Ver assinatura</string>
+    <string name="more_subscription_open_premium">Gerenciar assinatura</string>
+
+    <!-- Assinatura (pagamento simulado) -->
+    <string name="subscription_title">Assinatura</string>
+    <string name="subscription_payment_notice">O pagamento é simulado: nenhuma cobrança é feita e nenhum dado de cartão é pedido.</string>
+    <string name="subscription_current_free">Você está no plano gratuito.</string>
+    <string name="subscription_current_premium">Você está no plano Premium.</string>
+    <string name="subscription_plan_free">Gratuito</string>
+    <string name="subscription_plan_premium">Premium</string>
+    <string name="subscription_your_plan">Seu plano</string>
+    <plurals name="subscription_limit_habits">
+        <item quantity="one">%d hábito ativo</item>
+        <item quantity="other">Até %d hábitos ativos</item>
+    </plurals>
+    <plurals name="subscription_limit_logs">
+        <item quantity="one">%d registro por hábito por dia</item>
+        <item quantity="other">Até %d registros por hábito por dia</item>
+    </plurals>
+    <string name="subscription_subscribe">Assinar Premium</string>
+    <string name="subscription_cancel">Cancelar assinatura</string>
+    <string name="subscription_resume">Desfazer cancelamento</string>
+    <string name="subscription_valid_until">Válida até %s, com renovação automática.</string>
+    <string name="subscription_canceled_until">Cancelada. O Premium vale até %s.</string>
+    <string name="subscription_footnote">Os dois planos têm o relatório simples. Você pode cancelar o Premium quando quiser.</string>
+    <string name="subscription_load_failed">Não foi possível carregar os dados da assinatura. Confira sua conexão.</string>
+    <string name="subscription_retry">Tentar de novo</string>
+    <string name="subscription_choice_pending">Você ainda não escolheu o hábito do plano gratuito. Assinando agora, seus hábitos continuam ativos.</string>
+    <plurals name="subscription_hidden_until">
+        <item quantity="one">%1$d hábito guardado até %2$s. Assinando antes dessa data, ele volta como arquivado.</item>
+        <item quantity="other">%1$d hábitos guardados até %2$s. Assinando antes dessa data, eles voltam como arquivados.</item>
+    </plurals>
+    <plurals name="subscription_hidden">
+        <item quantity="one">%d hábito guardado. Assinando de novo, ele volta como arquivado.</item>
+        <item quantity="other">%d hábitos guardados. Assinando de novo, eles voltam como arquivados.</item>
+    </plurals>
+    <string name="subscription_confirm_subscribe_title">Assinar o Premium?</string>
+    <string name="subscription_confirm_subscribe_body">O pagamento é simulado: nenhuma cobrança é feita e nenhum dado de cartão é pedido. Os limites do Premium passam a valer na hora.</string>
+    <string name="subscription_confirm_subscribe">Confirmar assinatura</string>
+    <string name="subscription_confirm_cancel_title">Cancelar a assinatura?</string>
+    <string name="subscription_confirm_cancel_body">O Premium continua até o fim do período. Depois, você passa ao plano gratuito e escolhe 1 hábito para seguir; os demais ficam guardados por 3 meses e então são removidos, a menos que você assine novamente.</string>
+    <string name="subscription_confirm_resume_title">Desfazer o cancelamento?</string>
+    <string name="subscription_confirm_resume_body">A assinatura volta a ser renovada ao fim do período. O pagamento é simulado e nada é cobrado.</string>
+    <string name="subscription_done_subscribed">Premium ativado. Nenhuma cobrança foi feita.</string>
+    <string name="subscription_done_restored">Premium ativado. Nenhuma cobrança foi feita. Os hábitos guardados voltaram como arquivados; reative-os em Hábitos.</string>
+    <string name="subscription_done_canceled">Assinatura cancelada. O Premium segue ativo até o fim do período.</string>
+    <string name="subscription_done_resumed">Cancelamento desfeito.</string>
+    <string name="subscription_error_not_active">Não há assinatura ativa para cancelar.</string>
+    <string name="subscription_error_not_resumable">A assinatura não pode mais ser retomada.</string>
+    <string name="subscription_error_period_ended">O período da assinatura já terminou.</string>
+    <string name="subscription_error_not_approved">Não foi possível aprovar a assinatura agora.</string>
+    <string name="subscription_error_network">Sem conexão com o servidor agora. Nada foi alterado; tente de novo quando a conexão voltar.</string>
+    <string name="subscription_error_expired">Sua sessão expirou. Entre novamente para mudar a assinatura.</string>
+    <string name="subscription_error_generic">Não foi possível atualizar a assinatura. Tente novamente.</string>
+
+    <!-- Escolha do hábito depois do fim do premium -->
+    <string name="choice_title">Escolha seu hábito ativo</string>
+    <string name="choice_intro">Seu período Premium terminou. Para continuar no plano gratuito, escolha 1 hábito para manter ativo.</string>
+    <string name="choice_notice">Os demais hábitos deixam de aparecer e ficam guardados por 3 meses. Depois disso são removidos, a menos que você assine novamente. Nada é apagado agora.</string>
+    <string name="choice_notice_until">Os demais hábitos deixam de aparecer e ficam guardados por 3 meses, até %s. Depois disso são removidos, a menos que você assine novamente. Nada é apagado agora.</string>
+    <string name="choice_loading">Carregando seus hábitos…</string>
+    <string name="choice_updating">Escolha registrada. Atualizando seus hábitos…</string>
+    <string name="choice_retry">Tentar de novo</string>
+    <string name="choice_last_log">Último registro em %s</string>
+    <string name="choice_no_log">Sem registro</string>
+    <string name="choice_confirm">Confirmar escolha</string>
+    <string name="choice_confirm_title">Manter “%s”?</string>
+    <string name="choice_confirm_body">Essa escolha não pode ser trocada enquanto sua conta estiver no plano gratuito. Os demais hábitos ficam guardados por 3 meses e depois são removidos, a menos que você assine novamente.</string>
+    <string name="choice_confirm_keep">Manter este hábito</string>
+    <string name="choice_other_title">Outras opções</string>
+    <string name="choice_other_body">Você pode voltar ao Premium a qualquer momento, sem cobrança (o pagamento é simulado).</string>
+    <string name="choice_subscribe_again">Assinar novamente</string>
+    <string name="choice_error_load_network">Sem conexão agora. Para escolher, conecte-se à internet e tente de novo. Seus hábitos continuam guardados.</string>
+    <string name="choice_error_load">Não foi possível consultar a escolha agora. Seus hábitos continuam guardados; tente de novo.</string>
+    <string name="choice_error_save_network">Sem conexão agora. A escolha não foi registrada; tente de novo quando a conexão voltar.</string>
+    <string name="choice_error_save">Não foi possível registrar a escolha. Tente de novo.</string>
+    <string name="choice_error_expired">Sua sessão expirou. Entre novamente para escolher o hábito.</string>
+    <string name="notification_choice_text">Escolha o hábito do plano gratuito para voltar a registrar. Toque para abrir.</string>
+    <string name="auth_error_different_account">Este e-mail não é o da conta que está neste aparelho, então não foi possível entrar. Para usar outra conta, saia da atual em Mais; as alterações ainda não sincronizadas aqui serão descartadas.</string>
+    <string name="today_logs_count">%1$d de %2$d registros neste dia</string>
+    <string name="limit_see_premium">Ver Premium</string>
 </resources>

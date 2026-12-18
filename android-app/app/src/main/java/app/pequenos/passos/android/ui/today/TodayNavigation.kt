@@ -11,6 +11,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import app.pequenos.passos.android.AppContainer
+import app.pequenos.passos.android.data.db.DataScopeKey
+import app.pequenos.passos.android.ui.subscription.PlanRoutes
 import app.pequenos.passos.android.ui.auth.AuthRoutes
 import app.pequenos.passos.android.ui.habits.HabitRoutes
 import java.time.LocalDate
@@ -72,5 +74,10 @@ private fun TodayDestination(
         onOpenHabits = { navController.navigate(HabitRoutes.LIST) },
         onCreateAccount = { navController.navigate(AuthRoutes.REGISTER) },
         onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
+        onSeePremium = if (container.modeHolder.current.key is DataScopeKey.Account) {
+            { navController.navigate(PlanRoutes.SUBSCRIPTION) }
+        } else {
+            null
+        },
     )
 }

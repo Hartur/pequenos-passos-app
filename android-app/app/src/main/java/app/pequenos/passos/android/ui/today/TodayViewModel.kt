@@ -93,9 +93,15 @@ data class TodayUiState(
 class TodayViewModel(
     habits: HabitRepository,
     private val logs: HabitLogRepository,
-    private val limits: PlanLimits,
+    private val limitsFlow: StateFlow<PlanLimits>,
     private val clock: Clock = DeviceClock,
 ) : ViewModel() {
+    /** Limites fixos (sem conta, testes). */
+    constructor(habits: HabitRepository, logs: HabitLogRepository, limits: PlanLimits, clock: Clock = DeviceClock) :
+        this(habits, logs, MutableStateFlow(limits), clock)
+
+    /** Limites vigentes agora; com conta, seguem o plano e mudam ao assinar ou cancelar. */
+    private val limits: PlanLimits get() = limitsFlow.value
 
     private class Loaded(val date: LocalDate, val habits: List<Habit>, val logs: List<HabitLog>)
 
@@ -115,7 +121,7 @@ class TodayViewModel(
         }
     }
 
-    val state: StateFlow<TodayUiState> = combine(data, today, sheet, notice) { loaded, today, sheet, notice ->
+    val state: StateFlow<TodayUiState> = combine(data, today, sheet, notice, limitsFlow) { loaded, today, sheet, notice, limits ->
         val week = TodayLogic.weekOf(loaded.date)
         TodayUiState(
             loading = false,

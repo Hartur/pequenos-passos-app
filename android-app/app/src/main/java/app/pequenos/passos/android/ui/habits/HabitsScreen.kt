@@ -68,10 +68,13 @@ fun HabitsRoute(
     onNew: () -> Unit,
     onOpen: (UUID) -> Unit,
     onEdit: (UUID) -> Unit,
+    /** Modo conta no plano gratuito: leva à assinatura a partir da explicação do limite. */
+    onSeePremium: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     HabitsScreen(
         state = state,
+        onSeePremium = onSeePremium,
         onNew = onNew,
         onOpen = onOpen,
         onEdit = onEdit,
@@ -119,6 +122,7 @@ fun HabitsScreen(
     modifier: Modifier = Modifier,
     quick: QuickEditActions = QuickEditActions(),
     selection: SelectionActions = SelectionActions(),
+    onSeePremium: (() -> Unit)? = null,
 ) {
     var showLimit by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -252,6 +256,9 @@ fun HabitsScreen(
             title = stringResource(R.string.habits_limit_title),
             text = limitText(state.activeLimit),
             onDismiss = { showLimit = false },
+            // O Premium só é oferecido a quem ainda está no gratuito.
+            actionLabel = onSeePremium?.takeIf { state.activeLimit <= 1 }?.let { stringResource(R.string.limit_see_premium) },
+            onAction = { showLimit = false; onSeePremium?.invoke() },
         )
     }
     state.notice?.let { notice ->
@@ -312,12 +319,20 @@ internal fun noticeText(notice: HabitsNotice): Int = when (notice) {
 }
 
 @Composable
-internal fun InfoDialog(title: String?, text: String, onDismiss: () -> Unit) {
+internal fun InfoDialog(
+    title: String?,
+    text: String,
+    onDismiss: () -> Unit,
+    /** Ação opcional além de "Entendi" (por exemplo, ver o Premium). */
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = title?.let { { Text(it) } },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.habit_notice_ok)) } },
+        dismissButton = actionLabel?.let { label -> { TextButton(onClick = onAction) { Text(label, color = PpColors.BrandDark) } } },
         containerColor = PpColors.Surface,
     )
 }

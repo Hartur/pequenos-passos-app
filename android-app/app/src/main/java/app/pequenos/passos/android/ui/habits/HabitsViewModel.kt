@@ -47,8 +47,12 @@ data class QuickEditError(val habitId: UUID, val error: FieldError)
 
 class HabitsViewModel(
     private val habits: HabitRepository,
-    private val limits: PlanLimits,
+    private val limitsFlow: StateFlow<PlanLimits>,
 ) : ViewModel() {
+    /** Limites fixos (sem conta, testes). */
+    constructor(habits: HabitRepository, limits: PlanLimits) : this(habits, MutableStateFlow(limits))
+
+    private val limits: PlanLimits get() = limitsFlow.value
     private val notice = MutableStateFlow<HabitsNotice?>(null)
 
     private val selecting = MutableStateFlow(false)
@@ -62,14 +66,14 @@ class HabitsViewModel(
             loading = false,
             active = list.filterNot { it.isArchived },
             archived = list.filter { it.isArchived },
-            activeLimit = limits.activeHabits,
             notice = notice,
             selecting = selecting,
             // Hábitos que deixaram de existir saem da seleção.
             selected = selection.filter { id -> list.any { it.id == id } }.toSet(),
             quickError = quickError,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitsUiState(activeLimit = limits.activeHabits))
+    }.combine(limitsFlow) { state, limits -> state.copy(activeLimit = limits.activeHabits) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitsUiState(activeLimit = limits.activeHabits))
 
     fun archive(id: UUID) {
         viewModelScope.launch { notice.value = habits.archive(id).toNotice() }

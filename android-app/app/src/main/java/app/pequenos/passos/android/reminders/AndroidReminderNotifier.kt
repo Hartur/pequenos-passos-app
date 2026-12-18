@@ -51,6 +51,14 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
         notify(habit.id, notification)
     }
 
+    override fun showChoiceRequired(habit: Habit) {
+        ensureChannel()
+        val notification = base(habit, context.getString(R.string.notification_choice_text), activity(ReminderIntents.open(context, habit.id, LocalDate.now())))
+            .setSilent(true)
+            .build()
+        notify(habit.id, notification)
+    }
+
     override fun cancel(habitId: UUID) = manager.cancel(habitId.toString(), NOTIFICATION_ID)
 
     private fun base(habit: Habit, text: String, content: PendingIntent) =

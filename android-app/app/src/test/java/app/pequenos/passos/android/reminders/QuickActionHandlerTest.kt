@@ -36,6 +36,7 @@ class QuickActionHandlerTest {
     private val notifier = FakeNotifier()
     private val today = LocalDate.parse("2026-12-16")
     private var openDetails = true
+    private var choicePending = false
     private lateinit var db: AppDatabase
     private lateinit var logs: HabitLogRepository
     private lateinit var habits: HabitRepository
@@ -49,7 +50,7 @@ class QuickActionHandlerTest {
         scheduler = ReminderScheduler(reminderHabits, alarms, notifier, { openDetails }, clock)
         habits = HabitRepository(db, clock = clock, changes = scheduler)
         logs = HabitLogRepository(db, clock = clock)
-        handler = QuickActionHandler(reminderHabits, logs, notifier, { openDetails })
+        handler = QuickActionHandler(reminderHabits, logs, notifier, { openDetails }, { choicePending })
         id = runBlocking {
             (habits.create(HabitDraft(name = "Leitura", reminderEnabled = true, reminderTime = LocalTime.of(20, 0))) as HabitResult.Saved).habit.id
         }
@@ -61,6 +62,27 @@ class QuickActionHandlerTest {
         runBlocking { handler.record(action, id, date, interactive) }
 
     private fun dayLogs(date: LocalDate = today) = runBlocking { logs.logsOn(id, date) }
+
+    @Test fun pendingChoiceRefusesTheActionWithANeutralNoticeAndCreatesNothing() {
+        choicePending = true
+        for (action in QuickAction.values()) {
+            assertEquals(QuickActionOutcome.ChoiceRequired, record(action, interactive = false))
+        }
+        assertTrue(dayLogs().isEmpty())
+        assertEquals("choice", notifier.visible[id])
+        // Aberto no aplicativo, a porta de entrada mostra a escolha; também não registra e não precisa de rota.
+        assertEquals(QuickActionOutcome.ChoiceRequired, record(QuickAction.DONE, interactive = true))
+        assertTrue(dayLogs().isEmpty())
+        assertEquals(null, QuickActionOutcome.ChoiceRequired.route)
+    }
+
+    @Test fun afterTheChoiceTheActionRecordsAgain() {
+        choicePending = true
+        record(QuickAction.DONE, interactive = false)
+        choicePending = false
+        assertTrue(record(QuickAction.DONE) is QuickActionOutcome.Saved)
+        assertEquals(1, dayLogs().size)
+    }
 
     @Test fun doneCreatesOnePersistentLogWithNotificationOrigin() {
         val outcome = record(QuickAction.DONE)

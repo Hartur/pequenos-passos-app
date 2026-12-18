@@ -29,6 +29,12 @@ sealed interface QuickActionOutcome {
     data object HabitUnavailable : QuickActionOutcome
 
     data object NotSaved : QuickActionOutcome
+
+    /**
+     * A conta precisa escolher o hábito do plano gratuito antes de registrar: nada foi criado. O aplicativo abre na
+     * tela de escolha (a porta de entrada cuida disso), por isso não há rota.
+     */
+    data object ChoiceRequired : QuickActionOutcome
 }
 
 /**
@@ -40,6 +46,8 @@ class QuickActionHandler(
     private val logs: HabitLogRepository,
     private val notifier: ReminderNotifier,
     private val openDetailsAfterAction: suspend () -> Boolean,
+    /** A escolha do hábito após o fim do premium está pendente (só no modo conta). */
+    private val choicePending: suspend () -> Boolean = { false },
 ) {
     /**
      * [interactive] é verdadeiro quando o aplicativo está aberto para receber a rota (ação que abre a tela);
@@ -49,6 +57,11 @@ class QuickActionHandler(
         notifier.cancel(habitId)
         val habit = habits.find(habitId)
         if (habit == null || habit.isArchived) return QuickActionOutcome.HabitUnavailable
+        // Nenhum registro até a escolha (a API também recusaria): aviso neutro que abre o aplicativo.
+        if (choicePending()) {
+            if (!interactive) notifier.showChoiceRequired(habit)
+            return QuickActionOutcome.ChoiceRequired
+        }
 
         val id = logId(habitId, date)
         val sameDay = logs.logsOn(habitId, date)

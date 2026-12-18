@@ -25,5 +25,6 @@ class FakeNotifier : ReminderNotifier {
         visible[habit.id] = "reminder:$date"
     }
     override fun showLimitInfo(habit: Habit, date: LocalDate) { visible[habit.id] = "limit:$date" }
+    override fun showChoiceRequired(habit: Habit) { visible[habit.id] = "choice" }
     override fun cancel(habitId: UUID) { visible.remove(habitId) }
 }

@@ -24,6 +24,9 @@ interface ReminderNotifier {
     /** Troca a notificação por um aviso neutro, sem ações, que abre o registro existente (limite do dia atingido). */
     fun showLimitInfo(habit: Habit, date: LocalDate)
 
+    /** Troca a notificação por um aviso neutro, sem ações, que abre o aplicativo na escolha do hábito do plano gratuito. */
+    fun showChoiceRequired(habit: Habit)
+
     fun cancel(habitId: UUID)
 }
 

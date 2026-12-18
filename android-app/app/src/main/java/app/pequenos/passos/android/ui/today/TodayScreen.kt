@@ -68,6 +68,8 @@ fun TodayRoute(
     onSignIn: () -> Unit = {},
     /** Veio de uma notificação que não pôde criar registro por causa do limite do dia. */
     showLimitNotice: Boolean = false,
+    /** Modo conta no plano gratuito: leva à assinatura a partir da explicação do limite. */
+    onSeePremium: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var opened by rememberSaveable { mutableStateOf(false) }
@@ -91,6 +93,7 @@ fun TodayRoute(
         onOpenHabits = onOpenHabits,
         onCreateAccount = onCreateAccount,
         onSignIn = onSignIn,
+        onSeePremium = onSeePremium,
         onDismissNotice = viewModel::dismissNotice,
         onDismissDetail = viewModel::dismissDetail,
         onQuantity = viewModel::onQuantity,
@@ -119,6 +122,7 @@ fun TodayScreen(
     onObservation: (String) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    onSeePremium: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -145,6 +149,7 @@ fun TodayScreen(
                             enabled = !state.selected.isAfter(state.today),
                             onToggle = { onToggle(item.habit.id) },
                             onDetail = { onDetail(item.habit.id) },
+                            logLimit = state.logLimit,
                         )
                     }
                 }
@@ -168,6 +173,8 @@ fun TodayScreen(
                 title = stringResource(R.string.today_notice_limit_title),
                 text = pluralStringResource(R.plurals.today_notice_limit_body, state.logLimit, state.logLimit),
                 onDismiss = onDismissNotice,
+                actionLabel = onSeePremium?.takeIf { state.logLimit <= 1 }?.let { stringResource(R.string.limit_see_premium) },
+                onAction = { onDismissNotice(); onSeePremium?.invoke() },
             )
             TodayNotice.NOT_SAVED -> InfoDialog(null, stringResource(R.string.today_notice_not_saved), onDismissNotice)
         }

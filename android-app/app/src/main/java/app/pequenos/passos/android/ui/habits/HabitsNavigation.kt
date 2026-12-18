@@ -10,6 +10,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import app.pequenos.passos.android.AppContainer
+import app.pequenos.passos.android.data.db.DataScopeKey
+import app.pequenos.passos.android.ui.subscription.PlanRoutes
 import java.util.UUID
 
 /** Rotas do fluxo de hábitos. A lista é o destino da barra inferior; as demais ficam dentro dele. */
@@ -40,13 +42,18 @@ fun NavGraphBuilder.habitsGraph(navController: NavHostController, container: App
             onNew = { navController.navigate(HabitRoutes.NEW) },
             onOpen = { navController.navigate(HabitRoutes.detail(it)) },
             onEdit = { navController.navigate(HabitRoutes.edit(it)) },
+            onSeePremium = if (container.modeHolder.current.key is DataScopeKey.Account) {
+                { navController.navigate(PlanRoutes.SUBSCRIPTION) }
+            } else {
+                null
+            },
         )
     }
     composable(HabitRoutes.DETAIL, arguments = idArgument) { entry ->
         val id = UUID.fromString(entry.arguments!!.getString("id"))
         val vm = viewModel<HabitDetailViewModel>(factory = viewModelFactory {
             initializer {
-                HabitDetailViewModel(id, container.habitRepository, container.habitLogRepository, container.planLimits.activeHabits)
+                HabitDetailViewModel(id, container.habitRepository, container.habitLogRepository, container.activeHabitLimit)
             }
         })
         HabitDetailRoute(vm, onBack = { navController.popBackStack() }, onEdit = { navController.navigate(HabitRoutes.edit(id)) })

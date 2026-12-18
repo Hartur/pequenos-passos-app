@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pequenos.passos.android.R
 import app.pequenos.passos.android.ui.auth.AccountInviteCard
+import app.pequenos.passos.android.ui.habits.WideButton
 import app.pequenos.passos.android.ui.notifications.NotificationsOffNote
 import app.pequenos.passos.android.ui.notifications.rememberNotificationsEnabled
 import app.pequenos.passos.android.ui.theme.PpColors
@@ -52,6 +53,7 @@ fun MoreRoute(
     onSignIn: () -> Unit = {},
     /** No modo conta: sincronização, pendências e saída da conta no lugar do convite. */
     account: AccountMoreViewModel? = null,
+    onOpenSubscription: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -71,7 +73,10 @@ fun MoreRoute(
             state, version, viewModel::setOpenDetailsAfterNotification,
             notificationsOff = state.remindersActive && !notificationsEnabled,
             accountMode = true,
-            accountSync = { AccountSyncSection(accountState, account::syncNow, onSignIn, account::dismissIssue) },
+            accountSync = {
+                SubscriptionCard(state.premium, onOpenSubscription)
+                AccountSyncSection(accountState, account::syncNow, onSignIn, account::dismissIssue)
+            },
             accountActions = { AccountActionsSection(accountState, account::requestSignOut, account::requestDelete) },
         )
         AccountExitDialogs(accountState, account)
@@ -160,11 +165,28 @@ private fun PlanCard(state: MoreUiState, accountMode: Boolean = false) {
                 style = MaterialTheme.typography.titleMedium, color = PpColors.PageBackground, modifier = Modifier.weight(1f),
             )
             Text(
-                stringResource(if (accountMode) R.string.more_plan_account else R.string.plan_free_no_account), style = MaterialTheme.typography.labelMedium, color = PpColors.BrandDark,
+                stringResource(if (!accountMode) R.string.plan_free_no_account else if (state.premium) R.string.more_plan_premium else R.string.more_plan_account), style = MaterialTheme.typography.labelMedium, color = PpColors.BrandDark,
                 modifier = Modifier.clip(PpShapes.Tag).background(PpColors.SageLight).padding(horizontal = 10.dp, vertical = 3.dp),
             )
         }
         Text(stringResource(R.string.more_plan_caption), style = MaterialTheme.typography.bodySmall, color = PpColors.SageLight)
+    }
+}
+
+/** Modo conta: plano atual e entrada para a assinatura (pagamento simulado). */
+@Composable
+private fun SubscriptionCard(premium: Boolean, onOpen: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(PpShapes.GroupedList).background(PpColors.Surface, PpShapes.GroupedList)
+            .border(1.dp, PpColors.CardBorder, PpShapes.GroupedList).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.more_subscription_title), style = MaterialTheme.typography.titleSmall, color = PpColors.BrandDark)
+        Text(
+            stringResource(if (premium) R.string.more_subscription_premium else R.string.more_subscription_free),
+            style = MaterialTheme.typography.bodyMedium, color = PpColors.TextLabel,
+        )
+        WideButton(stringResource(if (premium) R.string.more_subscription_open_premium else R.string.more_subscription_open), onOpen, outlined = true)
     }
 }
 

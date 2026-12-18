@@ -34,6 +34,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import app.pequenos.passos.android.data.remote.SyncApi
+import app.pequenos.passos.android.ui.subscription.AppPlanGateway
+import app.pequenos.passos.android.data.remote.SubscriptionApi
+import app.pequenos.passos.android.data.db.AccountPlanState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import app.pequenos.passos.android.data.session.SessionState
 import app.pequenos.passos.android.data.sync.SyncController
 import app.pequenos.passos.android.data.sync.SyncScheduler
@@ -54,8 +64,31 @@ class AppContainer(context: Context) {
     /** Trabalho que deve terminar mesmo sem tela (receptores de lembretes). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Limites exibidos pelas telas, até elas lerem os do plano da conta (etapa de assinatura). */
-    val planLimits = PlanLimits.FREE_NO_ACCOUNT
+    /**
+     * Plano do banco ativo: fixo sem conta; com conta, a cópia do `account` de `/sync/changes`, que muda ao assinar,
+     * cancelar ou escolher o hábito. As telas leem os limites daqui.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val planState: StateFlow<AccountPlanState> by lazy {
+        val noAccount = AccountPlanState(limits = PlanLimits.FREE_NO_ACCOUNT)
+        modeHolder.scope.flatMapLatest { scope ->
+            if (scope.key is DataScopeKey.Account) scope.database.syncMetaDao().observe().map { AccountPlanState.of(it) } else flowOf(noAccount)
+        }.stateIn(appScope, SharingStarted.Eagerly, noAccount)
+    }
+
+    val planLimits: StateFlow<PlanLimits> by lazy {
+        planState.map { it.limits }.stateIn(appScope, SharingStarted.Eagerly, PlanLimits.FREE_NO_ACCOUNT)
+    }
+
+    val activeHabitLimit: StateFlow<Int> by lazy {
+        planLimits.map { it.activeHabits }.stateIn(appScope, SharingStarted.Eagerly, PlanLimits.FREE_NO_ACCOUNT.activeHabits)
+    }
+
+    /** Lido do banco (não do fluxo, que começa vazio): a ação da notificação pode ser a primeira coisa a rodar no processo. */
+    private suspend fun choicePending(): Boolean {
+        val scope = modeHolder.current
+        return scope.key is DataScopeKey.Account && scope.database.syncMetaDao().get()?.activeHabitChoicePending == true
+    }
 
     /** Sessão da conta: tokens cifrados com o Keystore, fora do banco (que é por modo). */
     val sessionStore: SessionStore by lazy {
@@ -118,7 +151,7 @@ class AppContainer(context: Context) {
 
     /** Sem estado: lê hábitos e registros do banco ativo no momento da chamada. */
     val quickActionHandler: QuickActionHandler
-        get() = QuickActionHandler(activeReminderHabits, habitLogRepository, reminderNotifier, openDetailsAfterAction)
+        get() = QuickActionHandler(activeReminderHabits, habitLogRepository, reminderNotifier, openDetailsAfterAction, ::choicePending)
 
     val habitRepository: HabitRepository get() = modeHolder.current.habitRepository
     val habitLogRepository: HabitLogRepository get() = modeHolder.current.habitLogRepository
@@ -136,7 +169,12 @@ class AppContainer(context: Context) {
     val apiClient: ApiClient by lazy { ApiClient(BuildConfig.API_BASE_URL.toHttpUrl(), sessionStore) }
     val authApi: AuthApi by lazy { AuthApi(apiClient, sessionStore) }
     val accountApi: AccountApi by lazy { AccountApi(apiClient) }
+    val subscriptionApi: SubscriptionApi by lazy { SubscriptionApi(apiClient) }
     val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore, migrationGateway) }
+
+    /** Assinatura e escolha do hábito sobre o banco da conta de [scope]. */
+    fun planGateway(scope: ModeScope) =
+        AppPlanGateway(subscriptionApi, scope.database.syncMetaDao(), syncController::syncNow) { accountExit.signOut() }
 
     /** Sair da conta e excluir a conta: sessão, banco da conta, trabalho em segundo plano e lembretes. */
     val accountExit: AccountExit by lazy {

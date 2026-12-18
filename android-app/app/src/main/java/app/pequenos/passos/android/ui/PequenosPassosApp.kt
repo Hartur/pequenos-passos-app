@@ -1,6 +1,18 @@
 package app.pequenos.passos.android.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import app.pequenos.passos.android.ui.subscription.ChoiceRoute
+import app.pequenos.passos.android.ui.subscription.ChoiceViewModel
+import app.pequenos.passos.android.ui.subscription.PlanRoutes
+import app.pequenos.passos.android.ui.subscription.SubscriptionRoute
+import app.pequenos.passos.android.ui.subscription.SubscriptionViewModel
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
@@ -67,6 +79,15 @@ fun PequenosPassosApp(container: AppContainer, launchRoute: String? = null, onLa
 
 @Composable
 private fun PequenosPassosContent(container: AppContainer, launchRoute: String?, onLaunchRouteHandled: () -> Unit) {
+    // Depois do fim do premium, a escolha do hábito vem antes de qualquer tela. Até saber (leitura do banco), nada abre.
+    val accountScope = container.modeHolder.current.takeIf { it.key is DataScopeKey.Account }
+    val choicePending by remember(accountScope) {
+        accountScope?.database?.syncMetaDao()?.observe()?.map { it?.activeHabitChoicePending == true } ?: flowOf(false)
+    }.collectAsState(initial = if (accountScope == null) false else null)
+    val pending = choicePending ?: run {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
     val navController = rememberNavController()
     // Rota pedida por uma notificação (complementação do registro): vai para Hoje e abre a rota por cima dela.
     LaunchedEffect(launchRoute) {
@@ -80,11 +101,25 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    LaunchedEffect(pending, currentRoute) {
+        if (currentRoute == null) return@LaunchedEffect
+        if (pending && !PlanRoutes.allowedWhileChoicePending(currentRoute)) {
+            navController.navigate(PlanRoutes.CHOICE) {
+                popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (!pending && currentRoute == PlanRoutes.CHOICE) {
+            navController.navigate(Destination.Today.route) {
+                popUpTo(PlanRoutes.CHOICE) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (HabitRoutes.showsBottomBar(currentRoute) && AuthRoutes.showsBottomBar(currentRoute)) Box {
+            if (!pending && HabitRoutes.showsBottomBar(currentRoute) && AuthRoutes.showsBottomBar(currentRoute) && PlanRoutes.showsBottomBar(currentRoute)) Box {
                 NavigationBar(
                     containerColor = PpColors.Surface,
                     tonalElevation = 0.dp,
@@ -118,12 +153,26 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Destination.Today.route,
+            startDestination = if (pending) PlanRoutes.CHOICE else Destination.Today.route,
             modifier = Modifier.padding(innerPadding),
         ) {
             todayGraph(navController, container)
             habitsGraph(navController, container)
             authGraph(navController, container)
+            composable(PlanRoutes.CHOICE) {
+                val gateway = container.planGateway(container.modeHolder.current)
+                val vm = viewModel<ChoiceViewModel>(factory = viewModelFactory { initializer { ChoiceViewModel(gateway) } })
+                ChoiceRoute(
+                    vm,
+                    onSubscribeAgain = { navController.navigate(PlanRoutes.SUBSCRIPTION) },
+                    onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
+                )
+            }
+            composable(PlanRoutes.SUBSCRIPTION) {
+                val gateway = container.planGateway(container.modeHolder.current)
+                val vm = viewModel<SubscriptionViewModel>(factory = viewModelFactory { initializer { SubscriptionViewModel(gateway) } })
+                SubscriptionRoute(vm, onBack = { navController.popBackStack() })
+            }
             composable(Destination.Records.route) {
                 val vm = viewModel<RecordsViewModel>(factory = viewModelFactory {
                     initializer { RecordsViewModel(container.habitRepository, container.recordsRepository) }
@@ -132,7 +181,7 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
             }
             composable(Destination.More.route) {
                 val vm = viewModel<MoreViewModel>(factory = viewModelFactory {
-                    initializer { MoreViewModel(container.habitRepository, container.preferencesRepository, container.planLimits) }
+                    initializer { MoreViewModel(container.habitRepository, container.preferencesRepository, container.planLimits, container.planState.map { it.premium }) }
                 })
                 // No modo conta, a tela ganha sincronização, pendências e a saída da conta.
                 val scope = container.modeHolder.current
@@ -150,6 +199,7 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
                     account = account,
                     onCreateAccount = { navController.navigate(AuthRoutes.REGISTER) },
                     onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
+                    onOpenSubscription = { navController.navigate(PlanRoutes.SUBSCRIPTION) },
                 )
             }
         }
