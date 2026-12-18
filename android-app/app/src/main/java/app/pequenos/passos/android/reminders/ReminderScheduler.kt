@@ -3,6 +3,7 @@ package app.pequenos.passos.android.reminders
 import app.pequenos.passos.android.data.repository.HabitChangeListener
 import app.pequenos.passos.android.domain.rules.HabitSchedule
 import app.pequenos.passos.android.domain.rules.ReminderPlanner
+import app.pequenos.passos.android.DeviceClock
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -18,7 +19,7 @@ class ReminderScheduler(
     private val alarms: ReminderAlarms,
     private val notifier: ReminderNotifier,
     private val openDetailsAfterAction: suspend () -> Boolean,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = DeviceClock,
 ) : HabitChangeListener {
 
     override suspend fun onHabitChanged(id: UUID) = refresh(id)

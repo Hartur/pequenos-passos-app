@@ -17,6 +17,7 @@ import app.pequenos.passos.android.domain.rules.TodayItem
 import app.pequenos.passos.android.domain.rules.TodayRules
 import app.pequenos.passos.android.domain.rules.Validation
 import java.math.BigDecimal
+import app.pequenos.passos.android.DeviceClock
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -92,7 +93,7 @@ class TodayViewModel(
     habits: HabitRepository,
     private val logs: HabitLogRepository,
     private val limits: PlanLimits,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = DeviceClock,
 ) : ViewModel() {
 
     private class Loaded(val date: LocalDate, val habits: List<Habit>, val logs: List<HabitLog>)

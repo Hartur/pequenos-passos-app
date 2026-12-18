@@ -8,6 +8,7 @@ import app.pequenos.passos.android.domain.model.Habit
 import app.pequenos.passos.android.domain.model.RecordState
 import app.pequenos.passos.android.domain.report.Period
 import app.pequenos.passos.android.domain.report.SimpleReport
+import app.pequenos.passos.android.DeviceClock
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -48,7 +49,7 @@ data class RecordsUiState(
 class RecordsViewModel(
     habits: HabitRepository,
     private val records: RecordsRepository,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = DeviceClock,
 ) : ViewModel() {
     private val today = MutableStateFlow(LocalDate.now(clock))
     private val period = MutableStateFlow(Period.WEEK)

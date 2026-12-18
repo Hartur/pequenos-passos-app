@@ -13,6 +13,7 @@ import app.pequenos.passos.android.domain.rules.TodayItem
 import app.pequenos.passos.android.domain.rules.TodayRules
 import app.pequenos.passos.android.domain.rules.Validation
 import app.pequenos.passos.android.domain.rules.normalized
+import app.pequenos.passos.android.DeviceClock
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -27,7 +28,7 @@ import kotlinx.coroutines.flow.map
 class HabitLogRepository(
     private val database: AppDatabase,
     private val limits: PlanLimits = PlanLimits.FREE_NO_ACCOUNT,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = DeviceClock,
 ) {
     private val habits = database.habitDao()
     private val logs = database.habitLogDao()

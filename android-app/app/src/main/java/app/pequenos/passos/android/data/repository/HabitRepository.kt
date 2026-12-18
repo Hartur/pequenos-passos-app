@@ -13,6 +13,7 @@ import app.pequenos.passos.android.domain.model.SyncState
 import app.pequenos.passos.android.domain.rules.HabitSchedule
 import app.pequenos.passos.android.domain.rules.Validation
 import app.pequenos.passos.android.domain.rules.normalized
+import app.pequenos.passos.android.DeviceClock
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.map
 class HabitRepository(
     private val database: AppDatabase,
     private val limits: PlanLimits = PlanLimits.FREE_NO_ACCOUNT,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = DeviceClock,
     private val changes: HabitChangeListener = HabitChangeListener.None,
 ) {
     private val dao = database.habitDao()
