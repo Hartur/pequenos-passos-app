@@ -2,6 +2,22 @@
 
 Este guia coloca a API, a web e o PostgreSQL numa única máquina ARM do plano **Always Free** da Oracle Cloud. Os e-mails saem pelo plano grátis do **Brevo**. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
 
+## Forma rápida: o assistente
+
+[setup-oracle.sh](setup-oracle.sh) faz o caminho abaixo com você. Ele abre cada página da Oracle e do Brevo, diz o que clicar e guarda o que você copiar em `deploy/.env`, gerando as senhas sozinho. A parte do servidor ele faz por SSH: firewall, Docker, envio do último commit, subida da aplicação e backup diário. Rode na raiz do repositório, no seu computador:
+
+```bash
+bash deploy/setup-oracle.sh
+```
+
+Depois de novos commits, para enviar a versão nova e reiniciar:
+
+```bash
+bash deploy/setup-oracle.sh atualizar
+```
+
+O assistente envia só o que está commitado e lembra as respostas anteriores, então pode ser interrompido e rodado de novo. As seções abaixo descrevem os mesmos passos para quem preferir fazer à mão.
+
 ## Como funciona
 
 | Serviço | Imagem | Papel |
