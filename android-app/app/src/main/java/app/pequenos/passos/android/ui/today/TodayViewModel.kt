@@ -151,6 +151,11 @@ class TodayViewModel(
 
     fun backToToday() = selectDay(today.value)
 
+    /** Explica o limite quando a notificação não pôde criar um registro novo. */
+    fun showLimitNotice() {
+        notice.value = TodayNotice.LIMIT_REACHED
+    }
+
     fun dismissNotice() {
         notice.value = null
     }

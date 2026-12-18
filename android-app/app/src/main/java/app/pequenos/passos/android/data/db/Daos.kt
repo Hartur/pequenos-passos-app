@@ -22,6 +22,9 @@ interface HabitDao {
     @Query("SELECT * FROM habit WHERE id = :id AND deletedAt IS NULL")
     suspend fun getById(id: UUID): HabitEntity?
 
+    @Query("SELECT * FROM habit WHERE deletedAt IS NULL")
+    suspend fun getAll(): List<HabitEntity>
+
     @Query("SELECT COUNT(*) FROM habit WHERE archivedAt IS NULL AND deletedAt IS NULL")
     suspend fun countActive(): Int
 
@@ -52,6 +55,9 @@ interface HabitLogDao {
             "ORDER BY recordDate DESC, declaredAt DESC, id",
     )
     fun observeByHabit(habitId: UUID): Flow<List<HabitLogEntity>>
+
+    @Query("SELECT * FROM habit_log WHERE habitId = :habitId AND recordDate = :date AND deletedAt IS NULL ORDER BY declaredAt, id")
+    suspend fun getForDay(habitId: UUID, date: LocalDate): List<HabitLogEntity>
 
     @Query("SELECT * FROM habit_log WHERE id = :id AND deletedAt IS NULL")
     suspend fun getById(id: UUID): HabitLogEntity?

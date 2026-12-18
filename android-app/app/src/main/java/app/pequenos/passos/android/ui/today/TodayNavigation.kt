@@ -20,14 +20,16 @@ import java.util.UUID
  *
  * [DETAIL] (`today/detail/{habitId}/{date}`) mostra a mesma tela já com a complementação ("Detalhar") aberta
  * para o hábito e o dia informados (`date` em ISO, `2026-12-18`). É o ponto de entrada que o incremento 7
- * usará a partir das notificações: basta navegar para `TodayRoutes.detail(habitId, date)`. Dia futuro ou hábito
+ * usa a partir das notificações: basta navegar para `TodayRoutes.detail(habitId, date)`. Com `limitReached = true`
+ * (`?limit=true`) a tela também explica, de forma neutra, que o limite de registros do dia já foi atingido. Dia futuro ou hábito
  * não programado para o dia mostram apenas a tela, sem a folha.
  */
 object TodayRoutes {
     const val TODAY = "today"
-    const val DETAIL = "today/detail/{habitId}/{date}"
+    const val DETAIL = "today/detail/{habitId}/{date}?limit={limit}"
 
-    fun detail(habitId: UUID, date: LocalDate) = "today/detail/$habitId/$date"
+    fun detail(habitId: UUID, date: LocalDate, limitReached: Boolean = false) =
+        "today/detail/$habitId/$date" + if (limitReached) "?limit=true" else ""
 
     fun belongsToToday(route: String?): Boolean = route == TODAY || route == DETAIL
 }
@@ -35,16 +37,17 @@ object TodayRoutes {
 private val detailArguments = listOf(
     navArgument("habitId") { type = NavType.StringType },
     navArgument("date") { type = NavType.StringType },
+    navArgument("limit") { type = NavType.BoolType; defaultValue = false },
 )
 
 fun NavGraphBuilder.todayGraph(navController: NavHostController, container: AppContainer) {
     composable(TodayRoutes.TODAY) { entry ->
-        TodayDestination(navController, container, entry, null, null)
+        TodayDestination(navController, container, entry, null, null, false)
     }
     composable(TodayRoutes.DETAIL, arguments = detailArguments) { entry ->
         val habitId = entry.arguments?.getString("habitId")?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         val date = entry.arguments?.getString("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        TodayDestination(navController, container, entry, habitId, date)
+        TodayDestination(navController, container, entry, habitId, date, entry.arguments?.getBoolean("limit") == true)
     }
 }
 
@@ -55,6 +58,7 @@ private fun TodayDestination(
     entry: NavBackStackEntry,
     habitId: UUID?,
     date: LocalDate?,
+    limitReached: Boolean,
 ) {
     val vm = viewModel<TodayViewModel>(entry, factory = viewModelFactory {
         initializer { TodayViewModel(container.habitRepository, container.habitLogRepository, container.planLimits) }
@@ -63,6 +67,7 @@ private fun TodayDestination(
         viewModel = vm,
         openHabitId = habitId,
         openDate = date,
+        showLimitNotice = limitReached,
         onOpenHabits = { navController.navigate(HabitRoutes.LIST) },
     )
 }

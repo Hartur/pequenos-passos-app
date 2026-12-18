@@ -27,6 +27,7 @@ class HabitRepository(
     private val database: AppDatabase,
     private val limits: PlanLimits = PlanLimits.FREE_NO_ACCOUNT,
     private val clock: Clock = Clock.systemDefaultZone(),
+    private val changes: HabitChangeListener = HabitChangeListener.None,
 ) {
     private val dao = database.habitDao()
 
@@ -35,7 +36,10 @@ class HabitRepository(
 
     fun observeHabit(id: UUID): Flow<Habit?> = dao.observeById(id).map { it?.toDomain() }
 
-    suspend fun create(draft: HabitDraft, id: UUID = UUID.randomUUID()): HabitResult {
+    suspend fun create(draft: HabitDraft, id: UUID = UUID.randomUUID()): HabitResult =
+        create0(draft, id).also { notifyIfSaved(it, id) }
+
+    private suspend fun create0(draft: HabitDraft, id: UUID): HabitResult {
         val errors = Validation.habit(draft)
         if (errors.isNotEmpty()) return HabitResult.Invalid(errors)
         return database.withTransaction {
@@ -49,7 +53,9 @@ class HabitRepository(
         }
     }
 
-    suspend fun update(id: UUID, draft: HabitDraft): HabitResult {
+    suspend fun update(id: UUID, draft: HabitDraft): HabitResult = update0(id, draft).also { notifyIfSaved(it, id) }
+
+    private suspend fun update0(id: UUID, draft: HabitDraft): HabitResult {
         val errors = Validation.habit(draft)
         if (errors.isNotEmpty()) return HabitResult.Invalid(errors)
         return database.withTransaction {
@@ -64,7 +70,9 @@ class HabitRepository(
         }
     }
 
-    suspend fun archive(id: UUID): HabitResult = database.withTransaction {
+    suspend fun archive(id: UUID): HabitResult = archive0(id).also { notifyIfSaved(it, id) }
+
+    private suspend fun archive0(id: UUID): HabitResult = database.withTransaction {
         val current = dao.getById(id) ?: return@withTransaction HabitResult.NotFound
         if (current.archivedAt != null) return@withTransaction HabitResult.Saved(current.toDomain())
         val now = clock.instant()
@@ -74,7 +82,9 @@ class HabitRepository(
     }
 
     /** Reativar volta a contar no limite de hábitos ativos, como na API. */
-    suspend fun unarchive(id: UUID): HabitResult = database.withTransaction {
+    suspend fun unarchive(id: UUID): HabitResult = unarchive0(id).also { notifyIfSaved(it, id) }
+
+    private suspend fun unarchive0(id: UUID): HabitResult = database.withTransaction {
         val current = dao.getById(id) ?: return@withTransaction HabitResult.NotFound
         if (current.archivedAt == null) return@withTransaction HabitResult.Saved(current.toDomain())
         if (!limits.allowsNewHabit(dao.countActive())) return@withTransaction HabitResult.LimitReached(limits.activeHabits)
@@ -84,10 +94,26 @@ class HabitRepository(
     }
 
     /** Exclui o hábito e, em cascata, os registros dele. Sem conta a exclusão é física. Devolve se existia. */
-    suspend fun delete(id: UUID): Boolean = database.withTransaction {
+    suspend fun delete(id: UUID): Boolean = delete0(id).also { if (it) changes.onHabitChanged(id) }
+
+    private suspend fun delete0(id: UUID): Boolean = database.withTransaction {
         val current = dao.getById(id) ?: return@withTransaction false
         dao.delete(current)
         true
+    }
+
+    /** Avisa só depois da transação: os lembretes leem o estado já gravado. */
+    private suspend fun notifyIfSaved(result: HabitResult, id: UUID) {
+        if (result is HabitResult.Saved) changes.onHabitChanged(id)
+    }
+}
+
+/** Quem precisa reagir a mudanças de hábito (hoje, o agendamento de lembretes). Excluir também avisa. */
+fun interface HabitChangeListener {
+    suspend fun onHabitChanged(id: UUID)
+
+    companion object {
+        val None = HabitChangeListener { }
     }
 }
 

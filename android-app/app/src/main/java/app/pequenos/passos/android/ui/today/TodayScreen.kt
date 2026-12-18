@@ -63,6 +63,8 @@ fun TodayRoute(
     openHabitId: UUID?,
     openDate: LocalDate?,
     onOpenHabits: () -> Unit,
+    /** Veio de uma notificação que não pôde criar registro por causa do limite do dia. */
+    showLimitNotice: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var opened by rememberSaveable { mutableStateOf(false) }
@@ -70,6 +72,7 @@ fun TodayRoute(
         if (openHabitId != null && !opened) {
             opened = true
             viewModel.openDetail(openHabitId, openDate)
+            if (showLimitNotice) viewModel.showLimitNotice()
         }
     }
     LifecycleResumeEffect(viewModel) {

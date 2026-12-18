@@ -41,6 +41,10 @@ class HabitLogRepository(
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<HabitLog>> =
         logs.observeBetween(from, to).map { list -> list.map { it.toDomain() } }
 
+    /** Registros do hábito no dia, do mais antigo para o mais novo. */
+    suspend fun logsOn(habitId: UUID, date: LocalDate): List<HabitLog> =
+        logs.getForDay(habitId, date).map { it.toDomain() }
+
     /** Histórico do hábito (inclusive arquivado), do dia mais recente para o mais antigo. */
     fun observeHistory(habitId: UUID): Flow<List<HabitLog>> =
         logs.observeByHabit(habitId).map { list -> list.map { it.toDomain() } }
