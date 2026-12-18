@@ -1,0 +1,51 @@
+meta {
+  name: Enviar alterações
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/sync/changes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "type": "HABIT",
+        "op": "UPSERT",
+        "id": "{{habitId}}",
+        "habit": {
+          "name": "Ler",
+          "frequency": "DAILY",
+          "daysOfWeek": [],
+          "preferredTime": "08:00:00",
+          "startDate": "2026-12-07"
+        }
+      },
+      {
+        "type": "HABIT_LOG",
+        "op": "UPSERT",
+        "id": "{{logId}}",
+        "log": {
+          "habitId": "{{habitId}}",
+          "date": "2026-12-07",
+          "timezone": "America/Fortaleza",
+          "status": "DONE",
+          "source": "NOTIFICATION"
+        }
+      }
+    ]
+  }
+}
+
+docs {
+  Até 200 itens, processados na ordem. Para alterar ou excluir, informe `baseVersion` (a `version` conhecida).
+  Cada item tem o próprio resultado (`APPLIED`, `CONFLICT`, `REFUSED` ou `GONE`).
+}

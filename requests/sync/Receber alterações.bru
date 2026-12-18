@@ -1,0 +1,20 @@
+meta {
+  name: Receber alterações
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/sync/changes?limit=200
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+docs {
+  Sem `cursor`, lê desde o início. Nas leituras seguintes, copie `nextCursor` para o parâmetro `cursor`
+  (o marcador é opaco). Com `resetRequired: true`, refaça a leitura sem `cursor`.
+}
