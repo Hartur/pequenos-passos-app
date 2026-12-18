@@ -32,6 +32,8 @@ class HabitRepository(
     private val changes: HabitChangeListener = HabitChangeListener.None,
     /** No banco da conta, gravações ficam `PENDING` e exclusões viram marca; sem conta, `LOCAL_ONLY` e exclusão física. */
     private val accountMode: Boolean = false,
+    /** Chamado depois de cada gravação no modo conta, para agendar o envio; nunca bloqueia nem falha a gravação. */
+    private val onLocalWrite: () -> Unit = {},
 ) {
     private val pendingOrLocal = if (accountMode) SyncState.PENDING else SyncState.LOCAL_ONLY
 
@@ -109,7 +111,12 @@ class HabitRepository(
      * Exclui o hábito e os registros dele. Sem conta, ou se o servidor nunca o aceitou, a exclusão é física; no banco
      * da conta vira marca pendente (os registros saem do aparelho, o servidor os remove junto). Devolve se existia.
      */
-    suspend fun delete(id: UUID): Boolean = delete0(id).also { if (it) changes.onHabitChanged(id) }
+    suspend fun delete(id: UUID): Boolean = delete0(id).also {
+        if (it) {
+            changes.onHabitChanged(id)
+            signalWrite()
+        }
+    }
 
     private suspend fun delete0(id: UUID): Boolean = database.withTransaction {
         val current = dao.getById(id) ?: return@withTransaction false
@@ -127,7 +134,14 @@ class HabitRepository(
 
     /** Avisa só depois da transação: os lembretes leem o estado já gravado. */
     private suspend fun notifyIfSaved(result: HabitResult, id: UUID) {
-        if (result is HabitResult.Saved) changes.onHabitChanged(id)
+        if (result is HabitResult.Saved) {
+            changes.onHabitChanged(id)
+            signalWrite()
+        }
+    }
+
+    private fun signalWrite() {
+        if (accountMode) runCatching { onLocalWrite() }
     }
 }
 

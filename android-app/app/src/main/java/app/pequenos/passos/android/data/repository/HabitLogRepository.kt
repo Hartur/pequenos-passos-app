@@ -32,6 +32,8 @@ class HabitLogRepository(
     private val clock: Clock = DeviceClock,
     /** No banco da conta, gravações ficam `PENDING` e exclusões viram marca; sem conta, `LOCAL_ONLY` e exclusão física. */
     private val accountMode: Boolean = false,
+    /** Chamado depois de cada gravação no modo conta, para agendar o envio; nunca bloqueia nem falha a gravação. */
+    private val onLocalWrite: () -> Unit = {},
 ) {
     private val pendingOrLocal = if (accountMode) SyncState.PENDING else SyncState.LOCAL_ONLY
 
@@ -60,7 +62,10 @@ class HabitLogRepository(
      * `declaredAt`). Repetir a mesma chamada é idempotente. Mudar a data de um registro confere o limite do
      * novo dia, sem contar o próprio registro.
      */
-    suspend fun upsert(habitId: UUID, logId: UUID, draft: LogDraft): LogResult {
+    suspend fun upsert(habitId: UUID, logId: UUID, draft: LogDraft): LogResult =
+        upsert0(habitId, logId, draft).also { if (it is LogResult.Saved) signalWrite() }
+
+    private suspend fun upsert0(habitId: UUID, logId: UUID, draft: LogDraft): LogResult {
         val zone = clock.zone
         val errors = Validation.log(draft, zone, clock.instant())
         if (errors.isNotEmpty()) return LogResult.Invalid(errors)
@@ -104,7 +109,13 @@ class HabitLogRepository(
     }
 
     /** Exclui o registro e libera o dia (marca pendente no banco da conta, se o servidor já o aceitou). Devolve se existia. */
-    suspend fun delete(logId: UUID): Boolean = database.withTransaction {
+    suspend fun delete(logId: UUID): Boolean = delete0(logId).also { if (it) signalWrite() }
+
+    private fun signalWrite() {
+        if (accountMode) runCatching { onLocalWrite() }
+    }
+
+    private suspend fun delete0(logId: UUID): Boolean = database.withTransaction {
         val current = logs.getById(logId) ?: return@withTransaction false
         if (accountMode && current.serverVersion != null) {
             val now = clock.instant()

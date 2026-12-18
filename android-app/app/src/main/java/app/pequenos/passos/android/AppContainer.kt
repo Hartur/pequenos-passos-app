@@ -32,6 +32,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import app.pequenos.passos.android.data.remote.SyncApi
+import app.pequenos.passos.android.data.session.SessionState
+import app.pequenos.passos.android.data.sync.SyncController
+import app.pequenos.passos.android.data.sync.SyncScheduler
+import app.pequenos.passos.android.data.sync.WorkManagerSyncScheduler
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
@@ -68,17 +75,27 @@ class AppContainer(context: Context) {
         return ModeScope(
             key = key,
             database = database,
-            habitRepository = HabitRepository(database, limits, changes = reminderScheduler, accountMode = account),
-            habitLogRepository = HabitLogRepository(database, limits, accountMode = account),
+            habitRepository = HabitRepository(database, limits, changes = reminderScheduler, accountMode = account, onLocalWrite = ::requestSyncAfterWrite),
+            habitLogRepository = HabitLogRepository(database, limits, accountMode = account, onLocalWrite = ::requestSyncAfterWrite),
             recordsRepository = RecordsRepository(database),
             preferencesRepository = PreferencesRepository(database),
         )
     }
 
-    /** Segue a conta da sessão: ao entrar ou sair, passa ao banco do outro modo e reagenda os lembretes. */
+    private fun requestSyncAfterWrite() = syncController.onLocalWrite()
+
+    /**
+     * Segue a conta da sessão: ao entrar ou sair, passa ao banco do outro modo e reagenda os lembretes. Com conta,
+     * sincroniza ao abrir e ao entrar de novo; sem conta, cancela o trabalho em segundo plano.
+     */
     fun startModeTracking() {
         appScope.launch {
             sessionStore.accountId.collect { modeHolder.switchTo(DataScopeKey.of(it)) }
+        }
+        appScope.launch {
+            combine(sessionStore.accountId, sessionStore.state) { account, state -> account != null && state == SessionState.SignedIn }
+                .distinctUntilChanged()
+                .collect { signedIn -> if (signedIn) syncController.onAppOpen() else syncController.onSignedOut() }
         }
     }
 
@@ -104,6 +121,14 @@ class AppContainer(context: Context) {
     val habitLogRepository: HabitLogRepository get() = modeHolder.current.habitLogRepository
     val recordsRepository: RecordsRepository get() = modeHolder.current.recordsRepository
     val preferencesRepository: PreferencesRepository get() = modeHolder.current.preferencesRepository
+
+    val syncScheduler: SyncScheduler by lazy { WorkManagerSyncScheduler(appContext) }
+    val syncApi: SyncApi by lazy { SyncApi(apiClient) }
+
+    /** Sincronização do banco da conta ativa; também alimenta o estado mostrado em Mais. */
+    val syncController: SyncController by lazy {
+        SyncController(modeHolder.scope, sessionStore, syncApi, syncScheduler, DeviceClock, reminderScheduler)
+    }
 
     val apiClient: ApiClient by lazy { ApiClient(BuildConfig.API_BASE_URL.toHttpUrl(), sessionStore) }
     val authApi: AuthApi by lazy { AuthApi(apiClient, sessionStore) }

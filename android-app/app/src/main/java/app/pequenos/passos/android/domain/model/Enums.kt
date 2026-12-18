@@ -6,10 +6,7 @@ enum class HabitFrequency { DAILY, SELECTED_DAYS }
 /** Mesmos valores de `HabitLogStatus` da API. */
 enum class LogStatus { DONE, PARTIALLY_DONE, NOT_DONE }
 
-/**
- * De onde veio o registro. `WEB` e `ANDROID` existem na API (`HabitLogSource`);
- * `NOTIFICATION` é local e, na sincronização, deve ser enviado como `ANDROID`.
- */
+/** De onde veio o registro: os mesmos valores de `HabitLogSource` da API, que aceita `NOTIFICATION`. */
 enum class LogOrigin { NOTIFICATION, ANDROID, WEB }
 
 /** Estado de um hábito ou de um dia, como a interface o mostra. */
