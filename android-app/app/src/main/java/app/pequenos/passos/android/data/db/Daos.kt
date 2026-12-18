@@ -46,6 +46,13 @@ interface HabitLogDao {
     )
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<HabitLogEntity>>
 
+    /** Histórico de um hábito: do dia mais recente para o mais antigo. */
+    @Query(
+        "SELECT * FROM habit_log WHERE habitId = :habitId AND deletedAt IS NULL " +
+            "ORDER BY recordDate DESC, declaredAt DESC, id",
+    )
+    fun observeByHabit(habitId: UUID): Flow<List<HabitLogEntity>>
+
     @Query("SELECT * FROM habit_log WHERE id = :id AND deletedAt IS NULL")
     suspend fun getById(id: UUID): HabitLogEntity?
 

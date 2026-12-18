@@ -41,6 +41,10 @@ class HabitLogRepository(
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<HabitLog>> =
         logs.observeBetween(from, to).map { list -> list.map { it.toDomain() } }
 
+    /** Histórico do hábito (inclusive arquivado), do dia mais recente para o mais antigo. */
+    fun observeHistory(habitId: UUID): Flow<List<HabitLog>> =
+        logs.observeByHabit(habitId).map { list -> list.map { it.toDomain() } }
+
     /**
      * Cria o registro [logId] ou, se ele já existir, corrige/complementa (sem consumir o limite e mantendo
      * `declaredAt`). Repetir a mesma chamada é idempotente. Mudar a data de um registro confere o limite do

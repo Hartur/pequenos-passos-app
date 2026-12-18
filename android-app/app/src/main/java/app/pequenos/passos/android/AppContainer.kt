@@ -14,7 +14,7 @@ import app.pequenos.passos.android.domain.model.PlanLimits
  * Sem conta, vale o plano gratuito local; o modo com conta trocará os limites e acrescentará a sincronização.
  */
 class AppContainer(context: Context) {
-    private val planLimits = PlanLimits.FREE_NO_ACCOUNT
+    val planLimits = PlanLimits.FREE_NO_ACCOUNT
 
     val database: AppDatabase by lazy {
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME).build()
