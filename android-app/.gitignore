@@ -1,0 +1,12 @@
+*.iml
+.gradle/
+build/
+local.properties
+.idea/
+.kotlin/
+.externalNativeBuild/
+.cxx/
+captures/
+
+# O Gradle Wrapper precisa ser versionado (o .gitignore da raiz ignora *.jar).
+!gradle/wrapper/gradle-wrapper.jar
