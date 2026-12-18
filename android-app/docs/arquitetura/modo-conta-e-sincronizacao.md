@@ -58,6 +58,7 @@ Por entidade, no banco da conta:
 - **Mesma entidade alterada no Android e na web:** prevalece a última alteração aceita pelo servidor, detectada pela `version` da entidade. O aparelho adota a cópia do servidor e guarda a sua versão em `sync_issue`, com "Usar a minha versão" (reaplica o conteúdo local sobre a cópia atual como `PENDING`) ou "Manter a atual" (descarta).
 - **Limite de plano recusado pelo servidor:** por exemplo, um registro feito offline no Android e outro feito na web para o mesmo hábito e o mesmo dia no plano gratuito. O registro local não é apagado: a pendência oferece "Juntar ao registro do dia" (aplica resultado, quantidade e observação ao registro mais recente da conta no dia, sem consumir limite) ou "Descartar". Para reativação recusada por limite de ativos: "Manter arquivado" ou "Tentar de novo" depois de arquivar outro.
 - **Hábito arquivado, excluído ou ocultado em outro lugar:** registros pendentes para ele são mostrados à pessoa, com "Descartar", antes de serem removidos. Registros declarados antes do arquivamento são aceitos.
+- Na versão atual, cada pendência só pode ser dispensada ("Dispensar" apaga o aviso e não altera o item nem a cópia da conta); as ações acima ficam para uma etapa futura.
 - Os textos das pendências são neutros, sem culpa, e explicam em uma frase o que aconteceu.
 
 ## Autenticação no aparelho
