@@ -266,26 +266,31 @@ class TodayViewModelTest {
         assertNull(vm.state.value.notice)
     }
 
-    @Test fun `limit notice appears when a new log is refused and nothing is lost`() = runBlocking {
+    @Test fun `detail saved after the day log was replaced complements the new log instead of hitting the limit`() = runBlocking {
         val id = createHabit()
         vm.toggle(id)
         vm.state.await { it.items.singleOrNull()?.state == RecordState.DONE }
         val existing = logsOf(id).single()
-        // A complementação foi aberta antes de o registro existir; ao salvar, o limite recusa a criação duplicada.
         vm.openDetail(id)
         vm.state.await { it.sheet != null }
         logs.delete(existing.id)
         val rival = logs.upsert(id, UUID.randomUUID(), LogDraft(today, LogStatus.DONE))
         assertTrue(rival is LogResult.Saved)
-        // A folha guardava o id antigo: salvar cria outro registro e o limite recusa, sem apagar o que existe.
+        // A folha guardava o id antigo; ao salvar, relê o registro do dia e complementa o que existe agora.
         vm.onQuantity("2")
         vm.saveDetail()
-        val state = vm.state.await { it.notice != null }
-        assertEquals(TodayNotice.LIMIT_REACHED, state.notice)
-        assertNull(state.sheet)
-        assertEquals(LogStatus.DONE, logsOf(id).single().status)
-        vm.dismissNotice()
+        vm.state.await { it.sheet == null && it.items.singleOrNull()?.state == RecordState.PARTIAL }
+        val log = logsOf(id).single()
+        assertEquals((rival as LogResult.Saved).log.id, log.id)
+        assertEquals(0, BigDecimal("2").compareTo(log.quantity))
         assertNull(vm.state.value.notice)
+    }
+
+    @Test fun `limit notice from a notification is shown and dismissed`() = runBlocking {
+        vm.showLimitNotice()
+        assertEquals(TodayNotice.LIMIT_REACHED, vm.state.await { it.notice != null }.notice)
+        vm.dismissNotice()
+        assertNull(vm.state.await { it.notice == null }.notice)
     }
 
     @Test fun `open detail for a habit and date selects that day and opens the sheet`() = runBlocking {
@@ -320,5 +325,22 @@ class TodayViewModelTest {
         vm.refreshToday()
         val state = vm.state.await { it.today == today.plusDays(1) && it.selected == today.plusDays(1) }
         assertEquals(today.plusDays(1), state.selected)
+    }
+
+    @Test fun `detail saved after the notification created the day log complements that log`() = runBlocking {
+        val id = createHabit()
+        vm.openDetail(id)
+        vm.state.await { it.sheet != null }
+        // Enquanto a folha está aberta, a notificação registra o dia em segundo plano.
+        val fromNotification = logs.upsert(id, UUID.randomUUID(), LogDraft(date = today, status = LogStatus.DONE))
+        assertTrue(fromNotification is LogResult.Saved)
+        vm.onQuantity("4")
+        vm.onObservation("Li no ônibus")
+        vm.saveDetail()
+        vm.state.await { it.sheet == null && it.items.singleOrNull()?.state == RecordState.PARTIAL }
+        val log = logsOf(id).single()
+        assertEquals((fromNotification as LogResult.Saved).log.id, log.id)
+        assertEquals("Li no ônibus", log.observation)
+        assertNull(vm.state.value.notice)
     }
 }

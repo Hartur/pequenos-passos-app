@@ -13,6 +13,7 @@ import app.pequenos.passos.android.domain.model.LogStatus
 import app.pequenos.passos.android.domain.model.PlanLimits
 import app.pequenos.passos.android.domain.model.RecordState
 import app.pequenos.passos.android.domain.rules.FieldError
+import app.pequenos.passos.android.domain.rules.RecordStates
 import app.pequenos.passos.android.domain.rules.TodayItem
 import app.pequenos.passos.android.domain.rules.TodayRules
 import app.pequenos.passos.android.domain.rules.Validation
@@ -242,7 +243,9 @@ class TodayViewModel(
         sheet.value = current.copy(saving = true, errors = emptySet())
         viewModelScope.launch {
             actionLock.withLock {
-                val existing = current.existing
+                // Relê o registro do dia: a notificação (ou outra tela) pode tê-lo criado ou excluído com a folha
+                // aberta, e a complementação deve ir para o mesmo registro, sem esbarrar no limite.
+                val existing = RecordStates.latest(logs.logsOn(current.habit.id, current.date))
                 val draft = LogDraft(
                     date = current.date, status = status, quantity = current.quantity,
                     durationMinutes = existing?.durationMinutes, observation = current.observation,
