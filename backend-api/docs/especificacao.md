@@ -72,10 +72,12 @@ Prefixo `/api/v1`. Formato JSON. Erros no formato *Problem Details* (RFC 9457), 
 | `/habits` | listar, criar, consultar, alterar, excluir | 7 |
 | `/habits/{id}/archive` e `/unarchive` | arquivar e reativar, respeitando o limite de hábitos ativos | 7 |
 | `/habits/{id}/logs` | listar por período | 7 |
-| `/habits/{id}/logs/{logId}` | `PUT` cria ou atualiza o registro com identificador gerado pelo cliente; `DELETE` exclui | 7 |
+| `/habits/{id}/logs/{logId}` | `PUT` cria ou atualiza o registro com identificador gerado pelo cliente; `DELETE` exclui. `version` opcional no corpo do `PUT` (ver [sincronização](#13-sincronização)) | 7 |
 | `/reports/daily` | relatório simples por hábito/dia; o Premium pode retornar vários status no mesmo dia | 7 |
-| `/sync/changes` | alterações desde um marcador, incluindo exclusões | 10 |
+| `/sync/changes` | `GET` recebe as alterações desde um marcador, incluindo marcações de remoção; `POST` envia um lote de alterações com resultado por item ([contrato](#13-sincronização)) | 10 |
 | `/backups` | `POST` gera um backup; `POST /import` importa um backup | 11 |
+
+A origem de um registro (`source`) aceita `WEB`, `ANDROID` e `NOTIFICATION` (registro feito pela ação da notificação). É a origem da criação: corrigir o registro não a troca.
 
 O `PUT` com identificador do cliente torna a gravação de registros idempotente: cliques repetidos, toques repetidos na notificação e reenvios da fila offline resultam no mesmo registro.
 
@@ -214,23 +216,76 @@ Tabelas iniciais, derivadas das estruturas conceituais da [visão do produto](..
 - **user_account:** id, e-mail, hash da senha, nome, foto, plano, escolha de hábito pendente, fuso horário, preferências, e-mail confirmado, datas de criação e atualização.
 - **refresh_token:** id, conta, hash do token, expiração, revogação, aparelho ou navegador de origem.
 - **subscription:** id, conta, estado, provedor, início e fim do período, cancelamento ao fim do período, datas de criação e atualização.
-- **habit:** id (UUID do cliente), conta, nome, descrição, categoria, unidade, meta, frequência, dias da semana, contexto, início, arquivado em, ocultado em, motivo da ocultação, data de remoção agendada, versão, datas de criação, atualização e exclusão.
-- **habit_log:** id (UUID do cliente), hábito, conta, data local, status, quantidade, duração, observação, origem (notificação, Android, web, importação), horário da declaração, horário da atividade quando informado, versão, datas de criação, atualização e exclusão. O horário da declaração é o momento em que o registro foi criado e não muda quando ele é corrigido; a correção altera somente a data de atualização. Os vários status de um dia no Premium seguem a ordem de declaração.
+- **habit:** id (UUID do cliente), conta, nome, descrição, categoria, unidade, meta, frequência, dias da semana, contexto, início, arquivado em, ocultado em, motivo da ocultação, data de remoção agendada, versão, sequência de alterações, datas de criação e atualização.
+- **habit_log:** id (UUID do cliente), hábito, conta, data local, status, quantidade, duração, observação, origem (notificação, Android, web, importação), horário da declaração, horário da atividade quando informado, versão, sequência de alterações, datas de criação e atualização. O horário da declaração é o momento em que o registro foi criado e não muda quando ele é corrigido; a correção altera somente a data de atualização. Os vários status de um dia no Premium seguem a ordem de declaração.
 - **habit_goal_history:** hábito, meta, início e fim da vigência.
 - **data_export_request:** id, conta, estado, arquivo ZIP, criação e expiração.
 - **removal_notice:** hábito, tipo de aviso (30 ou 7 dias), data de envio.
-- **change_sequence:** número crescente associado a cada alteração, usado como marcador de sincronização.
+- **sync_tombstone:** marcação de remoção para a sincronização: conta, tipo da entidade (hábito ou registro), identificador, motivo (excluído ou ocultado), versão, sequência de alterações e data de criação.
 
-Exclusões feitas pela pessoa são marcadas (`deleted_at`) e mantidas por tempo limitado para que os aparelhos sincronizem a remoção; depois, são removidas definitivamente. Datas e horários são gravados em UTC; a data local do registro é gravada como data sem horário.
+Em `user_account`, `change_seq` é o contador de alterações da conta (marcador de sincronização) e `sync_purged_through_seq` guarda o maior número de marcação já removida pela retenção. `habit.version` e `habit_log.version` começam em 1 e sobem a cada alteração aceita; `change_seq` de hábito e registro recebe o número da alteração.
+
+As exclusões são físicas (não há `deleted_at`). Excluir ou ocultar grava uma marcação em `sync_tombstone`, mantida por 90 dias (configurável) para que os aparelhos sincronizem a remoção; depois, a marcação é removida. Datas e horários são gravados em UTC; a data local do registro é gravada como data sem horário.
 
 ## 13. Sincronização
 
-Usada pelo aplicativo Android a partir da etapa 10; a web lê diretamente os recursos da API.
+Usada pelo aplicativo Android a partir da etapa 10; a web lê diretamente os recursos da API e não muda por causa dela. As regras de produto estão em [planos e limites](../../docs/produto/planos-e-limites.md#criar-conta-a-partir-do-modo-sem-conta); o comportamento do aparelho está em [modo com conta e sincronização](../../android-app/docs/arquitetura/modo-conta-e-sincronizacao.md). Decidido em 18/12 (D1), a revisar.
 
-- Cada alteração aceita recebe um número da sequência de alterações da conta. O cliente envia o último número recebido e a API devolve tudo o que mudou depois dele.
-- Cada entidade tem um número de versão. Uma alteração enviada com versão desatualizada retorna `409 Conflict` com a versão atual; o cliente decide conforme [modo com conta e sincronização](../../android-app/docs/arquitetura/modo-conta-e-sincronizacao.md).
-- A migração do modo sem conta usa os mesmos endpoints de gravação, aplicando as regras de [planos e limites](../../docs/produto/planos-e-limites.md#criar-conta-a-partir-do-modo-sem-conta).
-- Um hábito ocultado é enviado aos aparelhos como marcação de remoção, para que desapareça também da cópia local. Se a pessoa assinar novamente antes da remoção definitiva, o hábito e seus registros são reenviados.
+### Versão, sequência e marcações
+
+- `version` de hábito e registro sobe 1 a cada alteração aceita, por qualquer endpoint.
+- Cada alteração aceita recebe o próximo número da conta: `UPDATE app.user_account SET change_seq = change_seq + 1 ... RETURNING change_seq`, uma vez por linha alterada. O `UPDATE` trava a linha da conta, então os números saem na ordem de confirmação, inclusive nos caminhos que não travavam a conta (tarefa de expiração, escolha do hábito). Não usar uma `SEQUENCE` global, que permitiria ao aparelho pular alterações.
+- Excluir um hábito grava uma marcação só do hábito (os registros dele ficam implícitos). Excluir um registro grava a marcação do registro. Ocultar (escolha após o fim do premium) grava uma marcação `HIDDEN` por hábito.
+- Reassinar apaga as marcações `HIDDEN` e dá novo número ao hábito e a todos os registros dele, para que sejam reenviados. A remoção definitiva dos ocultados após 3 meses não gera marcação (o aparelho já apagou).
+- Criar uma entidade com o identificador de uma marcação existente apaga a marcação (o identificador do registro rápido é determinístico por hábito e dia e pode voltar depois de desmarcar).
+- **Retenção:** marcações com mais de 90 dias (`SYNC_TOMBSTONE_RETENTION`, padrão `P90D`) são removidas por tarefa diária, que atualiza `sync_purged_through_seq`.
+
+### Endpoints atuais
+
+Continuam iguais, com acréscimos compatíveis: as respostas de hábito e registro trazem `version`; `HabitRequest` e `LogRequest` aceitam `version` opcional (presente e diferente da atual: `409` `VERSION_CONFLICT` com `currentVersion`; ausente: sem conferência, como a web envia hoje). `LogRequest.source` aceita `NOTIFICATION`.
+
+### Recebimento: `GET /sync/changes?cursor=&limit=`
+
+- `cursor` ausente significa desde o início. `limit` padrão 200, máximo 500 (acima disso, `400`).
+- O marcador é **opaco** para o cliente (hoje, o `change_seq` em texto). Se for anterior a `sync_purged_through_seq`, a resposta traz `resetRequired: true` e nenhuma alteração, e o cliente refaz a leitura sem marcador.
+- Não é bloqueado por `ACTIVE_HABIT_CHOICE_REQUIRED`.
+- Resposta `200`: `changes` (por `changeSeq` crescente, unindo hábitos, registros e marcações), `nextCursor`, `hasMore`, `resetRequired` e `account` (plano, limites, `activeHabitChoicePending`, `hiddenHabitCount`, `removalAt`).
+- Cada alteração traz `type` (`HABIT` ou `HABIT_LOG`), `id`, `changeSeq`, `version`, `removed` e o estado atual completo (campos de `HabitResponse` ou `LogResponse`), não a diferença. Remoções trazem `removed: true` e `reason` (`DELETED` ou `HIDDEN`).
+- Hábitos e registros ocultados não aparecem (só a marcação do hábito); registros de hábito excluído também não.
+
+### Envio: `POST /sync/changes`
+
+- Corpo `{ "items": [...] }` com 1 a 200 itens (acima disso, `400` `SYNC_BATCH_TOO_LARGE`), dentro do limite de corpo de 64 KB.
+- Os itens são processados **na ordem enviada**, cada um na sua transação, com as mesmas regras de `HabitService` e `HabitLogService` (limites com a linha da conta travada, validações, data do registro). Ordem recomendada ao cliente: exclusões de registros, hábitos (criar, alterar, arquivar ou reativar), registros, exclusões de hábitos.
+- Cada item tem `type`, `op` (`UPSERT` ou `DELETE`), `id`, `baseVersion` (ausente = criação) e `habit` ou `log` com os campos do recurso. O registro aceita `source` (inclui `NOTIFICATION`) e `declaredAt`.
+- A resposta traz um resultado por item, na mesma ordem: `outcome` `APPLIED` (com `version` e `changeSeq`), `CONFLICT` (`VERSION_CONFLICT` e o estado atual em `current`), `REFUSED` (com `code` e, para limites, `limit`) ou `GONE` (`HABIT_REMOVED`, com `reason`). Um item recusado não desfaz os outros.
+
+| Situação | Resultado |
+|---|---|
+| Id de hábito ocultado ou com marcação (qualquer `op`, verificado antes das linhas seguintes) | `GONE` com `reason` (`HIDDEN` ou `DELETED`); exceção: criação de id com marcação `DELETED` segue a linha seguinte. |
+| `UPSERT` sem `baseVersion`, id inexistente | Cria (apagando a marcação de mesmo id, se houver). Hábito com `archivedAt` nasce arquivado sem conferir o limite de ativos; sem `archivedAt`, confere. `APPLIED`. |
+| `UPSERT` sem `baseVersion`, id existe com **o mesmo conteúdo** | `APPLIED` com a versão atual (reenvio após resposta perdida). |
+| `UPSERT` sem `baseVersion`, id existe com conteúdo diferente | `CONFLICT` `VERSION_CONFLICT` com `current`. |
+| `UPSERT` ou `DELETE` com `baseVersion` igual à atual | Aplica; `version` + 1. Em hábito, mudar `archivedAt` segue as regras de arquivar e reativar (reativar confere o limite: `REFUSED` `PLAN_LIMIT_ACTIVE_HABITS`). |
+| `UPSERT` ou `DELETE` com `baseVersion` diferente da atual | `APPLIED` se o conteúdo enviado já é o atual (idempotência); senão `CONFLICT` `VERSION_CONFLICT` com `current`. |
+| `UPSERT` com `baseVersion` de entidade removida | `GONE` com `reason` pela marcação; sem marcação, `DELETED`. |
+| `DELETE` de entidade inexistente | `APPLIED` (idempotente). |
+| Registro de hábito inexistente, excluído ou ocultado | `GONE` `HABIT_REMOVED` com `reason`. |
+| Registro novo em hábito arquivado | Aceito se `declaredAt` for anterior ou igual a `archivedAt`; senão `REFUSED` `HABIT_ARCHIVED`. |
+| Limite diário ou de ativos | `REFUSED` com o `code` (`PLAN_LIMIT_DAILY_LOGS`, `PLAN_LIMIT_ACTIVE_HABITS`) e o `limit` atuais. |
+| Escolha do hábito pendente | `REFUSED` `ACTIVE_HABIT_CHOICE_REQUIRED`. |
+| Validação de campo, data muito no futuro, fuso inválido | `REFUSED` com o `code` já usado pela API (`LOG_DATE_TOO_FAR_IN_FUTURE`, `INVALID_TIMEZONE`, `INVALID_HABIT_SCHEDULE`, `VALIDATION_FAILED`). |
+
+- `declaredAt` é aceito do cliente na criação, limitado a `min(declaredAt, agora)`; ausente significa agora. Nunca muda na correção. Na correção, `source` é ignorado (vale o da criação).
+- "Mesmo conteúdo" compara os campos do contrato; para registros, sem `declaredAt`, `timezone` e `source`.
+
+### Migração do modo sem conta
+
+Usa o envio em lote, com as mesmas regras de [planos e limites](../../docs/produto/planos-e-limites.md#criar-conta-a-partir-do-modo-sem-conta): um ano de registros offline não caberia nos endpoints de gravação individual (120 requisições por minuto). O hábito não escolhido na migração é enviado já arquivado, com os registros declarados antes do arquivamento.
+
+### Hábitos ocultados
+
+Um hábito ocultado é enviado aos aparelhos como marcação de remoção `HIDDEN`, para que desapareça também da cópia local. Se a pessoa assinar novamente antes da remoção definitiva, o hábito e seus registros são reenviados.
 
 ## 14. Segurança e privacidade
 
@@ -259,7 +314,6 @@ Usada pelo aplicativo Android a partir da etapa 10; a web lê diretamente os rec
 
 - Pagamentos reais (etapa 13). Assinaturas compradas no Android provavelmente exigirão o sistema de cobrança da Google Play; a web exigirá um provedor de pagamento. A decisão fica para essa etapa.
 - Backup, importação e relatórios avançados (etapa 11).
-- Sincronização com o Android (etapa 10).
 - Envio de notificações pelo servidor (push).
 - Login com provedores externos.
 
@@ -269,7 +323,7 @@ Usada pelo aplicativo Android a partir da etapa 10; a web lê diretamente os rec
 - Serviço de envio de e-mail.
 - Teto de hábitos armazenados por conta.
 - Local de aplicação do limite de requisições (aplicação ou infraestrutura).
-- Prazo de retenção das marcações de exclusão e das cópias de segurança do provedor.
+- Prazo de retenção das cópias de segurança do provedor. (A retenção das marcações de remoção está decidida em 90 dias, configurável por `SYNC_TOMBSTONE_RETENTION`.)
 - Duração do período da assinatura simulada (padrão técnico de 30 dias, configurável por `SUBSCRIPTION_PERIOD`).
 - Origem oficial de produção para `CORS_ALLOWED_ORIGINS`.
 
@@ -280,4 +334,4 @@ Usada pelo aplicativo Android a partir da etapa 10; a web lê diretamente os rec
 - Cada resposta recebe `X-Request-Id` gerado pela API. O padrão de log inclui esse identificador e não registra senha, token, e-mail nem conteúdo de hábito.
 - `/actuator/health` é o endpoint de saúde público. Os demais endpoints Actuator não são públicos.
 - A recuperação de senha usa SMTP configurado por ambiente (`MAIL_HOST`, `MAIL_PORT`, credenciais e flags de autenticação/TLS, `MAIL_FROM` e `WEB_BASE_URL`); não há provedor externo específico escolhido. A confirmação de e-mail usa o mesmo SMTP; os avisos de remoção ainda não foram implementados. Limitação de requisições deve ser configurada na infraestrutura ou em etapa própria.
-- O MVP não implementa importação CSV, backup, sincronização, relatórios avançados, login externo, notificações push ou pagamento real. A compra Premium é sempre simulada.
+- A sincronização (seção 13) está especificada e entra por etapas na etapa 10; até a conclusão delas, o que ainda não existir no código segue como não implementado. O MVP não implementa importação CSV, backup, relatórios avançados, login externo, notificações push ou pagamento real. A compra Premium é sempre simulada.
