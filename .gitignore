@@ -41,3 +41,6 @@ replay_pid*
 .externalNativeBuild
 .cxx
 local.properties
+
+# Relatórios gerados localmente pelo Claude Code
+/.claude/reports/
