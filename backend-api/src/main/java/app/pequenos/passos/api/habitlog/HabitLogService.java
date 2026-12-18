@@ -129,6 +129,18 @@ public class HabitLogService {
         logRepository.delete(log);
     }
 
+    /** Whether the data describes what the log already is (declaredAt, timezone and source are not compared). */
+    public boolean hasSameContent(HabitLog log, LogData data) {
+        return log.getRecordDate().equals(data.date())
+                && log.getStatus() == data.status()
+                && (log.getQuantity() == null ? data.quantity() == null
+                        : data.quantity() != null && log.getQuantity().compareTo(data.quantity()) == 0)
+                && java.util.Objects.equals(log.getDurationMinutes(), data.durationMinutes())
+                && java.util.Objects.equals(log.getObservation(), normalizeObservation(data.observation()))
+                && java.util.Objects.equals(log.getOccurredAt(),
+                        data.occurredAt() == null ? null : data.occurredAt().truncatedTo(ChronoUnit.MICROS));
+    }
+
     private UserAccount findAccount(UUID accountId) {
         return accountRepository.findById(accountId).orElseThrow(this::unauthorized);
     }

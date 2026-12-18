@@ -58,20 +58,32 @@ public class HabitService {
 
     @Transactional
     public Habit create(UUID accountId, HabitData data) {
+        return create(accountId, data, null);
+    }
+
+    /**
+     * Creates a habit; a non-null {@code archivedAt} (sync migration) makes it born archived, so the active-habit
+     * limit is not checked, and the moment is kept up to the current time.
+     */
+    @Transactional
+    public Habit create(UUID accountId, HabitData data, Instant archivedAt) {
         AccountPlan plan = lockAccountAndGetPlan(accountId);
         UUID habitId = data.id() == null ? UUID.randomUUID() : data.id();
         if (habitRepository.existsById(habitId)) {
             throw new ApiException(HttpStatus.CONFLICT, "HABIT_ID_ALREADY_EXISTS",
                     "Não foi possível criar o hábito com o identificador informado.");
         }
-        long activeCount = habitRepository.countByAccountIdAndArchivedAtIsNullAndHiddenAtIsNull(accountId);
-        planLimitService.requireActiveHabitCapacity(plan, activeCount);
+        if (archivedAt == null) {
+            long activeCount = habitRepository.countByAccountIdAndArchivedAtIsNullAndHiddenAtIsNull(accountId);
+            planLimitService.requireActiveHabitCapacity(plan, activeCount);
+        }
         Schedule schedule = validateSchedule(data.frequency(), data.daysOfWeek());
         UserAccount account = getAccount(accountId);
         Habit habit = new Habit(habitId, account, normalize(data.name()), normalizeNullable(data.description()),
                 normalizeNullable(data.category()), normalizeNullable(data.unit()), data.goal(), schedule.frequency(),
                 schedule.daysOfWeekMask(), normalizeNullable(data.context()), data.preferredTime(),
                 data.startDate() == null ? LocalDate.now(ZoneId.of(account.getTimezone())) : data.startDate());
+        if (archivedAt != null) habit.archive(clampToNow(archivedAt));
         habit.registerChange(changeSequence.next(accountId));
         tombstones.clear(accountId, SyncTombstoneRepository.HABIT, habitId);
         Habit saved = habitRepository.save(habit);
@@ -84,16 +96,35 @@ public class HabitService {
 
     @Transactional
     public Habit update(UUID accountId, UUID habitId, HabitData data) {
-        lockAccountAndGetPlan(accountId);
+        return update(accountId, habitId, data, null, null);
+    }
+
+    /**
+     * Updates a habit. A non-null {@code archived} also moves the habit to that state in the same change (sync):
+     * reactivating checks the active-habit limit like {@link #unarchive}.
+     */
+    @Transactional
+    public Habit update(UUID accountId, UUID habitId, HabitData data, Boolean archived, Instant archivedAt) {
+        AccountPlan plan = lockAccountAndGetPlan(accountId);
         Habit habit = findOwnedHabitForUpdate(accountId, habitId);
         requireCurrentVersion(data.version(), habit);
         java.math.BigDecimal previousGoal = habit.getGoal();
         String previousUnit = habit.getUnit();
         Schedule schedule = validateSchedule(data.frequency(), data.daysOfWeek());
+        boolean reactivating = Boolean.FALSE.equals(archived) && habit.isArchived();
+        if (reactivating) {
+            planLimitService.requireActiveHabitCapacity(plan,
+                    habitRepository.countByAccountIdAndArchivedAtIsNullAndHiddenAtIsNull(accountId));
+        }
         habit.update(normalize(data.name()), normalizeNullable(data.description()), normalizeNullable(data.category()),
                 normalizeNullable(data.unit()), data.goal(), schedule.frequency(), schedule.daysOfWeekMask(),
                 normalizeNullable(data.context()), data.preferredTime(),
                 data.startDate() == null ? habit.getStartDate() : data.startDate());
+        if (Boolean.TRUE.equals(archived) && !habit.isArchived()) {
+            habit.archive(archivedAt == null ? Instant.now() : clampToNow(archivedAt));
+        } else if (reactivating) {
+            habit.unarchive(Instant.now());
+        }
         habit.registerChange(changeSequence.next(accountId));
         if (!sameGoal(previousGoal, habit.getGoal()) || !Objects.equals(previousUnit, habit.getUnit())) {
             Instant changedAt = habit.getUpdatedAt();
@@ -139,6 +170,28 @@ public class HabitService {
         tombstones.record(accountId, SyncTombstoneRepository.HABIT, habitId, SyncTombstoneRepository.DELETED,
                 habit.getVersion() + 1, changeSequence.next(accountId));
         habitRepository.delete(habit);
+    }
+
+    /** Whether the data describes what the habit already is (same fields and same archived state). */
+    public boolean hasSameContent(Habit habit, HabitData data, boolean archived) {
+        Schedule schedule = validateSchedule(data.frequency(), data.daysOfWeek());
+        return habit.getName().equals(normalize(data.name()))
+                && Objects.equals(habit.getDescription(), normalizeNullable(data.description()))
+                && Objects.equals(habit.getCategory(), normalizeNullable(data.category()))
+                && Objects.equals(habit.getUnit(), normalizeNullable(data.unit()))
+                && sameGoal(habit.getGoal(), data.goal())
+                && habit.getFrequency() == schedule.frequency()
+                && habit.getDaysOfWeekMask() == schedule.daysOfWeekMask()
+                && Objects.equals(habit.getContext(), normalizeNullable(data.context()))
+                && Objects.equals(habit.getPreferredTime(), data.preferredTime())
+                && (data.startDate() == null || data.startDate().equals(habit.getStartDate()))
+                && habit.isArchived() == archived;
+    }
+
+    private Instant clampToNow(Instant moment) {
+        Instant now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        Instant truncated = moment.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        return truncated.isAfter(now) ? now : truncated;
     }
 
     private void requireCurrentVersion(Long expectedVersion, Habit habit) {
