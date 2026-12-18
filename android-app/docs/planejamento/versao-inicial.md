@@ -4,22 +4,36 @@ Este documento organiza a implementação das etapas 9 e 10 do [roadmap](../../.
 
 ## Escopo deste plano
 
-Entra agora o que não depende de decisões de produto ou arquitetura difíceis de reverter:
+Os incrementos 1 a 8 não dependiam de decisões de produto ou arquitetura difíceis de reverter e estão **concluídos**. Os incrementos 9 a 17 acrescentam o modo com conta, decidido em 18/12 (D1), a revisar.
 
-| # | Incremento | Resultado |
-|---|---|---|
-| 1 | Projeto e tema | Projeto Gradle (Kotlin, Compose, Room, ViewModel, StateFlow, Coroutines) com Gradle Wrapper, tema da paleta sálvia e navegação inferior com Hoje, Hábitos, Registros e Mais. |
-| 2 | Domínio e persistência local | Entidades de hábito e registro no Room com UUID gerado no aparelho, data local e fuso, versão e estado de sincronização reservados para o modo com conta; regras puras de limites do plano gratuito, programação por dia da semana, resultado pela quantidade e relatório simples, com testes. |
-| 3 | Hábitos e Editar hábito | Listar, criar, editar, arquivar e excluir hábitos; mensagem neutra de limite; card de lembrete no editor (dados guardados, agendamento no incremento 7). |
-| 4 | Hoje e Detalhar | Seletor da semana, resumo do dia, cards com check, "Não fiz", desmarcar e a folha de complementação; convite para criar conta sem bloquear o registro. |
-| 5 | Registros | Períodos semana, mês e ano; filtro por hábito; estatísticas e gráfico de barras empilhadas; lista dos últimos dias. |
-| 6 | Mais (sem conta) | Explicação de que os dados ficam somente no aparelho, estado de sincronização "sem conta" e preferência de abrir a complementação após o registro pela notificação. |
-| 7 | Notificações e registro rápido | Lembretes por hábito, ações Cumpri, Não cumpri e Adiar, idempotência, reagendamento após reinicialização e permissão de notificações, conforme os 10 critérios do [MVP](mvp-notificacoes-e-registro-rapido.md). |
+| # | Incremento | Situação | Resultado |
+|---|---|---|---|
+| 1 | Projeto e tema | Concluído | Projeto Gradle (Kotlin, Compose, Room, ViewModel, StateFlow, Coroutines) com Gradle Wrapper, tema da paleta sálvia e navegação inferior com Hoje, Hábitos, Registros e Mais. |
+| 2 | Domínio e persistência local | Concluído | Entidades de hábito e registro no Room com UUID gerado no aparelho, data local e fuso, versão e estado de sincronização reservados para o modo com conta; regras puras de limites do plano gratuito, programação por dia da semana, resultado pela quantidade e relatório simples, com testes. |
+| 3 | Hábitos e Editar hábito | Concluído | Listar, criar, editar, arquivar e excluir hábitos; mensagem neutra de limite; card de lembrete no editor. |
+| 4 | Hoje e Detalhar | Concluído | Seletor da semana, resumo do dia, cards com check, "Não fiz", desmarcar e a folha de complementação; convite para criar conta sem bloquear o registro. |
+| 5 | Registros | Concluído | Períodos semana, mês e ano; filtro por hábito; estatísticas e gráfico de barras empilhadas; lista dos últimos dias. |
+| 6 | Mais (sem conta) | Concluído | Explicação de que os dados ficam somente no aparelho, estado de sincronização "sem conta" e preferência de abrir a complementação após o registro pela notificação. |
+| 7 | Notificações e registro rápido | Concluído | Lembretes por hábito, ações Cumpri, Não cumpri e Adiar, idempotência, reagendamento após reinicialização e permissão de notificações, conforme os 10 critérios do [MVP](mvp-notificacoes-e-registro-rapido.md). |
+| 8 | Edição rápida, remover vários e tabela de dados | Concluído | Edição rápida de dias e meta no card, exclusão de vários hábitos e tabela de dados recolhível em Registros. |
+| 9 | Rede e sessão | Pendente | Cliente HTTP, JSON, erros da API, armazenamento cifrado de tokens e chamadas de autenticação. |
+| 10 | Banco por modo e estado de sincronização | Pendente | Um banco por modo; `serverVersion`, pendências e exclusão como marca no modo conta. |
+| 11 | Telas de acesso | Pendente | Entrar, criar conta, confirmar e-mail e recuperar senha, a partir de Mais e Hoje. |
+| 12 | Motor de sincronização | Pendente | Envio em lote, recebimento incremental, pendências e WorkManager. |
+| 13 | Migração do modo sem conta | Pendente | Perguntar e levar hábitos e registros locais para a conta. |
+| 14 | Mais com conta | Pendente | Estado e pendências da sincronização, sair da conta e excluir conta. |
+| 15 | Assinatura, limites premium e escolha do hábito | Pendente | Assinar, cancelar, limites do premium e tela de escolha após o fim do premium. |
+| 16 | Meus dados (LGPD) | Pendente | Solicitar, acompanhar e salvar o CSV. |
+| 17 | Validação integrada | Pendente | Mesmo hábito acompanhado pelo Android e pela web, de ponta a ponta. |
 
-## Fora deste plano, aguardando decisão
+Os incrementos 9 a 17 seguem as restrições de [modo com conta e sincronização](../arquitetura/modo-conta-e-sincronizacao.md); o contrato do servidor está na [especificação da API](../../../backend-api/docs/especificacao.md#13-sincronização). O backend implementa o contrato em etapas próprias e paralelas, e os incrementos 9 a 16 são escritos contra o contrato com servidor simulado; o 17 espera as duas trilhas.
 
-- **Modo com conta, sincronização e migração do modo sem conta.** A API ainda não implementa `/sync/changes` (seção 17 da [especificação da API](../../../backend-api/docs/especificacao.md)), e as regras de migração, saída da conta e conflitos estão marcadas como proposta a validar. O modelo local já nasce preparado (UUID do cliente, versão e estado de sincronização), para que a sincronização seja acrescentada sem migração de dados.
-- **Telas de acesso e assinatura.** Dependem do modo com conta.
+## Fora deste plano
+
+- Editar perfil e trocar senha no aplicativo (feitos pela web).
+- Backup e importação, relatórios avançados (etapa 11) e pagamentos reais (etapa 13).
+- Links do e-mail abrindo o aplicativo, login com Google e push do servidor.
+- Sincronizar lembretes ou preferências; várias contas no mesmo aparelho.
 
 ## Validação de cada incremento
 
