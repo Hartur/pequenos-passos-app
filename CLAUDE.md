@@ -15,8 +15,8 @@ As regras do projeto ficam no `AGENTS.md`, importado acima. Este arquivo acresce
 | `web-app/` | `npm start` | servidor em http://localhost:4200, com `/api` encaminhado para a porta 8080 |
 | `web-app/` | `npm test -- --watch=false` | testes unitários (Vitest) |
 | `web-app/` | `npm run build` | build de produção |
-
-A pasta `android-app/` ainda não tem projeto, apenas documentação.
+| `android-app/` | `./gradlew build` | compilar, testar e rodar o lint (JDK e Android SDK instalados; `local.properties` com `sdk.dir`) |
+| `android-app/` | `./gradlew test` | testes unitários |
 
 ## Cuidados
 
