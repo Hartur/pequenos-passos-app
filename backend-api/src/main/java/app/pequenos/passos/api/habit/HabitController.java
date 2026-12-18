@@ -77,7 +77,7 @@ public class HabitController {
         return ResponseEntity.noContent().build();
     }
 
-    private static HabitResponse toResponse(Habit habit) {
+    public static HabitResponse toResponse(Habit habit) {
         List<Integer> daysOfWeek = new ArrayList<>();
         for (int day = 1; day <= 7; day++) {
             if ((habit.getDaysOfWeekMask() & (1 << (day - 1))) != 0) daysOfWeek.add(day);

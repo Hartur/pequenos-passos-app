@@ -11,6 +11,14 @@ import org.springframework.data.repository.query.Param;
 public interface HabitLogRepository extends JpaRepository<HabitLog, UUID> {
     List<HabitLog> findByAccountIdOrderByRecordDateAscCreatedAtAsc(UUID accountId);
 
+    Optional<HabitLog> findByIdAndAccountId(UUID id, UUID accountId);
+
+    /** Logs of visible habits changed after the cursor, oldest change first. */
+    @Query("select log from HabitLog log where log.accountId = :accountId and log.changeSeq > :afterSeq " +
+            "and log.habit.hiddenAt is null order by log.changeSeq asc")
+    List<HabitLog> findChangedVisible(@Param("accountId") UUID accountId, @Param("afterSeq") long afterSeq,
+            org.springframework.data.domain.Pageable page);
+
     Optional<HabitLog> findByIdAndAccountIdAndHabitId(UUID id, UUID accountId, UUID habitId);
 
     List<HabitLog> findByAccountIdAndHabitIdAndRecordDateBetweenOrderByRecordDateAscCreatedAtAsc(

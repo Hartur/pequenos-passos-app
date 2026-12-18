@@ -16,6 +16,15 @@ public interface HabitRepository extends JpaRepository<Habit, UUID> {
 
     List<Habit> findByAccountIdAndHiddenAtIsNullOrderByArchivedAtAscCreatedAtAsc(UUID accountId);
 
+    /** Includes hidden habits; used by the sync push to tell "hidden" from "absent". */
+    Optional<Habit> findByIdAndAccountId(UUID id, UUID accountId);
+
+    /** Visible habits changed after the cursor, oldest change first (hidden ones travel as tombstones). */
+    @Query("select habit from Habit habit where habit.account.id = :accountId and habit.changeSeq > :afterSeq " +
+            "and habit.hiddenAt is null order by habit.changeSeq asc")
+    List<Habit> findChangedVisible(@Param("accountId") UUID accountId, @Param("afterSeq") long afterSeq,
+            org.springframework.data.domain.Pageable page);
+
     Optional<Habit> findByIdAndAccountIdAndHiddenAtIsNull(UUID id, UUID accountId);
 
     Optional<Habit> findByIdAndAccountIdAndArchivedAtIsNullAndHiddenAtIsNull(UUID id, UUID accountId);

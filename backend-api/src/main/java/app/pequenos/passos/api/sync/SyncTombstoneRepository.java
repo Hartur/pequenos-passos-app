@@ -1,5 +1,7 @@
 package app.pequenos.passos.api.sync;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -34,4 +36,26 @@ public class SyncTombstoneRepository {
                 "DELETE FROM app.sync_tombstone WHERE account_id = ? AND entity_type = ? AND entity_id = ?",
                 accountId, entityType, entityId);
     }
+
+    /** The marker of one entity, if any. */
+    public Optional<Tombstone> find(UUID accountId, String entityType, UUID entityId) {
+        return jdbcTemplate.query("""
+                SELECT entity_type, entity_id, reason, version, change_seq FROM app.sync_tombstone
+                WHERE account_id = ? AND entity_type = ? AND entity_id = ?
+                """, (rs, row) -> new Tombstone(rs.getString("entity_type"), (UUID) rs.getObject("entity_id"),
+                rs.getString("reason"), rs.getLong("version"), rs.getLong("change_seq")),
+                accountId, entityType, entityId).stream().findFirst();
+    }
+
+    /** Markers with a change number above {@code afterSeq}, oldest first. */
+    public List<Tombstone> findAfter(UUID accountId, long afterSeq, int limit) {
+        return jdbcTemplate.query("""
+                SELECT entity_type, entity_id, reason, version, change_seq FROM app.sync_tombstone
+                WHERE account_id = ? AND change_seq > ? ORDER BY change_seq LIMIT ?
+                """, (rs, row) -> new Tombstone(rs.getString("entity_type"), (UUID) rs.getObject("entity_id"),
+                rs.getString("reason"), rs.getLong("version"), rs.getLong("change_seq")),
+                accountId, afterSeq, limit);
+    }
+
+    public record Tombstone(String entityType, UUID entityId, String reason, long version, long changeSeq) { }
 }

@@ -62,7 +62,7 @@ public class HabitLogController {
         return ResponseEntity.noContent().build();
     }
 
-    private static LogResponse toResponse(HabitLog log) {
+    public static LogResponse toResponse(HabitLog log) {
         return new LogResponse(log.getId(), log.getHabit().getId(), log.getRecordDate(), log.getStatus(),
                 log.getQuantity(), log.getDurationMinutes(), log.getObservation(), log.getSource(),
                 log.getDeclaredAt(), log.getOccurredAt(), log.getCreatedAt(), log.getUpdatedAt(), log.getVersion());
