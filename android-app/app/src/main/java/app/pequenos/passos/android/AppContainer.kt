@@ -188,7 +188,7 @@ class AppContainer(context: Context) {
     fun planGateway(scope: ModeScope) =
         AppPlanGateway(
             subscriptionApi, scope.database.syncMetaDao(),
-            combine(scope.database.habitDao().observePendingCount(), scope.database.habitLogDao().observePendingCount()) { h, l -> h + l },
+            combine(scope.database.habitDao().observeUnsyncedCount(), scope.database.habitLogDao().observeUnsyncedCount()) { h, l -> h + l },
             syncController::syncNow,
         ) { accountExit.signOut() }
 

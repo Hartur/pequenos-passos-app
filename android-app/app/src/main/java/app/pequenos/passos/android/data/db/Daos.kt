@@ -40,6 +40,10 @@ interface HabitDao {
     @Query("SELECT COUNT(*) FROM habit WHERE syncState = 'PENDING'")
     fun observePendingCount(): Flow<Int>
 
+    /** O que a conta ainda não tem: pendente ou recusado (`BLOCKED`, mesmo com o aviso dispensado). Sair descarta tudo isso. */
+    @Query("SELECT COUNT(*) FROM habit WHERE syncState IN ('PENDING', 'BLOCKED')")
+    fun observeUnsyncedCount(): Flow<Int>
+
     /** Sincronização: inclui marcas de remoção, que as demais consultas escondem. */
     @Query("SELECT * FROM habit WHERE id = :id")
     suspend fun getByIdIncludingDeleted(id: UUID): HabitEntity?
@@ -101,6 +105,10 @@ interface HabitLogDao {
 
     @Query("SELECT COUNT(*) FROM habit_log WHERE syncState = 'PENDING'")
     fun observePendingCount(): Flow<Int>
+
+    /** O que a conta ainda não tem: pendente ou recusado (`BLOCKED`, mesmo com o aviso dispensado). Sair descarta tudo isso. */
+    @Query("SELECT COUNT(*) FROM habit_log WHERE syncState IN ('PENDING', 'BLOCKED')")
+    fun observeUnsyncedCount(): Flow<Int>
 
     @Query("SELECT * FROM habit_log WHERE syncState = 'PENDING' ORDER BY declaredAt, id")
     suspend fun getPending(): List<HabitLogEntity>

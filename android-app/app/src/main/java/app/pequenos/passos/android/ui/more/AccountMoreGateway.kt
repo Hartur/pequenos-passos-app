@@ -43,7 +43,7 @@ interface AccountMoreGateway {
     val status: Flow<SyncStatus>
     val lastSyncAt: Flow<Instant?>
 
-    /** Alterações locais ainda não enviadas (as que seriam descartadas ao sair). */
+    /** Alterações locais que a conta ainda não tem, pendentes ou recusadas (as que seriam descartadas ao sair). */
     val unsyncedCount: Flow<Int>
     val issues: Flow<List<SyncIssue>>
 
@@ -62,7 +62,7 @@ class AppAccountMoreGateway(
     private val exit: AccountExit,
 ) : AccountMoreGateway {
     override val lastSyncAt = database.syncMetaDao().observe().map { it?.lastSyncAt }
-    override val unsyncedCount = combine(database.habitDao().observePendingCount(), database.habitLogDao().observePendingCount()) { h, l -> h + l }
+    override val unsyncedCount = combine(database.habitDao().observeUnsyncedCount(), database.habitLogDao().observeUnsyncedCount()) { h, l -> h + l }
     override val issues = database.syncMetaDao().observeIssues().map { list -> list.map(::toIssue) }
 
     override suspend fun syncNow() = sync()

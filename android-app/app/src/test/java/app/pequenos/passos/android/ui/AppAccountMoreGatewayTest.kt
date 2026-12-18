@@ -100,6 +100,13 @@ class AppAccountMoreGatewayTest {
         assertEquals(2, gateway.unsyncedCount.first())
     }
 
+    @Test fun `unsynced count also includes refused items, which sign out discards even after the notice was dismissed`() = runBlocking {
+        val blocked = habitRow(state = app.pequenos.passos.android.domain.model.SyncState.BLOCKED)
+        db.habitDao().insert(blocked)
+        db.habitLogDao().insert(logRow(blocked.id, state = app.pequenos.passos.android.domain.model.SyncState.BLOCKED))
+        assertEquals(2, gateway.unsyncedCount.first())
+    }
+
     @Test fun `last sync comes from the account state`() = runBlocking {
         assertNull(gateway.lastSyncAt.first())
         db.syncMetaDao().put(SyncMetaEntity(lastSyncAt = NOW))
