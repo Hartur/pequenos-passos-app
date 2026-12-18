@@ -46,18 +46,36 @@ import app.pequenos.passos.android.ui.theme.PpColors
 import app.pequenos.passos.android.ui.theme.PpShapes
 
 @Composable
-fun MoreRoute(viewModel: MoreViewModel, onCreateAccount: () -> Unit = {}, onSignIn: () -> Unit = {}) {
+fun MoreRoute(
+    viewModel: MoreViewModel,
+    onCreateAccount: () -> Unit = {},
+    onSignIn: () -> Unit = {},
+    /** No modo conta: sincronização, pendências e saída da conta no lugar do convite. */
+    account: AccountMoreViewModel? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
     }
     val notificationsEnabled by rememberNotificationsEnabled()
-    MoreScreen(
-        state, version, viewModel::setOpenDetailsAfterNotification,
-        notificationsOff = state.remindersActive && !notificationsEnabled,
-        onCreateAccount = onCreateAccount, onSignIn = onSignIn,
-    )
+    if (account == null) {
+        MoreScreen(
+            state, version, viewModel::setOpenDetailsAfterNotification,
+            notificationsOff = state.remindersActive && !notificationsEnabled,
+            onCreateAccount = onCreateAccount, onSignIn = onSignIn,
+        )
+    } else {
+        val accountState by account.state.collectAsStateWithLifecycle()
+        MoreScreen(
+            state, version, viewModel::setOpenDetailsAfterNotification,
+            notificationsOff = state.remindersActive && !notificationsEnabled,
+            accountMode = true,
+            accountSync = { AccountSyncSection(accountState, account::syncNow, onSignIn, account::dismissIssue) },
+            accountActions = { AccountActionsSection(accountState, account::requestSignOut, account::requestDelete) },
+        )
+        AccountExitDialogs(accountState, account)
+    }
 }
 
 @Composable
@@ -70,6 +88,10 @@ fun MoreScreen(
     notificationsOff: Boolean = false,
     onCreateAccount: () -> Unit = {},
     onSignIn: () -> Unit = {},
+    /** Modo conta: sem aviso de "somente no aparelho" nem convite; o plano mostra "Com conta". */
+    accountMode: Boolean = false,
+    accountSync: @Composable () -> Unit = {},
+    accountActions: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -80,10 +102,15 @@ fun MoreScreen(
             stringResource(R.string.nav_more), style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() },
         )
-        DeviceCard()
-        PlanCard(state)
-        SyncRow()
-        AccountInviteCard(stringResource(R.string.more_invite_title), stringResource(R.string.more_invite_body), onCreateAccount, onSignIn)
+        if (accountMode) {
+            PlanCard(state, accountMode = true)
+            accountSync()
+        } else {
+            DeviceCard()
+            PlanCard(state)
+            SyncRow()
+            AccountInviteCard(stringResource(R.string.more_invite_title), stringResource(R.string.more_invite_body), onCreateAccount, onSignIn)
+        }
         if (notificationsOff) NotificationsOffNote()
         Column(
             modifier = Modifier.fillMaxWidth().clip(PpShapes.GroupedList).background(PpColors.Surface, PpShapes.GroupedList)
@@ -106,6 +133,7 @@ fun MoreScreen(
                 }
             }
         }
+        if (accountMode) accountActions()
     }
 }
 
@@ -121,7 +149,7 @@ private fun DeviceCard() {
 }
 
 @Composable
-private fun PlanCard(state: MoreUiState) {
+private fun PlanCard(state: MoreUiState, accountMode: Boolean = false) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(PpShapes.Card).background(PpColors.BrandDark, PpShapes.Card).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -132,7 +160,7 @@ private fun PlanCard(state: MoreUiState) {
                 style = MaterialTheme.typography.titleMedium, color = PpColors.PageBackground, modifier = Modifier.weight(1f),
             )
             Text(
-                stringResource(R.string.plan_free_no_account), style = MaterialTheme.typography.labelMedium, color = PpColors.BrandDark,
+                stringResource(if (accountMode) R.string.more_plan_account else R.string.plan_free_no_account), style = MaterialTheme.typography.labelMedium, color = PpColors.BrandDark,
                 modifier = Modifier.clip(PpShapes.Tag).background(PpColors.SageLight).padding(horizontal = 10.dp, vertical = 3.dp),
             )
         }

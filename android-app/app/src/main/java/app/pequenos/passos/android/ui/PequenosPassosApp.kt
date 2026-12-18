@@ -36,6 +36,9 @@ import app.pequenos.passos.android.ui.navigation.Destination
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.pequenos.passos.android.data.db.DataScopeKey
+import app.pequenos.passos.android.ui.more.AccountMoreViewModel
+import app.pequenos.passos.android.ui.more.AppAccountMoreGateway
 import app.pequenos.passos.android.ui.more.MoreRoute
 import app.pequenos.passos.android.ui.more.MoreViewModel
 import app.pequenos.passos.android.ui.records.RecordsRoute
@@ -131,8 +134,20 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
                 val vm = viewModel<MoreViewModel>(factory = viewModelFactory {
                     initializer { MoreViewModel(container.habitRepository, container.preferencesRepository, container.planLimits) }
                 })
+                // No modo conta, a tela ganha sincronização, pendências e a saída da conta.
+                val scope = container.modeHolder.current
+                val account = if (scope.key is DataScopeKey.Account) {
+                    viewModel<AccountMoreViewModel>(factory = viewModelFactory {
+                        initializer { AccountMoreViewModel(AppAccountMoreGateway(
+                            scope.database, container.syncController.status, container.syncController::syncNow, container.accountExit,
+                        )) }
+                    })
+                } else {
+                    null
+                }
                 MoreRoute(
                     vm,
+                    account = account,
                     onCreateAccount = { navController.navigate(AuthRoutes.REGISTER) },
                     onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
                 )
