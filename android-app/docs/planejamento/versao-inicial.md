@@ -23,7 +23,7 @@ Os incrementos 1 a 8 não dependiam de decisões de produto ou arquitetura difí
 | 13 | Migração do modo sem conta | Concluído | Depois de entrar e da primeira leitura da conta, pergunta e leva hábitos e registros locais para a conta como pendentes de envio; o banco sem conta só é esvaziado depois da cópia. |
 | 14 | Mais com conta | Concluído | Estado e pendências da sincronização, sair da conta e excluir conta. |
 | 15 | Assinatura, limites premium e escolha do hábito | Concluído | Assinar, cancelar, limites do premium e tela de escolha após o fim do premium. |
-| 16 | Meus dados (LGPD) | Pendente | Solicitar, acompanhar e salvar o CSV. |
+| 16 | Meus dados (LGPD) | Concluído | Solicitar, acompanhar e salvar o arquivo (ZIP de CSVs) onde a pessoa escolher, a partir de Mais e da tela de escolha do hábito. |
 | 17 | Validação integrada | Pendente | Mesmo hábito acompanhado pelo Android e pela web, de ponta a ponta. |
 
 Os incrementos 9 a 17 seguem as restrições de [modo com conta e sincronização](../arquitetura/modo-conta-e-sincronizacao.md); o contrato do servidor está na [especificação da API](../../../backend-api/docs/especificacao.md#13-sincronização). O backend implementa o contrato em etapas próprias e paralelas, e os incrementos 9 a 16 são escritos contra o contrato com servidor simulado; o 17 espera as duas trilhas.
