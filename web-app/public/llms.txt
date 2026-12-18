@@ -1,0 +1,48 @@
+# Pequenos Passos
+
+> Pequenos Passos é um aplicativo web gratuito, em português, para acompanhar hábitos e metas pessoais. A pessoa escolhe qualquer hábito (leitura, exercício, estudo, meditação, sono, idiomas, instrumento musical ou outro), define uma meta pequena e realista, registra o que fez em poucos toques e vê o progresso em gráficos semanais, mensais e anuais, sem culpa quando a rotina não é perfeita.
+
+Pequenos Passos ajuda a começar pequeno, enxergar o progresso e continuar evoluindo. Funciona no navegador, no celular e no computador, com uma conta gratuita. Um aplicativo Android, com uso offline sem conta, está planejado para uma etapa posterior.
+
+Diferenciais:
+
+- **Qualquer hábito:** não há lista fechada de hábitos; exemplos ajudam, mas a pessoa decide o que acompanhar.
+- **Metas realistas:** cada hábito pode ter meta de quantidade em uma unidade própria (minutos, páginas, quilômetros, repetições etc.) e dias da semana programados.
+- **Registro honesto:** distingue realizado, parcialmente realizado, não realizado e sem registro. Um dia sem registro não é tratado como falha, e "Não fiz" é registrado sem tom de culpa.
+- **Pausas não apagam o progresso:** não há contagem regressiva nem punição por interrupções; o produto apoia a retomada.
+- **Base em pesquisa:** as decisões seguem estudos sobre formação de hábitos e prática deliberada, sem prometer prazos universais como "21 dias para formar um hábito" ou "10.000 horas para ser especialista".
+- **Privacidade:** a pessoa pode baixar todos os seus dados em CSV (direito de acesso da LGPD) e excluir a conta com todos os dados a qualquer momento.
+
+## Funcionalidades
+
+- [Hoje](/hoje): lista os hábitos programados para o dia, com seletor de dias da semana, resumo de concluídos e registro rápido como completo, parcial ou não feito, informando quanto foi feito na unidade da meta.
+- [Hábitos](/habitos): cadastro, edição e arquivamento de hábitos, com nome, categoria com cor e ícone, meta, unidade e dias da semana; permite remover vários de uma vez.
+- **Detalhes do hábito** (a partir de Hábitos): histórico completo dos registros de cada hábito, inclusive dos arquivados, com data, status, quantidade e observação.
+- [Registros](/registros): relatório simples com gráfico de frequência por período semanal, mensal ou anual, conclusões completas, parciais e taxa de conclusão, para todos os hábitos ou um só.
+- [Mais](/mais): perfil (nome e fuso horário), troca de senha, assinatura, solicitação dos dados em CSV, saída e exclusão da conta.
+
+## Planos
+
+- **Gratuito:** 1 hábito ativo, 1 registro por dia, relatório simples, dados salvos na conta e acessíveis de qualquer navegador.
+- [Premium](/assinatura): até 30 hábitos ativos e até 5 registros por hábito por dia. Na fase atual, a contratação usa pagamento simulado: nenhuma cobrança é feita.
+- Quando o premium termina, a pessoa escolhe 1 hábito para continuar; os demais ficam guardados por 3 meses, para uma eventual nova assinatura, antes de serem removidos.
+
+## Conta e acesso
+
+- [Criar conta](/cadastro): cadastro gratuito com nome, e-mail e senha; o e-mail é confirmado por um código de 5 números.
+- [Entrar](/entrar): acesso à conta com e-mail e senha.
+- [Recuperar senha](/recuperar-senha): envio de código e link por e-mail para redefinir a senha.
+
+## Perguntas frequentes
+
+- **O Pequenos Passos é gratuito?** Sim. O plano gratuito acompanha 1 hábito sem custo. O premium amplia o número de hábitos e de registros por dia.
+- **Preciso instalar algo?** Não. Basta um navegador, no celular ou no computador.
+- **Quais hábitos posso acompanhar?** Qualquer um: ler, correr, estudar, meditar, dormir melhor, beber água, praticar um idioma ou um instrumento, entre outros.
+- **E se eu falhar alguns dias?** Dias sem registro não contam como falha, e pausas não apagam o histórico. O app ajuda a retomar.
+- **Em quanto tempo um hábito se forma?** Não existe prazo universal. Estudos mostram grande variação entre pessoas, de semanas a vários meses; por isso o app permite acompanhar pelo tempo que for preciso.
+- **Posso levar meus dados?** Sim. Qualquer conta pode solicitar seus dados em CSV, legível em planilhas.
+
+## Optional
+
+- **In English:** Pequenos Passos ("Small Steps") is a free, Portuguese-language web habit tracker. Users track any habit with small, realistic goals, log done, partly done or not done, and see weekly, monthly and yearly progress charts. Missing days are never counted as failures. Free plan: 1 habit; premium: up to 30 habits.
+- Referências científicas usadas no produto: Lally et al. (2010), *How are habits formed* ([DOI](https://doi.org/10.1002/ejsp.674)); revisão sistemática *Time to Form a Habit* (2024) ([PubMed](https://pubmed.ncbi.nlm.nih.gov/39685110/)); Ericsson, Krampe e Tesch-Römer (1993) sobre prática deliberada ([DOI](https://doi.org/10.1037/0033-295X.100.3.363)).
