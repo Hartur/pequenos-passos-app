@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,9 +119,9 @@ fun TodayHabitCard(
                     )
                 }
             }
-            if (logLimit > 1) {
+            if (logLimit > 1 && item.logs.isNotEmpty()) {
                 Text(
-                    stringResource(R.string.today_logs_count, item.logs.size, logLimit),
+                    pluralStringResource(R.plurals.today_logs_count, item.logs.size, item.logs.size),
                     style = MaterialTheme.typography.bodySmall, color = PpColors.TextSecondary,
                 )
             }

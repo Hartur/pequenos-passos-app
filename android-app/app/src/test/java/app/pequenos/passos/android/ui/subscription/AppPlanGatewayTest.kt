@@ -16,6 +16,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -45,7 +46,7 @@ class AppPlanGatewayTest {
         val store = SessionStore(File(folder.root, "session.bin"), FakeTokenCipher())
         store.signIn(Tokens("ACCESS", "REFRESH"))
         db = inMemoryDatabase()
-        gateway = AppPlanGateway(SubscriptionApi(ApiClient(server.url("/api/v1/"), store)), db.syncMetaDao(), { syncs++; syncOutcome }) { exits++ }
+        gateway = AppPlanGateway(SubscriptionApi(ApiClient(server.url("/api/v1/"), store)), db.syncMetaDao(), flowOf(0), { syncs++; syncOutcome }) { exits++ }
     }
 
     @After fun tearDown() {

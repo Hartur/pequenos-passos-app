@@ -149,4 +149,20 @@ class PlanFollowsAccountTest {
         flow.value = 30
         assertEquals(30, withTimeout(10_000) { vm.state.first { it.activeLimit == 30 } }.activeLimit)
     }
+
+    @Test fun todayShowsEveryLogOfTheDayInPremiumAndActsOnlyOnTheLatestOne() = runBlocking {
+        savePlan(premium = true)
+        val habit = newHabit("Leitura")
+        // Dois registros do dia, por exemplo criados na web.
+        assertTrue(log(habit) is LogResult.Saved)
+        assertTrue(log(habit) is LogResult.Saved)
+        val vm = TodayViewModel(habits, logs, MutableStateFlow(PlanLimits.PREMIUM), clock)
+        val item = withTimeout(10_000) { vm.state.first { !it.loading && it.items.isNotEmpty() } }.items.single()
+        assertEquals(2, item.logs.size)
+        // Desmarcar atua só no registro mais recente (o outro fica) e nenhuma ação da tela cria um terceiro.
+        vm.toggle(habit)
+        withTimeout(10_000) { vm.state.first { it.items.singleOrNull()?.logs?.size == 1 } }
+        assertEquals(1, logs.logsOn(habit, day).size)
+        assertEquals(PlanLimits.PREMIUM.logsPerHabitPerDay, vm.state.value.logLimit)
+    }
 }

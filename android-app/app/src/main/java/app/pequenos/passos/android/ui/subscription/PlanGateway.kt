@@ -44,6 +44,9 @@ interface ChoiceGateway {
     /** Há escolha pendente, segundo a última sincronização. */
     val pending: Flow<Boolean>
 
+    /** Alterações locais ainda não enviadas (as que seriam descartadas ao sair). Enquanto a escolha está pendente, a API as recusa. */
+    val unsyncedCount: Flow<Int>
+
     /** Lê os candidatos. Se a conta já não está pendente (resolvida em outro lugar), o aparelho se atualiza. */
     suspend fun loadChoice(): ChoiceInfo
 
@@ -60,6 +63,7 @@ interface ChoiceGateway {
 class AppPlanGateway(
     private val api: SubscriptionApi,
     private val meta: SyncMetaDao,
+    override val unsyncedCount: Flow<Int>,
     private val sync: suspend () -> SyncOutcome,
     private val exit: suspend () -> Unit,
 ) : SubscriptionGateway, ChoiceGateway {

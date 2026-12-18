@@ -22,6 +22,8 @@ data class ChoiceUiState(
     val saving: Boolean = false,
     val saveError: ChoiceError? = null,
     val signOutDialog: Boolean = false,
+    /** Alterações ainda não sincronizadas: sair as descarta, e o aviso diz quantas são. */
+    val unsynced: Int = 0,
     /** A escolha foi registrada (ou já estava resolvida): a tela segue assim que o aparelho se atualizar. */
     val chosen: Boolean = false,
 ) {
@@ -36,7 +38,10 @@ class ChoiceViewModel(private val gateway: ChoiceGateway) : ViewModel() {
     private val _state = MutableStateFlow(ChoiceUiState())
     val state: StateFlow<ChoiceUiState> = _state
 
-    init { load() }
+    init {
+        load()
+        viewModelScope.launch { gateway.unsyncedCount.collect { count -> _state.update { it.copy(unsynced = count) } } }
+    }
 
     fun load() {
         _state.update { it.copy(loading = true, loadError = null) }

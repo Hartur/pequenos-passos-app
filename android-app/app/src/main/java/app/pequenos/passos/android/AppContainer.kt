@@ -174,7 +174,11 @@ class AppContainer(context: Context) {
 
     /** Assinatura e escolha do hábito sobre o banco da conta de [scope]. */
     fun planGateway(scope: ModeScope) =
-        AppPlanGateway(subscriptionApi, scope.database.syncMetaDao(), syncController::syncNow) { accountExit.signOut() }
+        AppPlanGateway(
+            subscriptionApi, scope.database.syncMetaDao(),
+            combine(scope.database.habitDao().observePendingCount(), scope.database.habitLogDao().observePendingCount()) { h, l -> h + l },
+            syncController::syncNow,
+        ) { accountExit.signOut() }
 
     /** Sair da conta e excluir a conta: sessão, banco da conta, trabalho em segundo plano e lembretes. */
     val accountExit: AccountExit by lazy {

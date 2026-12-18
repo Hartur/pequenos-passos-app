@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -103,8 +104,20 @@ fun ChoiceRoute(viewModel: ChoiceViewModel, onSubscribeAgain: () -> Unit, onSign
         AlertDialog(
             onDismissRequest = viewModel::dismissSignOut,
             title = { Text(stringResource(R.string.account_sign_out_title)) },
-            text = { Text(stringResource(R.string.account_sign_out_body)) },
-            confirmButton = { TextButton(onClick = viewModel::confirmSignOut) { Text(stringResource(R.string.account_sign_out_confirm), color = PpColors.BrandDark) } },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (s.unsynced > 0) Text(pluralStringResource(R.plurals.account_sign_out_pending, s.unsynced, s.unsynced))
+                    Text(stringResource(R.string.account_sign_out_body))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmSignOut) {
+                    Text(
+                        stringResource(if (s.unsynced > 0) R.string.account_sign_out_anyway else R.string.account_sign_out_confirm),
+                        color = if (s.unsynced > 0) PpColors.Destructive else PpColors.BrandDark,
+                    )
+                }
+            },
             dismissButton = { TextButton(onClick = viewModel::dismissSignOut) { Text(stringResource(R.string.cancel)) } },
             containerColor = PpColors.Surface,
         )

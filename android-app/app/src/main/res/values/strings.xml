@@ -453,6 +453,9 @@
     <string name="choice_error_expired">Sua sessão expirou. Entre novamente para escolher o hábito.</string>
     <string name="notification_choice_text">Escolha o hábito do plano gratuito para voltar a registrar. Toque para abrir.</string>
     <string name="auth_error_different_account">Este e-mail não é o da conta que está neste aparelho, então não foi possível entrar. Para usar outra conta, saia da atual em Mais; as alterações ainda não sincronizadas aqui serão descartadas.</string>
-    <string name="today_logs_count">%1$d de %2$d registros neste dia</string>
+    <plurals name="today_logs_count">
+        <item quantity="one">%d registro neste dia</item>
+        <item quantity="other">%d registros neste dia</item>
+    </plurals>
     <string name="limit_see_premium">Ver Premium</string>
 </resources>

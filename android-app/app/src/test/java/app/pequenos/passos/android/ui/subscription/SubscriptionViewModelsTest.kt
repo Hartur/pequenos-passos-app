@@ -31,6 +31,7 @@ private val END = Instant.parse("2027-01-17T10:00:00Z")
 private class FakePlanGateway : SubscriptionGateway, ChoiceGateway {
     override val plan = MutableStateFlow(AccountPlanState())
     override val pending = plan.map { it.choicePending }
+    override val unsyncedCount = MutableStateFlow(0)
     var info = SubscriptionInfo(null, false, "Pagamento simulado do servidor.")
     var failure: Throwable? = null
     var loadFailure: Throwable? = null
@@ -251,6 +252,18 @@ class ChoiceViewModelTest {
         gateway.choice = ChoiceInfo(false, null, emptyList())
         val vm = ChoiceViewModel(gateway)
         assertTrue(vm.await { !it.loading }.chosen)
+    }
+
+    @Test fun signOutWarnsAboutUnsyncedChangesBeforeDiscardingThem() = runBlocking {
+        gateway.unsyncedCount.value = 3
+        val vm = ChoiceViewModel(gateway)
+        vm.await { !it.loading }
+        vm.requestSignOut()
+        val s = vm.await { it.signOutDialog }
+        assertEquals(3, s.unsynced)
+        assertEquals(0, gateway.signOuts)
+        gateway.unsyncedCount.value = 0
+        assertEquals(0, vm.await { it.unsynced == 0 }.unsynced)
     }
 
     @Test fun signOutIsConfirmedFirst() = runBlocking {
