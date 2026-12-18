@@ -9,6 +9,7 @@
 | [web-app/](web-app/AGENTS.md) | Aplicação web (primeira versão): instruções e especificação técnica. |
 | [android-app/](android-app/AGENTS.md) | Aplicativo Android (depois da web): instruções, arquitetura e planejamento específicos. |
 | [requests/](requests/README.md) | Coleção Bruno para chamar a API local. |
+| [deploy/](deploy/README.md) | Ambiente de testes numa única máquina (Docker Compose com Caddy, API e PostgreSQL). |
 | [THREAT-MODEL.md](THREAT-MODEL.md) | Rascunho do modelo de ameaças, ainda não confirmado pelos responsáveis. |
 
 Ao trabalhar em uma aplicação, leia este arquivo e também o `AGENTS.md` da pasta dela. Em caso de conflito, as instruções da pasta da aplicação prevalecem para aquela aplicação.

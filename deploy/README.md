@@ -1,0 +1,113 @@
+# Ambiente de testes na Oracle Cloud (grátis)
+
+Este guia coloca a API, a web e o PostgreSQL numa única máquina ARM do plano **Always Free** da Oracle Cloud. Os e-mails saem pelo plano grátis do **Brevo**. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
+
+## Como funciona
+
+| Serviço | Imagem | Papel |
+|---|---|---|
+| `web` | [web-app/Dockerfile](../web-app/Dockerfile) (Caddy) | Entrega o Angular, encaminha `/api/*` para a API e cuida do HTTPS |
+| `api` | [backend-api/Dockerfile](../backend-api/Dockerfile) | API Spring Boot, acessível só pela rede interna |
+| `database` | `postgres:18` | Banco com volume persistente, sem porta exposta |
+
+A web e a API ficam na **mesma origem** porque o cookie de renovação de sessão usa `SameSite=Strict`. Só `/api/*` chega à API: `/actuator` não fica exposto. A documentação OpenAPI fica pública em `/api/v1/docs`.
+
+## 1. Criar a conta e a máquina
+
+1. Crie a conta em [oracle.com/cloud/free](https://www.oracle.com/cloud/free/). É preciso cartão para verificação. Escolha **Brazil East (São Paulo)** como região principal: os recursos grátis só existem nela, e ela não muda depois.
+2. Em **Compute → Instances → Create instance**:
+   - **Image:** Canonical Ubuntu 24.04.
+   - **Shape:** Ampere `VM.Standard.A1.Flex`, com **2 OCPUs e 12 GB**. Isso cabe no limite grátis mesmo com a redução noticiada em 2026; confira o limite atual em *Governance → Limits*.
+   - **SSH keys:** envie sua chave pública.
+   - Se aparecer *Out of host capacity*, tente outro *availability domain* ou repita mais tarde.
+3. Anote o **IP público** da máquina.
+
+## 2. Abrir as portas 80 e 443
+
+São dois bloqueios, e os dois precisam ser liberados:
+
+1. **Na Oracle:** em *Networking → Virtual cloud networks → (sua VCN) → Security Lists → Default*, adicione regras de entrada `0.0.0.0/0`, TCP, portas `80` e `443`.
+2. **Na máquina:** a imagem Ubuntu da Oracle vem com regras de `iptables` que bloqueiam tudo além do SSH. Acesse por SSH (`ssh ubuntu@IP`) e rode:
+
+```bash
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp -m multiport --dports 80,443 -j ACCEPT
+```
+
+```bash
+sudo netfilter-persistent save
+```
+
+## 3. Instalar o Docker
+
+Siga [a instalação oficial para Ubuntu](https://docs.docker.com/engine/install/ubuntu/) (Docker Engine e plugin Compose). Depois, para usar o Docker sem `sudo`:
+
+```bash
+sudo usermod -aG docker ubuntu
+```
+
+Saia e entre de novo no SSH para valer.
+
+## 4. Configurar o e-mail (Brevo)
+
+1. Crie a conta em [brevo.com](https://www.brevo.com/). O plano grátis envia 300 e-mails por dia.
+2. Em *Senders, Domains & Dedicated IPs*, cadastre e verifique o endereço que vai em `MAIL_FROM`.
+3. Em *SMTP & API → SMTP*, gere uma chave SMTP. O *login* exibido vai em `MAIL_USERNAME`, e a chave em `MAIL_PASSWORD`.
+
+## 5. Subir a aplicação
+
+Na máquina, clone o repositório e entre nesta pasta:
+
+```bash
+cd pequenos-passos-app/deploy && cp .env.example .env
+```
+
+Preencha o `.env`:
+
+- `SITE_ADDRESS`: sem domínio próprio, use o IP com traços e o sufixo `sslip.io`. Por exemplo, o IP `203.0.113.10` vira `203-0-113-10.sslip.io`. O Caddy emite o certificado HTTPS sozinho.
+- `POSTGRES_PASSWORD` e `SECURITY_JWT_SECRET`: gere cada um com `openssl rand -base64 32`.
+- `MAIL_*`: os dados do Brevo.
+
+Suba tudo. A primeira compilação leva alguns minutos:
+
+```bash
+docker compose up -d --build
+```
+
+Acompanhe a API até aparecer `Started PequenosPassosApiApplication`:
+
+```bash
+docker compose logs -f api
+```
+
+Abra `https://SITE_ADDRESS` no navegador.
+
+## Atualizar
+
+```bash
+git pull && docker compose up -d --build
+```
+
+As migrações Flyway rodam sozinhas quando a API inicia.
+
+## Backup do banco
+
+O volume do Postgres não tem cópia automática. Um dump manual:
+
+```bash
+docker compose exec -T database pg_dump -U pequenos_passos pequenos_passos | gzip > backup-$(date +%F).sql.gz
+```
+
+Para um dump diário às 3h, coloque esta linha no `crontab -e` do usuário `ubuntu`, ajustando o caminho:
+
+```
+0 3 * * * cd /home/ubuntu/pequenos-passos-app/deploy && docker compose exec -T database pg_dump -U pequenos_passos pequenos_passos | gzip > /home/ubuntu/backup-$(date +\%F).sql.gz
+```
+
+Os arquivos ficam na mesma máquina; copie-os para fora se os dados de teste importarem.
+
+## Cuidados
+
+- **Máquina ociosa:** a Oracle pode recuperar instâncias Always Free com uso muito baixo por vários dias. Converter a conta para *Pay As You Go* evita isso e mantém grátis o que está dentro dos limites, mas qualquer recurso fora deles passa a ser cobrado. Confira as regras atuais na documentação da Oracle antes de decidir.
+- **Segredos:** o `.env` fica só na máquina e está no `.gitignore`. Nunca o envie ao repositório.
+- **Pagamento:** o compose fixa `PAYMENT_PROVIDER=simulated`; nenhuma cobrança é feita.
+- **Fim do premium:** para testá-lo sem esperar 30 dias, encurte `SUBSCRIPTION_PERIOD` no `.env` (por exemplo, `2h`) e rode `docker compose up -d`.

@@ -44,3 +44,6 @@ local.properties
 
 # Relatórios gerados localmente pelo Claude Code
 /.claude/reports/
+
+# Segredos do ambiente de testes
+/deploy/.env

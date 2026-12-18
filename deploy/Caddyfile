@@ -1,0 +1,17 @@
+# Web e API na mesma origem: o cookie de sessão usa SameSite=Strict.
+# O Caddy obtém e renova o certificado HTTPS sozinho para SITE_ADDRESS.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Só a API pública é encaminhada; /actuator fica fora da internet.
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

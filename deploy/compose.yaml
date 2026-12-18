@@ -1,0 +1,64 @@
+# Ambiente de testes numa única máquina: PostgreSQL, API e web (Caddy).
+# Uso e configuração em deploy/README.md. Execute a partir desta pasta.
+
+services:
+  database:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pequenos_passos
+      POSTGRES_USER: pequenos_passos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pequenos_passos -d pequenos_passos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ../backend-api
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/pequenos_passos
+      DB_USERNAME: pequenos_passos
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:?defina SECURITY_JWT_SECRET no .env}
+      SECURE_COOKIES: "true"
+      WEB_BASE_URL: https://${SITE_ADDRESS:?defina SITE_ADDRESS no .env}
+      CORS_ALLOWED_ORIGINS: https://${SITE_ADDRESS}
+      MAIL_HOST: ${MAIL_HOST:?defina MAIL_HOST no .env}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM no .env}
+      PAYMENT_PROVIDER: simulated
+      SUBSCRIPTION_PERIOD: ${SUBSCRIPTION_PERIOD:-30d}
+
+  web:
+    build: ../web-app
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # "z" permite a leitura em sistemas com SELinux (Fedora, Oracle Linux).
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
