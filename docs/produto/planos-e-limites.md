@@ -36,6 +36,8 @@ A hipótese é que 30 hábitos e 5 registros por hábito por dia sejam suficient
 - **Hábito ocultado:** hábito não escolhido na mudança do premium para o gratuito. Não aparece nas telas, não conta no limite e não pode ser reativado no gratuito (ver [cancelar ou deixar expirar o premium](#cancelar-ou-deixar-expirar-o-premium)).
 - **Registro:** uma realização ou declaração de resultado (realizado, parcialmente realizado ou não realizado) de um hábito em uma data.
 - **Data do registro:** o dia em que a atividade ocorreu, no fuso horário do usuário, e não o momento em que o registro foi enviado ao servidor.
+- **Registro feito offline:** guarda o dia e o horário da declaração no aparelho, e não o do envio. A ordem dos registros do dia (premium) segue o horário da declaração.
+- **Registro de hábito arquivado:** um registro declarado antes do arquivamento é aceito mesmo se chegar depois (fila offline ou migração); depois do arquivamento, novos registros continuam recusados.
 - **Corrigir ou complementar** um registro existente (status, quantidade, duração, observação) não cria um novo registro e não consome o limite.
 - **Excluir** um registro libera a vaga daquele dia.
 - **Adiar** um lembrete não cria registro.
@@ -49,19 +51,19 @@ Quando um limite é atingido, a interface explica o limite de forma neutra, sem 
 
 ### Criar conta a partir do modo sem conta
 
-*Decisão de proposta, a validar.*
+*Decidido em 18/12 (D1), a revisar.*
 
 1. A pessoa cria a conta ou entra em uma conta existente pelo aplicativo Android.
-2. O aplicativo pergunta se ela quer levar para a conta o hábito e os registros que estão no aparelho.
-3. Se aceitar, os dados locais são enviados para a conta sem perder histórico nem duplicar registros.
-4. Se a conta já tiver um hábito ativo (por exemplo, criado pela web) e o limite do plano não permitir os dois, a pessoa escolhe qual fica ativo. O outro é arquivado, sem perda de dados.
-5. Se recusar, os dados locais continuam no aparelho, mas o aplicativo passa a mostrar os dados da conta. A interface explica essa escolha antes da confirmação.
+2. Depois da primeira leitura da conta (para saber quantos hábitos ativos ela já tem), o aplicativo pergunta se ela quer levar para a conta o hábito e os registros que estão no aparelho. A interface explica o que acontece em cada escolha antes da confirmação.
+3. Se aceitar, os dados locais são **movidos** para a conta, sem perder histórico nem duplicar registros, e deixam de existir no modo sem conta.
+4. Se a conta já tiver um hábito ativo (por exemplo, criado pela web) e o limite do plano não permitir os dois, a pessoa escolhe qual fica ativo. O outro, seja o do aparelho ou o da conta, é arquivado com todo o histórico, sem perda de dados.
+5. Se recusar, os dados locais continuam no aparelho, intactos, e o aplicativo passa a mostrar os dados da conta. Eles voltam a aparecer quando a pessoa sair da conta.
 
 ### Sair da conta no aplicativo Android
 
-*Decisão de proposta, a validar.*
+*Decidido em 18/12 (D1), a revisar.*
 
-Os dados da conta permanecem no servidor e continuam acessíveis pela web. O aparelho remove a cópia local dos dados da conta e volta ao modo sem conta. Antes de sair, o aplicativo avisa sobre registros ainda não sincronizados e oferece sincronizá-los.
+Os dados da conta permanecem no servidor e continuam acessíveis pela web. O aparelho remove a cópia local dos dados da conta e volta ao modo sem conta. Antes de sair, o aplicativo avisa quantas alterações ainda não foram sincronizadas e oferece sincronizá-las. Se a pessoa confirmar a saída mesmo assim, essas alterações são descartadas.
 
 ### Assinar o premium
 
