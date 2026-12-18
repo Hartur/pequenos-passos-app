@@ -107,7 +107,7 @@
     <string name="today_empty_day_body">Não há hábitos programados para este dia. Tudo bem.</string>
     <string name="today_empty_day_action">Ver meus hábitos</string>
     <string name="today_invite_title">Acompanhe em qualquer lugar</string>
-    <string name="today_invite_body">Com uma conta, seus hábitos ficam disponíveis também na web. Por enquanto os dados ficam só neste aparelho, e você segue registrando normalmente. A criação de conta chega em breve.</string>
+    <string name="today_invite_body">Com uma conta, seus hábitos ficam disponíveis também na web e em outros aparelhos. Se preferir, seus dados continuam só neste aparelho e você segue registrando normalmente.</string>
     <string name="today_notice_limit_title">Limite de registros do dia</string>
     <plurals name="today_notice_limit_body">
         <item quantity="one">O plano gratuito sem conta guarda %d registro por hábito por dia. Nada foi apagado: você pode corrigir ou complementar o registro que já existe.</item>
@@ -212,7 +212,7 @@
     <string name="more_sync_label">Sincronização</string>
     <string name="more_sync_value">Sem conta</string>
     <string name="more_invite_title">Quer acompanhar em outros lugares?</string>
-    <string name="more_invite_body">Com uma conta, seus hábitos também ficam disponíveis na web e em outros aparelhos. A criação de conta chega em breve; até lá, você segue registrando normalmente.</string>
+    <string name="more_invite_body">Com uma conta, seus hábitos também ficam disponíveis na web e em outros aparelhos. Se preferir, seus dados continuam só neste aparelho e você segue registrando normalmente.</string>
     <string name="more_group_settings">Preferências</string>
     <string name="more_group_about">Ajuda e sobre</string>
     <string name="more_setting_open_details">Abrir a complementação após registrar pela notificação</string>
@@ -231,4 +231,79 @@
     <string name="notifications_off_title">Notificações desativadas neste aparelho</string>
     <string name="notifications_off_body">Os lembretes ficam salvos, mas só aparecem quando as notificações do Pequenos Passos estiverem permitidas. O horário é aproximado: o Android pode atrasar um pouco os avisos para poupar bateria.</string>
     <string name="notifications_open_settings">Abrir configurações</string>
+
+    <!-- Acesso (conta) -->
+    <string name="auth_invite_create">Criar conta</string>
+    <string name="auth_invite_sign_in">Entrar</string>
+    <string name="auth_back">Voltar</string>
+    <string name="auth_back_description">Voltar para a tela anterior</string>
+    <string name="auth_brand">Pequenos Passos</string>
+    <string name="auth_tagline">Um passo de cada vez, todos os dias.</string>
+    <string name="auth_email">E-mail</string>
+    <string name="auth_password">Senha</string>
+    <string name="auth_new_password">Nova senha</string>
+    <string name="auth_new_password_confirmation">Confirmar nova senha</string>
+    <string name="auth_name">Como podemos chamar você?</string>
+    <string name="auth_code">Código de 5 números</string>
+    <string name="auth_show">Mostrar</string>
+    <string name="auth_hide">Ocultar</string>
+    <string name="auth_show_password">Mostrar senha</string>
+    <string name="auth_hide_password">Ocultar senha</string>
+    <string name="auth_error_email">Informe um e-mail válido.</string>
+    <string name="auth_error_password_missing">Informe sua senha.</string>
+    <string name="auth_error_name">Informe um nome com até 80 caracteres.</string>
+    <string name="auth_error_password_rule">A senha precisa ter pelo menos 12 caracteres (e no máximo 72 bytes).</string>
+    <string name="auth_error_code">Digite os 5 números do código.</string>
+    <string name="auth_error_confirmation">As senhas não são iguais.</string>
+    <string name="auth_error_invalid_credentials">E-mail ou senha incorretos. Confira os dados e tente novamente.</string>
+    <string name="auth_error_email_not_confirmed">Confirme seu e-mail antes de entrar. Use o código que enviamos para você.</string>
+    <string name="auth_error_email_unavailable">Não foi possível criar a conta com este e-mail. Se você já tem conta, entre ou recupere a senha.</string>
+    <string name="auth_error_confirmation_code">Não foi possível confirmar o e-mail. O código pode estar errado, expirado ou já ter sido usado. Peça um novo código.</string>
+    <string name="auth_error_reset_code">O código está errado, expirou ou já foi usado. Solicite uma nova recuperação de senha.</string>
+    <string name="auth_error_password_invalid">A senha não atende às regras. Use pelo menos 12 caracteres.</string>
+    <string name="auth_error_fields">Confira os campos e tente novamente.</string>
+    <string name="auth_error_too_many">Muitas tentativas. Aguarde um pouco e tente novamente.</string>
+    <string name="auth_error_network">Sem conexão com a internet. Verifique a conexão e tente novamente. Seus dados neste aparelho não foram alterados.</string>
+    <string name="auth_error_generic">Algo deu errado. Tente novamente em instantes.</string>
+
+    <string name="login_title">Entre na sua conta</string>
+    <string name="login_submit">Entrar</string>
+    <string name="login_busy">Entrando…</string>
+    <string name="login_forgot">Esqueci minha senha</string>
+    <string name="login_confirm_email">Confirmar e-mail com o código</string>
+    <string name="login_no_account">Ainda não tem conta?</string>
+    <string name="login_create">Criar conta</string>
+
+    <string name="register_title">Crie sua conta</string>
+    <string name="register_submit">Criar conta</string>
+    <string name="register_busy">Criando…</string>
+    <string name="register_password_label">Senha (mínimo de 12 caracteres)</string>
+    <string name="register_created">Conta criada. Enviamos um código de 5 números para o e-mail informado. Confirme seu e-mail antes de entrar.</string>
+    <string name="register_confirm">Confirmar e-mail</string>
+    <string name="register_has_account">Já tem conta?</string>
+    <string name="register_sign_in">Entrar</string>
+
+    <string name="confirm_title">Confirme seu e-mail</string>
+    <string name="confirm_intro">Digite o código de 5 números que enviamos por e-mail. Ele vale por 30 minutos.</string>
+    <string name="confirm_submit">Confirmar e-mail</string>
+    <string name="confirm_busy">Confirmando…</string>
+    <string name="confirm_resend">Enviar um novo código</string>
+    <string name="confirm_resending">Enviando…</string>
+    <string name="confirm_resent">Se houver uma conta pendente para este e-mail, enviamos um novo código.</string>
+    <string name="confirm_done">E-mail confirmado. Agora você já pode entrar.</string>
+    <string name="confirm_go_sign_in">Ir para a entrada</string>
+
+    <string name="reset_request_title">Recupere sua senha</string>
+    <string name="reset_request_intro">Informe o e-mail da conta. Se ele estiver cadastrado, enviaremos um código de 5 números, válido por 30 minutos.</string>
+    <string name="reset_request_submit">Enviar código</string>
+    <string name="reset_request_busy">Enviando…</string>
+    <string name="reset_request_sent">Se existir uma conta para este e-mail, enviamos um código de 5 números. Ele vale por 30 minutos.</string>
+    <string name="reset_request_have_code">Já tenho o código</string>
+
+    <string name="reset_title">Código e nova senha</string>
+    <string name="reset_intro">Digite o código que enviamos por e-mail e escolha uma nova senha.</string>
+    <string name="reset_submit">Redefinir senha</string>
+    <string name="reset_busy">Redefinindo…</string>
+    <string name="reset_done">Senha redefinida. Você já pode entrar com a nova senha.</string>
+    <string name="reset_request_again">Pedir um novo código</string>
 </resources>

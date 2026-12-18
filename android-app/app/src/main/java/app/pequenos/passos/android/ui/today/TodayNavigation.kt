@@ -11,6 +11,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import app.pequenos.passos.android.AppContainer
+import app.pequenos.passos.android.ui.auth.AuthRoutes
 import app.pequenos.passos.android.ui.habits.HabitRoutes
 import java.time.LocalDate
 import java.util.UUID
@@ -69,5 +70,7 @@ private fun TodayDestination(
         openDate = date,
         showLimitNotice = limitReached,
         onOpenHabits = { navController.navigate(HabitRoutes.LIST) },
+        onCreateAccount = { navController.navigate(AuthRoutes.REGISTER) },
+        onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
     )
 }

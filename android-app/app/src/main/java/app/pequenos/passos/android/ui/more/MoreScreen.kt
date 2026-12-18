@@ -39,13 +39,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pequenos.passos.android.R
+import app.pequenos.passos.android.ui.auth.AccountInviteCard
 import app.pequenos.passos.android.ui.notifications.NotificationsOffNote
 import app.pequenos.passos.android.ui.notifications.rememberNotificationsEnabled
 import app.pequenos.passos.android.ui.theme.PpColors
 import app.pequenos.passos.android.ui.theme.PpShapes
 
 @Composable
-fun MoreRoute(viewModel: MoreViewModel) {
+fun MoreRoute(viewModel: MoreViewModel, onCreateAccount: () -> Unit = {}, onSignIn: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val version = remember(context) {
@@ -55,6 +56,7 @@ fun MoreRoute(viewModel: MoreViewModel) {
     MoreScreen(
         state, version, viewModel::setOpenDetailsAfterNotification,
         notificationsOff = state.remindersActive && !notificationsEnabled,
+        onCreateAccount = onCreateAccount, onSignIn = onSignIn,
     )
 }
 
@@ -66,6 +68,8 @@ fun MoreScreen(
     modifier: Modifier = Modifier,
     /** Há lembretes ligados, mas as notificações estão desativadas no aparelho. */
     notificationsOff: Boolean = false,
+    onCreateAccount: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -79,7 +83,7 @@ fun MoreScreen(
         DeviceCard()
         PlanCard(state)
         SyncRow()
-        InviteCard()
+        AccountInviteCard(stringResource(R.string.more_invite_title), stringResource(R.string.more_invite_body), onCreateAccount, onSignIn)
         if (notificationsOff) NotificationsOffNote()
         Column(
             modifier = Modifier.fillMaxWidth().clip(PpShapes.GroupedList).background(PpColors.Surface, PpShapes.GroupedList)
@@ -146,18 +150,6 @@ private fun SyncRow() {
     ) {
         Text(stringResource(R.string.more_sync_label), style = MaterialTheme.typography.bodyMedium, color = PpColors.TextPrimary)
         Text(stringResource(R.string.more_sync_value), style = MaterialTheme.typography.bodyMedium, color = PpColors.TextSecondary)
-    }
-}
-
-/** Convite informativo (D9): sem botão para uma tela que ainda não existe. */
-@Composable
-private fun InviteCard() {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(PpShapes.Card).background(PpColors.SageLight, PpShapes.Card).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(stringResource(R.string.more_invite_title), style = MaterialTheme.typography.titleSmall, color = PpColors.BrandDark)
-        Text(stringResource(R.string.more_invite_body), style = MaterialTheme.typography.bodySmall, color = PpColors.TextLabel)
     }
 }
 

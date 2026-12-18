@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import app.pequenos.passos.android.data.db.AppDatabase
 import app.pequenos.passos.android.data.remote.ApiClient
+import app.pequenos.passos.android.data.remote.AccountApi
 import app.pequenos.passos.android.data.remote.AuthApi
+import app.pequenos.passos.android.ui.auth.AccessGateway
+import app.pequenos.passos.android.ui.auth.ApiAccessGateway
 import app.pequenos.passos.android.data.session.KeystoreTokenCipher
 import app.pequenos.passos.android.data.session.SessionStore
 import app.pequenos.passos.android.data.repository.HabitLogRepository
@@ -104,4 +107,6 @@ class AppContainer(context: Context) {
 
     val apiClient: ApiClient by lazy { ApiClient(BuildConfig.API_BASE_URL.toHttpUrl(), sessionStore) }
     val authApi: AuthApi by lazy { AuthApi(apiClient, sessionStore) }
+    val accountApi: AccountApi by lazy { AccountApi(apiClient) }
+    val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore) }
 }

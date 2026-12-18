@@ -25,6 +25,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.pequenos.passos.android.AppContainer
+import app.pequenos.passos.android.ui.auth.AuthRoutes
+import app.pequenos.passos.android.ui.auth.authGraph
 import app.pequenos.passos.android.ui.habits.HabitRoutes
 import app.pequenos.passos.android.ui.habits.habitsGraph
 import app.pequenos.passos.android.ui.navigation.Destination
@@ -65,7 +67,7 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (HabitRoutes.showsBottomBar(currentRoute)) Box {
+            if (HabitRoutes.showsBottomBar(currentRoute) && AuthRoutes.showsBottomBar(currentRoute)) Box {
                 NavigationBar(
                     containerColor = PpColors.Surface,
                     tonalElevation = 0.dp,
@@ -104,6 +106,7 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
         ) {
             todayGraph(navController, container)
             habitsGraph(navController, container)
+            authGraph(navController, container)
             composable(Destination.Records.route) {
                 val vm = viewModel<RecordsViewModel>(factory = viewModelFactory {
                     initializer { RecordsViewModel(container.habitRepository, container.recordsRepository) }
@@ -114,7 +117,11 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
                 val vm = viewModel<MoreViewModel>(factory = viewModelFactory {
                     initializer { MoreViewModel(container.habitRepository, container.preferencesRepository, container.planLimits) }
                 })
-                MoreRoute(vm)
+                MoreRoute(
+                    vm,
+                    onCreateAccount = { navController.navigate(AuthRoutes.REGISTER) },
+                    onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
+                )
             }
         }
     }

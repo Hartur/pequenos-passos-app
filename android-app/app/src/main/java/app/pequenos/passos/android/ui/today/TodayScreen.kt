@@ -49,6 +49,7 @@ import app.pequenos.passos.android.ui.habits.HabitLabels
 import app.pequenos.passos.android.ui.habits.InfoDialog
 import app.pequenos.passos.android.ui.habits.NoteCard
 import app.pequenos.passos.android.ui.habits.WideButton
+import app.pequenos.passos.android.ui.auth.AccountInviteCard
 import app.pequenos.passos.android.ui.theme.PpColors
 import app.pequenos.passos.android.ui.theme.PpShapes
 import java.time.LocalDate
@@ -63,6 +64,8 @@ fun TodayRoute(
     openHabitId: UUID?,
     openDate: LocalDate?,
     onOpenHabits: () -> Unit,
+    onCreateAccount: () -> Unit = {},
+    onSignIn: () -> Unit = {},
     /** Veio de uma notificação que não pôde criar registro por causa do limite do dia. */
     showLimitNotice: Boolean = false,
 ) {
@@ -86,6 +89,8 @@ fun TodayRoute(
         onToggle = viewModel::toggle,
         onDetail = { viewModel.openDetail(it) },
         onOpenHabits = onOpenHabits,
+        onCreateAccount = onCreateAccount,
+        onSignIn = onSignIn,
         onDismissNotice = viewModel::dismissNotice,
         onDismissDetail = viewModel::dismissDetail,
         onQuantity = viewModel::onQuantity,
@@ -104,6 +109,8 @@ fun TodayScreen(
     onToggle: (UUID) -> Unit,
     onDetail: (UUID) -> Unit,
     onOpenHabits: () -> Unit,
+    onCreateAccount: () -> Unit,
+    onSignIn: () -> Unit,
     onDismissNotice: () -> Unit,
     onDismissDetail: () -> Unit,
     onQuantity: (String) -> Unit,
@@ -146,8 +153,8 @@ fun TodayScreen(
                 }
             }
         }
-        // Convite informativo (decisão D9): sem botão para uma tela que ainda não existe e sem interromper o registro.
-        InviteCard()
+        // Convite com os botões de acesso; não interrompe o registro.
+        AccountInviteCard(stringResource(R.string.today_invite_title), stringResource(R.string.today_invite_body), onCreateAccount, onSignIn)
     }
     state.sheet?.let {
         DetailSheet(
@@ -280,16 +287,5 @@ private fun EmptyState(hasActiveHabits: Boolean, onOpenHabits: () -> Unit) {
             text = stringResource(if (hasActiveHabits) R.string.today_empty_day_action else R.string.today_empty_none_action),
             onClick = onOpenHabits, outlined = hasActiveHabits,
         )
-    }
-}
-
-@Composable
-private fun InviteCard() {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(PpShapes.Card).background(PpColors.SageLight, PpShapes.Card).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(stringResource(R.string.today_invite_title), style = MaterialTheme.typography.titleSmall, color = PpColors.BrandDark)
-        Text(stringResource(R.string.today_invite_body), style = MaterialTheme.typography.bodySmall, color = PpColors.TextLabel)
     }
 }
