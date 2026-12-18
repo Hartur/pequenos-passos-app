@@ -25,6 +25,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -202,5 +203,23 @@ class SyncSchedulingTest {
         assertEquals(SyncOutcome.NoAccount, ctrl.syncNow())
         assertEquals(0, h.fake.server.requestCount)
         assertFalse(calls.contains("now"))
+    }
+
+    @Test fun `a sync waiting behind sign out does not run on the account that left`() = runBlocking {
+        val ctrl = controller()
+        val noAccount = ModeScope(
+            DataScopeKey.NoAccount, h.db, scope.habitRepository, scope.habitLogRepository, scope.recordsRepository, scope.preferencesRepository,
+        )
+        var outcome: SyncOutcome? = null
+        ctrl.whileIdle {
+            // O pedido passou pelas verificações e espera a vez; enquanto isso a conta sai.
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { outcome = ctrl.syncNow() }
+            kotlinx.coroutines.delay(200)
+            h.store.clear()
+            scopes.value = noAccount
+        }
+        kotlinx.coroutines.withTimeout(5_000) { while (outcome == null) kotlinx.coroutines.delay(10) }
+        assertEquals(SyncOutcome.NoAccount, outcome)
+        assertEquals(0, h.fake.server.requestCount)
     }
 }

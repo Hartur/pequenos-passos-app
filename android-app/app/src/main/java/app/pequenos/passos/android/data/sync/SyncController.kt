@@ -42,6 +42,8 @@ class SyncController(
             SessionState.SignedIn -> Unit
         }
         return mutex.withLock {
+            // Esperou a vez: a conta pode ter saído nesse meio tempo (o banco dela estaria fechado ou apagado).
+            if (scopes.value !== scope || session.state.value != SessionState.SignedIn) return@withLock SyncOutcome.NoAccount
             SyncEngine(scope.database, api, clock, changes).run().also { unavailable.value = it is SyncOutcome.Unavailable }
         }
     }
