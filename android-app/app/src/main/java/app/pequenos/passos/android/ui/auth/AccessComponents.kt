@@ -51,6 +51,7 @@ fun AccessError.messageRes(): Int = when (this) {
     AccessError.PASSWORD_INVALID -> R.string.auth_error_password_invalid
     AccessError.FIELDS_INVALID -> R.string.auth_error_fields
     AccessError.TOO_MANY_ATTEMPTS -> R.string.auth_error_too_many
+    AccessError.DIFFERENT_ACCOUNT -> R.string.auth_error_different_account
     AccessError.NETWORK -> R.string.auth_error_network
     AccessError.GENERIC -> R.string.auth_error_generic
 }

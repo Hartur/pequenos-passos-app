@@ -57,6 +57,10 @@ class ApiClient(
     suspend inline fun <reified R> get(path: String, authenticated: Boolean = true): R =
         decode(call("GET", path, null, authenticated))
 
+    /** `GET` autenticado com um token explícito, sem renovação nem uso da sessão guardada (confere de quem é um token novo). */
+    suspend inline fun <reified R> getWithToken(path: String, accessToken: String): R =
+        decode(call("GET", path, null, authenticated = false, bearer = accessToken))
+
     suspend inline fun <reified B, reified R> post(path: String, body: B, authenticated: Boolean = false): R =
         decode(call("POST", path, json.encodeToString(serializer<B>(), body), authenticated))
 
@@ -80,9 +84,10 @@ class ApiClient(
 
     /** Executa a chamada e devolve o corpo de uma resposta 2xx; lança [ApiError] nos demais casos. */
     @PublishedApi
-    internal suspend fun call(method: String, path: String, jsonBody: String?, authenticated: Boolean): String {
+    internal suspend fun call(method: String, path: String, jsonBody: String?, authenticated: Boolean, bearer: String? = null): String {
         val builder = Request.Builder().url(url(path)).header("Accept", "application/json")
         if (authenticated) builder.tag(Authenticated::class.java, Authenticated)
+        if (bearer != null) builder.header("Authorization", "Bearer $bearer")
         builder.method(method, jsonBody?.toRequestBody(JSON_MEDIA_TYPE))
         val response = enqueue((if (authenticated) authedClient else plainClient).newCall(builder.build()))
         response.use {

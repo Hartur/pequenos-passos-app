@@ -17,6 +17,8 @@ private suspend fun attempt(block: suspend () -> Unit): AccessError? = try {
     throw e
 } catch (e: ApiError) {
     AccessError.from(e)
+} catch (_: DifferentAccountException) {
+    AccessError.DIFFERENT_ACCOUNT
 } catch (_: Exception) {
     AccessError.GENERIC
 }

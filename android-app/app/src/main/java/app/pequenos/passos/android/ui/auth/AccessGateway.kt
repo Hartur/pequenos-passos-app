@@ -20,6 +20,9 @@ interface AccessGateway {
 /** Resultado de entrar: se há dados do aparelho sem conta, a tela de migração vem antes de Hoje. */
 enum class SignInOutcome { DONE, OFFER_MIGRATION }
 
+/** Entrar com a sessão expirada usando o e-mail de outra conta: nada é guardado e a conta do aparelho continua a mesma. */
+class DifferentAccountException : Exception("Outra conta")
+
 class ApiAccessGateway(
     private val auth: AuthApi,
     private val account: AccountApi,
@@ -28,8 +31,12 @@ class ApiAccessGateway(
 ) : AccessGateway {
 
     override suspend fun signIn(email: String, password: String): SignInOutcome {
-        // Só pergunta quando vem do modo sem conta (conta ainda não ligada); renovar a sessão da mesma conta não pergunta.
-        val fromNoAccount = session.accountId.value == null
+        // Com conta já ligada ao aparelho (sessão expirada), só a mesma conta pode entrar e nada é perguntado.
+        val boundAccount = session.accountId.value
+        if (boundAccount != null) {
+            signInToBoundAccount(email, password, boundAccount)
+            return SignInOutcome.DONE
+        }
         auth.login(email, password)
         val profile = try {
             account.me()
@@ -40,9 +47,29 @@ class ApiAccessGateway(
         }
         // Antes de passar ao banco da conta: há dados no aparelho para oferecer? (a oferta é feita depois da
         // primeira leitura da conta, na tela de migração; o banco sem conta não é tocado aqui.)
-        val offer = fromNoAccount && try { localData.hasLocalData() } catch (_: Exception) { false }
+        val offer = try { localData.hasLocalData() } catch (_: Exception) { false }
         session.bindAccount(profile.id)
         return if (offer) SignInOutcome.OFFER_MIGRATION else SignInOutcome.DONE
+    }
+
+    /**
+     * Entrar de novo depois de a sessão expirar: o aparelho já guarda os dados de uma conta, e só ela pode usá-los.
+     * Os tokens novos só são guardados depois de conferir de quem são; do contrário, a sincronização, que começa
+     * assim que há sessão, enviaria as alterações desta conta para outra.
+     */
+    private suspend fun signInToBoundAccount(email: String, password: String, boundAccount: String) {
+        val tokens = auth.requestTokens(email, password)
+        val profile = try {
+            account.meWith(tokens.accessToken)
+        } catch (e: ApiError) {
+            auth.revoke(tokens)
+            throw e
+        }
+        if (profile.id != boundAccount) {
+            auth.revoke(tokens)
+            throw DifferentAccountException()
+        }
+        session.signIn(tokens)
     }
 
     override suspend fun register(email: String, password: String, displayName: String, timezone: String) =

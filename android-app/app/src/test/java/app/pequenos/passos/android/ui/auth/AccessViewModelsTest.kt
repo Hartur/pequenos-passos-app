@@ -80,6 +80,16 @@ class AccessViewModelsTest {
         assertFalse(vm.state.value.busy)
     }
 
+    @Test fun loginWithAnotherAccountAfterExpiryIsExplained() {
+        gateway.failure = DifferentAccountException()
+        val vm = LoginViewModel(gateway)
+        vm.onEmail("bruno@exemplo.com"); vm.onPassword("senha-segura-123")
+        vm.submit()
+        assertEquals(AccessError.DIFFERENT_ACCOUNT, vm.state.value.error)
+        assertFalse(vm.state.value.signedIn)
+        assertFalse(vm.state.value.busy)
+    }
+
     @Test fun loginUnconfirmedEmailOffersConfirmation() {
         gateway.failure = http(403, ApiCodes.EMAIL_NOT_CONFIRMED)
         val vm = LoginViewModel(gateway)

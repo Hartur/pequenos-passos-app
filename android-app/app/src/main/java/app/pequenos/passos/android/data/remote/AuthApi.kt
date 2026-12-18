@@ -17,6 +17,20 @@ class AuthApi(private val client: ApiClient, private val sessionStore: SessionSt
         sessionStore.signIn(Tokens(session.accessToken, requireNotNull(session.refreshToken) { "Resposta sem refreshToken" }))
     }
 
+    /** Entra sem guardar a sessão: quem chama confere de quem são os tokens antes de [SessionStore.signIn]. */
+    suspend fun requestTokens(email: String, password: String): Tokens {
+        val session: SessionResponse = client.post("auth/login", LoginBody(email, password))
+        return Tokens(session.accessToken, requireNotNull(session.refreshToken) { "Resposta sem refreshToken" })
+    }
+
+    /** Revoga no servidor um refresh que não vai ser usado; falhas são ignoradas (o refresh expira sozinho). */
+    suspend fun revoke(tokens: Tokens) {
+        try {
+            client.postNoContent("auth/logout", RefreshBody(tokens.refreshToken))
+        } catch (_: ApiError) {
+        }
+    }
+
     /**
      * Revoga o refresh no servidor (se houver rede) e apaga a sessão local de qualquer forma.
      * Devolve `false` se a revogação não pôde ser feita.

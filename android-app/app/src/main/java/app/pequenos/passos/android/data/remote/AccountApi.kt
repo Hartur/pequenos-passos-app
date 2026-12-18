@@ -13,6 +13,9 @@ internal data class DeleteAccountBody(val password: String)
 class AccountApi(private val client: ApiClient) {
     suspend fun me(): AccountProfile = client.get("me")
 
+    /** `GET /me` com um token ainda não guardado na sessão. */
+    suspend fun meWith(accessToken: String): AccountProfile = client.getWithToken("me", accessToken)
+
     /** `DELETE /me`: exclui a conta e todos os dados no servidor. Senha errada resulta em `INVALID_CREDENTIALS`. */
     suspend fun deleteAccount(password: String) = client.deleteNoContent("me", DeleteAccountBody(password))
 }

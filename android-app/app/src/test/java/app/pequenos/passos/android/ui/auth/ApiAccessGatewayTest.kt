@@ -137,4 +137,65 @@ class ApiAccessGatewayTest {
             paths,
         )
     }
+
+    private val ana = "3f1c2a54-0000-4000-8000-000000000001"
+    private val bruno = "3f1c2a54-0000-4000-8000-000000000002"
+    private fun profile(id: String) = json("""{"id":"$id","email":"x@exemplo.com","displayName":"X","timezone":"UTC","emailConfirmed":true}""")
+
+    /** Sessão expirada de Ana: o aparelho guarda a conta dela, sem tokens. */
+    private fun expiredSessionOf(id: String) {
+        store.signIn(app.pequenos.passos.android.data.session.Tokens("A0", "R0"))
+        store.bindAccount(id)
+        store.markExpired()
+        assertEquals(SessionState.Expired, store.state.value)
+    }
+
+    @Test fun reSignInToTheSameAccountRestoresTheSession() = runBlocking {
+        expiredSessionOf(ana)
+        server.enqueue(json("""{"accessToken":"A2","refreshToken":"R2"}"""))
+        server.enqueue(profile(ana))
+        assertEquals(SignInOutcome.DONE, gateway.signIn("ana@exemplo.com", "senha-segura-123"))
+        assertEquals(SessionState.SignedIn, store.state.value)
+        assertEquals("A2", store.current()!!.accessToken)
+        assertEquals(ana, store.accountId.value)
+    }
+
+    @Test fun reSignInToAnotherAccountIsRefusedAndStoresNothing() = runBlocking {
+        expiredSessionOf(ana)
+        server.enqueue(json("""{"accessToken":"A2","refreshToken":"R2"}"""))
+        server.enqueue(profile(bruno))
+        server.enqueue(MockResponse().setResponseCode(204))
+        try {
+            gateway.signIn("bruno@exemplo.com", "senha-segura-123")
+            fail()
+        } catch (e: DifferentAccountException) {
+            // esperado: a tela mostra AccessError.DIFFERENT_ACCOUNT (ver AccessViewModelsTest)
+        }
+        // A conta do aparelho e o estado "expirada" continuam; os tokens da outra conta não foram guardados.
+        assertEquals(SessionState.Expired, store.state.value)
+        assertNull(store.current())
+        assertEquals(ana, store.accountId.value)
+        server.takeRequest(2, TimeUnit.SECONDS) // login
+        val me = server.takeRequest(2, TimeUnit.SECONDS)!!
+        assertEquals("Bearer A2", me.getHeader("Authorization"))
+        // O refresh da outra conta é revogado no servidor.
+        val logout = server.takeRequest(2, TimeUnit.SECONDS)!!
+        assertEquals("/api/v1/auth/logout", logout.path)
+        assertTrue(logout.body.readUtf8().contains("R2"))
+    }
+
+    @Test fun reSignInWhenTheProfileCannotBeReadKeepsTheExpiredState() = runBlocking {
+        expiredSessionOf(ana)
+        server.enqueue(json("""{"accessToken":"A2","refreshToken":"R2"}"""))
+        server.enqueue(MockResponse().setResponseCode(500))
+        server.enqueue(MockResponse().setResponseCode(204))
+        try {
+            gateway.signIn("ana@exemplo.com", "senha-segura-123")
+            fail()
+        } catch (e: ApiError) {
+            assertEquals(AccessError.GENERIC, AccessError.from(e))
+        }
+        assertEquals(SessionState.Expired, store.state.value)
+        assertEquals(ana, store.accountId.value)
+    }
 }

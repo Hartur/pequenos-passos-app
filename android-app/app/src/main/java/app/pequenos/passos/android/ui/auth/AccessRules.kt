@@ -41,6 +41,8 @@ enum class AccessError {
     PASSWORD_INVALID,
     FIELDS_INVALID,
     TOO_MANY_ATTEMPTS,
+    /** Entrar com a sessão expirada, mas com o e-mail de outra conta: a conta do aparelho não muda. */
+    DIFFERENT_ACCOUNT,
     NETWORK,
     GENERIC;
 

@@ -65,7 +65,7 @@ Por entidade, no banco da conta:
 
 - Os tokens da API ficam cifrados com uma chave AES-256-GCM do Android Keystore (sem autenticação do usuário), em `noBackupFilesDir`, fora do banco (que é por modo). A cifra fica atrás da interface `TokenCipher`, com implementação falsa nos testes (o Robolectric não tem Keystore). Nunca em texto puro ou em logs.
 - Ao sair da conta, o aplicativo segue a regra de [planos e limites](../../../docs/produto/planos-e-limites.md#sair-da-conta-no-aplicativo-android): avisa sobre pendências, revoga o refresh, apaga os tokens e o banco da conta, cancela o WorkManager e volta ao modo sem conta. Excluir a conta (`DELETE /me`, com senha) faz a mesma limpeza.
-- A sessão expirada não impede registrar offline; o aplicativo mostra "Entre novamente para sincronizar" em Mais. Entrar de novo só é aceito na mesma conta; para trocar de conta, é preciso sair.
+- A sessão expirada não impede registrar offline; o aplicativo mostra "Entre novamente para sincronizar" em Mais. Entrar de novo só é aceito na mesma conta; para trocar de conta, é preciso sair. Os tokens novos só são guardados depois de conferir (`GET /me`) que são da conta do aparelho; se forem de outra, são revogados, nada é guardado e a pessoa recebe uma explicação.
 
 ## Datas e fuso horário
 

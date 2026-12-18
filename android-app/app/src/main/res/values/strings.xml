@@ -311,6 +311,7 @@
     <string name="auth_error_too_many">Muitas tentativas. Aguarde um pouco e tente novamente.</string>
     <string name="auth_error_network">Sem conexão com a internet. Verifique a conexão e tente novamente. Seus dados neste aparelho não foram alterados.</string>
     <string name="auth_error_generic">Algo deu errado. Tente novamente em instantes.</string>
+    <string name="auth_error_different_account">Este e-mail não é o da conta que está neste aparelho, então não foi possível entrar. Para usar outra conta, saia da atual em Mais; as alterações ainda não sincronizadas aqui serão descartadas.</string>
 
     <string name="login_title">Entre na sua conta</string>
     <string name="login_submit">Entrar</string>
