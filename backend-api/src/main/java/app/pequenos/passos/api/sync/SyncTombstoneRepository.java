@@ -1,5 +1,6 @@
 package app.pequenos.passos.api.sync;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,6 +57,26 @@ public class SyncTombstoneRepository {
                 rs.getString("reason"), rs.getLong("version"), rs.getLong("change_seq")),
                 accountId, afterSeq, limit);
     }
+
+    /** Accounts with at least one marker created before the cutoff. */
+    public List<UUID> findAccountIdsWithMarkersCreatedBefore(Instant cutoff) {
+        return jdbcTemplate.query(
+                "SELECT DISTINCT account_id FROM app.sync_tombstone WHERE created_at < ?",
+                (rs, row) -> (UUID) rs.getObject(1), java.sql.Timestamp.from(cutoff));
+    }
+
+    /** Deletes the account's markers created before the cutoff; reports how many and the highest change number. */
+    public Purge deleteCreatedBefore(UUID accountId, Instant cutoff) {
+        return jdbcTemplate.queryForObject("""
+                WITH deleted AS (
+                    DELETE FROM app.sync_tombstone WHERE account_id = ? AND created_at < ? RETURNING change_seq
+                )
+                SELECT count(*), coalesce(max(change_seq), 0) FROM deleted
+                """, (rs, row) -> new Purge(rs.getInt(1), rs.getLong(2)),
+                accountId, java.sql.Timestamp.from(cutoff));
+    }
+
+    public record Purge(int count, long highestChangeSeq) { }
 
     public record Tombstone(String entityType, UUID entityId, String reason, long version, long changeSeq) { }
 }

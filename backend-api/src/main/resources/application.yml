@@ -74,3 +74,6 @@ payment:
 
 subscription:
   period: ${SUBSCRIPTION_PERIOD:30d}
+
+sync:
+  tombstone-retention: ${SYNC_TOMBSTONE_RETENTION:P90D}

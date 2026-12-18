@@ -10,21 +10,32 @@ import app.pequenos.passos.api.habit.HabitController;
 import app.pequenos.passos.api.habit.HabitRepository;
 import app.pequenos.passos.api.habitlog.HabitLogController;
 import app.pequenos.passos.api.habitlog.HabitLogRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Incremental read of an account's habits, logs and removal markers by change number. */
 @Service
 public class SyncService {
+    private static final Logger logger = LoggerFactory.getLogger(SyncService.class);
+
+    private final TransactionTemplate accountTransaction;
+    private final Duration tombstoneRetention;
     private final JdbcTemplate jdbcTemplate;
     private final UserAccountRepository accountRepository;
     private final HabitRepository habitRepository;
@@ -32,7 +43,15 @@ public class SyncService {
     private final SyncTombstoneRepository tombstones;
 
     public SyncService(JdbcTemplate jdbcTemplate, UserAccountRepository accountRepository,
-            HabitRepository habitRepository, HabitLogRepository logRepository, SyncTombstoneRepository tombstones) {
+            HabitRepository habitRepository, HabitLogRepository logRepository, SyncTombstoneRepository tombstones,
+            PlatformTransactionManager transactionManager,
+            @Value("${sync.tombstone-retention:P90D}") Duration tombstoneRetention) {
+        if (tombstoneRetention.isZero() || tombstoneRetention.isNegative()) {
+            throw new IllegalStateException("SYNC_TOMBSTONE_RETENTION deve ser positivo.");
+        }
+        this.tombstoneRetention = tombstoneRetention;
+        this.accountTransaction = new TransactionTemplate(transactionManager);
+        this.accountTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.jdbcTemplate = jdbcTemplate;
         this.accountRepository = accountRepository;
         this.habitRepository = habitRepository;
@@ -75,6 +94,36 @@ public class SyncService {
         // Without more pages, the whole range up to the counter was read (hidden rows consume numbers too).
         long next = hasMore ? page.get(page.size() - 1).changeSeq() : Math.max(cursor, counters[0]);
         return new Page(page, Long.toString(next), hasMore, false, account);
+    }
+
+    /**
+     * Removes the markers older than the retention and records, per account, the highest change number removed, so
+     * that older cursors get {@code resetRequired}. Not transactional: each account runs in its own transaction, and
+     * a failure in one does not stop the others. Idempotent. Returns the number of markers removed.
+     */
+    public int purgeExpiredTombstones(Instant now) {
+        Instant cutoff = now.minus(tombstoneRetention);
+        int purged = 0;
+        for (UUID accountId : tombstones.findAccountIdsWithMarkersCreatedBefore(cutoff)) {
+            try {
+                Integer count = accountTransaction.execute(status -> purgeAccount(accountId, cutoff));
+                if (count != null) purged += count;
+            } catch (RuntimeException e) {
+                logger.warn("Falha ao remover as marcações de sincronização vencidas da conta {}", accountId, e);
+            }
+        }
+        return purged;
+    }
+
+    private int purgeAccount(UUID accountId, Instant cutoff) {
+        // Same lock order as the writers: the account row first, so no marker is re-recorded meanwhile.
+        jdbcTemplate.query("SELECT id FROM app.user_account WHERE id = ? FOR UPDATE", (rs, row) -> 0, accountId);
+        SyncTombstoneRepository.Purge purge = tombstones.deleteCreatedBefore(accountId, cutoff);
+        if (purge.count() == 0) return 0;
+        jdbcTemplate.update(
+                "UPDATE app.user_account SET sync_purged_through_seq = GREATEST(sync_purged_through_seq, ?) WHERE id = ?",
+                purge.highestChangeSeq(), accountId);
+        return purge.count();
     }
 
     private AccountState accountState(UUID accountId) {

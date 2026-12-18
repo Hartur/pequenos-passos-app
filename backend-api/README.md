@@ -60,6 +60,7 @@ Configurações adicionais:
 |---|---|---|
 | `PAYMENT_PROVIDER` | `simulated` | O único provedor disponível no MVP; sempre aprova sem cobrança. |
 | `SUBSCRIPTION_PERIOD` | `30d` | Duração técnica configurável da assinatura simulada. |
+| `SYNC_TOMBSTONE_RETENTION` | `P90D` | Por quanto tempo as marcações de remoção (exclusão e ocultação) ficam disponíveis aos aparelhos; depois, uma tarefa diária as remove e marcadores de sincronização anteriores passam a pedir nova leitura completa. |
 | `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` | Servidor SMTP; localmente, use o MailHog do Compose. |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | vazios | Credenciais SMTP, quando necessárias. |
 | `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | `false` | Ativa autenticação e STARTTLS no transporte SMTP. |
