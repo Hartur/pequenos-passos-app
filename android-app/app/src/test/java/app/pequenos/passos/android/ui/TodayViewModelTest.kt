@@ -297,7 +297,8 @@ class TodayViewModelTest {
         val id = createHabit()
         val monday = LocalDate.of(2026, 12, 14)
         vm.openDetail(id, monday)
-        val state = vm.state.await { it.sheet != null }
+        // O dia em foco é recarregado do banco depois de a folha abrir: espera os dois, senão lê o dia anterior.
+        val state = vm.state.await { it.sheet != null && it.selected == monday }
         assertEquals(monday, state.selected)
         assertEquals(monday, state.sheet!!.date)
         assertEquals(id, state.sheet!!.habit.id)
