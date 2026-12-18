@@ -18,6 +18,9 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
     class InvalidResponse(cause: Throwable) : ApiError("Resposta inválida", cause)
 }
 
+/** O destino de um download (arquivo escolhido pela pessoa) não pôde ser aberto ou gravado; não é falha da API. */
+class SinkException(cause: Throwable) : Exception("Falha ao gravar o arquivo", cause)
+
 /** Códigos estáveis de `code` usados pelas telas. */
 object ApiCodes {
     const val INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
@@ -32,6 +35,11 @@ object ApiCodes {
     const val SUBSCRIPTION_PERIOD_ENDED = "SUBSCRIPTION_PERIOD_ENDED"
     const val PREMIUM_PAYMENT_NOT_APPROVED = "PREMIUM_PAYMENT_NOT_APPROVED"
     const val ACTIVE_HABIT_ALREADY_CHOSEN = "ACTIVE_HABIT_ALREADY_CHOSEN"
+    const val DATA_EXPORT_RATE_LIMITED = "DATA_EXPORT_RATE_LIMITED"
+    const val DATA_EXPORT_EXPIRED = "DATA_EXPORT_EXPIRED"
+    const val DATA_EXPORT_NOT_FOUND = "DATA_EXPORT_NOT_FOUND"
+    const val DATA_EXPORT_NOT_READY = "DATA_EXPORT_NOT_READY"
+    const val DATA_EXPORT_FAILED = "DATA_EXPORT_FAILED"
 }
 
 val ApiError.code: String? get() = (this as? ApiError.Http)?.code

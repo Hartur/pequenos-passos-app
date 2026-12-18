@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import app.pequenos.passos.android.ui.mydata.DataRequestRoute
+import app.pequenos.passos.android.ui.mydata.DataRequestViewModel
 import app.pequenos.passos.android.ui.subscription.ChoiceRoute
 import app.pequenos.passos.android.ui.subscription.ChoiceViewModel
 import app.pequenos.passos.android.ui.subscription.PlanRoutes
@@ -166,7 +168,15 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
                     vm,
                     onSubscribeAgain = { navController.navigate(PlanRoutes.SUBSCRIPTION) },
                     onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
+                    onRequestData = { navController.navigate(PlanRoutes.MY_DATA) },
                 )
+            }
+            composable(PlanRoutes.MY_DATA) {
+                val gateway = container.dataRequestGateway()
+                if (gateway != null) {
+                    val vm = viewModel<DataRequestViewModel>(factory = viewModelFactory { initializer { DataRequestViewModel(gateway) } })
+                    DataRequestRoute(vm, onBack = { navController.popBackStack() }, onSignIn = { navController.navigate(AuthRoutes.LOGIN) })
+                }
             }
             composable(PlanRoutes.SUBSCRIPTION) {
                 val gateway = container.planGateway(container.modeHolder.current)
@@ -200,6 +210,7 @@ private fun PequenosPassosContent(container: AppContainer, launchRoute: String?,
                     onCreateAccount = { navController.navigate(AuthRoutes.REGISTER) },
                     onSignIn = { navController.navigate(AuthRoutes.LOGIN) },
                     onOpenSubscription = { navController.navigate(PlanRoutes.SUBSCRIPTION) },
+                    onOpenMyData = { navController.navigate(PlanRoutes.MY_DATA) },
                 )
             }
         }

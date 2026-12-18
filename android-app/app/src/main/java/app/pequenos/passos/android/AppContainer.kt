@@ -36,6 +36,10 @@ import kotlinx.coroutines.flow.first
 import app.pequenos.passos.android.data.remote.SyncApi
 import app.pequenos.passos.android.ui.subscription.AppPlanGateway
 import app.pequenos.passos.android.data.remote.SubscriptionApi
+import app.pequenos.passos.android.data.remote.DataRequestApi
+import app.pequenos.passos.android.data.privacy.FileDataRequestStore
+import app.pequenos.passos.android.ui.mydata.AppDataRequestGateway
+import app.pequenos.passos.android.ui.mydata.DataRequestGateway
 import app.pequenos.passos.android.data.db.AccountPlanState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -170,6 +174,14 @@ class AppContainer(context: Context) {
     val authApi: AuthApi by lazy { AuthApi(apiClient, sessionStore) }
     val accountApi: AccountApi by lazy { AccountApi(apiClient) }
     val subscriptionApi: SubscriptionApi by lazy { SubscriptionApi(apiClient) }
+    val dataRequestApi: DataRequestApi by lazy { DataRequestApi(apiClient) }
+
+    /** Solicitação de dados da conta ligada neste aparelho (a última fica guardada, pois a API não lista as anteriores). */
+    fun dataRequestGateway(): DataRequestGateway? {
+        val accountId = sessionStore.accountId.value ?: return null
+        return AppDataRequestGateway(dataRequestApi, FileDataRequestStore.forAccount(appContext.noBackupFilesDir, accountId))
+    }
+
     val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore, migrationGateway) }
 
     /** Assinatura e escolha do hábito sobre o banco da conta de [scope]. */
@@ -188,7 +200,10 @@ class AppContainer(context: Context) {
             deleteRemote = accountApi::deleteAccount,
             cancelSync = syncController::onSignedOut,
             whileSyncIdle = syncController::whileIdle,
-            deleteDatabase = { appContext.deleteDatabase(it.databaseName) },
+            deleteDatabase = {
+                appContext.deleteDatabase(it.databaseName)
+                (it as? DataScopeKey.Account)?.let { account -> FileDataRequestStore.forAccount(appContext.noBackupFilesDir, account.accountId).clear() }
+            },
         )
     }
 

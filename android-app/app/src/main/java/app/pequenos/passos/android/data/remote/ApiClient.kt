@@ -4,10 +4,15 @@ import app.pequenos.passos.android.data.session.SessionState
 import app.pequenos.passos.android.data.session.SessionStore
 import app.pequenos.passos.android.data.session.TokenRefresher
 import java.io.IOException
+import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
@@ -73,6 +78,62 @@ class ApiClient(
         call("DELETE", path, json.encodeToString(serializer<B>(), body), authenticated = true)
     }
 
+    /**
+     * `GET` autenticado de um arquivo, gravado em partes no destino de [open] (aberto só depois de a API aceitar o
+     * pedido, para uma recusa não deixar um arquivo vazio). Falha de leitura vira [ApiError.Network]; falha do
+     * destino, [SinkException]. Devolve os bytes gravados.
+     */
+    suspend fun download(path: String, open: () -> OutputStream?): Long {
+        val request = Request.Builder().url(url(path)).header("Accept", "*/*").get()
+            .tag(Authenticated::class.java, Authenticated).build()
+        val response = enqueue(authedClient.newCall(request))
+        response.use {
+            if (!it.isSuccessful) {
+                val text = try {
+                    it.body?.string().orEmpty()
+                } catch (e: IOException) {
+                    throw ApiError.Network(e)
+                }
+                throw toError(it.code, text)
+            }
+            val source = it.body?.source() ?: throw ApiError.InvalidResponse(IOException("Resposta sem corpo"))
+            return withContext(Dispatchers.IO) {
+                val sink = try {
+                    open() ?: throw IOException("Destino indisponível")
+                } catch (e: IOException) {
+                    throw SinkException(e)
+                } catch (e: SecurityException) {
+                    throw SinkException(e)
+                }
+                sink.use { out ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    var total = 0L
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val read = try {
+                            source.read(buffer)
+                        } catch (e: IOException) {
+                            throw ApiError.Network(e)
+                        }
+                        if (read < 0) break
+                        try {
+                            out.write(buffer, 0, read)
+                        } catch (e: IOException) {
+                            throw SinkException(e)
+                        }
+                        total += read
+                    }
+                    try {
+                        out.flush()
+                    } catch (e: IOException) {
+                        throw SinkException(e)
+                    }
+                    total
+                }
+            }
+        }
+    }
+
     @PublishedApi
     internal inline fun <reified R> decode(text: String): R = try {
         json.decodeFromString(serializer<R>(), text)
@@ -122,5 +183,6 @@ class ApiClient(
 
     private companion object {
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
+        const val BUFFER_SIZE = 16 * 1024
     }
 }

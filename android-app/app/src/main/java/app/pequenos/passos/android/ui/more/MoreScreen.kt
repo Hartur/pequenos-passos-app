@@ -54,6 +54,7 @@ fun MoreRoute(
     /** No modo conta: sincronização, pendências e saída da conta no lugar do convite. */
     account: AccountMoreViewModel? = null,
     onOpenSubscription: () -> Unit = {},
+    onOpenMyData: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -76,6 +77,7 @@ fun MoreRoute(
             accountSync = {
                 SubscriptionCard(state.premium, onOpenSubscription)
                 AccountSyncSection(accountState, account::syncNow, onSignIn, account::dismissIssue)
+                MyDataCard(onOpenMyData)
             },
             accountActions = { AccountActionsSection(accountState, account::requestSignOut, account::requestDelete) },
         )
@@ -187,6 +189,20 @@ private fun SubscriptionCard(premium: Boolean, onOpen: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium, color = PpColors.TextLabel,
         )
         WideButton(stringResource(if (premium) R.string.more_subscription_open_premium else R.string.more_subscription_open), onOpen, outlined = true)
+    }
+}
+
+/** Modo conta: pedir uma cópia dos dados da conta (LGPD), em qualquer plano. */
+@Composable
+private fun MyDataCard(onOpen: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(PpShapes.GroupedList).background(PpColors.Surface, PpShapes.GroupedList)
+            .border(1.dp, PpColors.CardBorder, PpShapes.GroupedList).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.more_mydata_title), style = MaterialTheme.typography.titleSmall, color = PpColors.BrandDark)
+        Text(stringResource(R.string.more_mydata_body), style = MaterialTheme.typography.bodyMedium, color = PpColors.TextLabel)
+        WideButton(stringResource(R.string.more_mydata_open), onOpen, outlined = true)
     }
 }
 

@@ -45,7 +45,7 @@ private val ShortDate: java.time.format.DateTimeFormatter = java.time.format.Dat
  * nada é cobrado nem apagado agora, e os demais ficam guardados por 3 meses.
  */
 @Composable
-fun ChoiceRoute(viewModel: ChoiceViewModel, onSubscribeAgain: () -> Unit, onSignIn: () -> Unit) {
+fun ChoiceRoute(viewModel: ChoiceViewModel, onSubscribeAgain: () -> Unit, onSignIn: () -> Unit, onRequestData: () -> Unit) {
     val s by viewModel.state.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -83,6 +83,7 @@ fun ChoiceRoute(viewModel: ChoiceViewModel, onSubscribeAgain: () -> Unit, onSign
             Text(stringResource(R.string.choice_other_title), style = MaterialTheme.typography.titleSmall, color = PpColors.BrandDark)
             Text(stringResource(R.string.choice_other_body), style = MaterialTheme.typography.bodySmall, color = PpColors.TextSecondary)
             WideButton(stringResource(R.string.choice_subscribe_again), onSubscribeAgain, outlined = true)
+            TextAction(stringResource(R.string.choice_request_data), onRequestData, PpColors.BrandDark, stringResource(R.string.choice_request_data))
             TextAction(stringResource(R.string.account_sign_out), viewModel::requestSignOut, PpColors.BrandDark, stringResource(R.string.account_sign_out))
         }
     }

@@ -6,13 +6,14 @@ import app.pequenos.passos.android.ui.auth.AuthRoutes
 object PlanRoutes {
     const val SUBSCRIPTION = "more/subscription"
     const val CHOICE = "choice"
+    const val MY_DATA = "more/data"
 
     /**
-     * Com a escolha do hábito pendente, só a própria escolha, a assinatura (que a resolve) e as telas de acesso
-     * (a sessão pode ter expirado) abrem; nenhuma outra tela.
+     * Com a escolha do hábito pendente, só a própria escolha, a assinatura (que a resolve), os dados da LGPD
+     * (a API os permite) e as telas de acesso (a sessão pode ter expirado) abrem; nenhuma outra tela.
      */
     fun allowedWhileChoicePending(route: String?): Boolean =
-        route == CHOICE || route == SUBSCRIPTION || AuthRoutes.isAuth(route)
+        route == CHOICE || route == SUBSCRIPTION || route == MY_DATA || AuthRoutes.isAuth(route)
 
-    fun showsBottomBar(route: String?): Boolean = route != CHOICE && route != SUBSCRIPTION
+    fun showsBottomBar(route: String?): Boolean = route != CHOICE && route != SUBSCRIPTION && route != MY_DATA
 }

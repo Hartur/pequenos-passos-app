@@ -448,6 +448,7 @@
     <string name="choice_other_title">Outras opções</string>
     <string name="choice_other_body">Você pode voltar ao Premium a qualquer momento, sem cobrança (o pagamento é simulado).</string>
     <string name="choice_subscribe_again">Assinar novamente</string>
+    <string name="choice_request_data">Solicitar meus dados</string>
     <string name="choice_error_load_network">Sem conexão agora. Para escolher, conecte-se à internet e tente de novo. Seus hábitos continuam guardados.</string>
     <string name="choice_error_load">Não foi possível consultar a escolha agora. Seus hábitos continuam guardados; tente de novo.</string>
     <string name="choice_error_save_network">Sem conexão agora. A escolha não foi registrada; tente de novo quando a conexão voltar.</string>
@@ -460,4 +461,32 @@
         <item quantity="other">%d registros neste dia</item>
     </plurals>
     <string name="limit_see_premium">Ver Premium</string>
+
+    <!-- Meus dados (LGPD) -->
+    <string name="more_mydata_title">Meus dados</string>
+    <string name="more_mydata_body">Peça uma cópia dos dados da sua conta, em planilhas CSV, em qualquer plano.</string>
+    <string name="more_mydata_open">Solicitar meus dados</string>
+    <string name="mydata_title">Meus dados</string>
+    <string name="mydata_intro">Receba um arquivo ZIP com planilhas CSV da sua conta, dos seus hábitos e dos seus registros, em qualquer plano. Serve apenas para consulta: não pode ser importado de volta.</string>
+    <string name="mydata_rules">O arquivo é preparado em alguns minutos e fica disponível para baixar por 7 dias. Um novo pedido pode ser feito 24 horas depois do anterior. Você escolhe onde salvar o arquivo, e ele só é baixado quando você tocar em salvar.</string>
+    <string name="mydata_loading">Carregando…</string>
+    <string name="mydata_ask">Solicitar meus dados</string>
+    <string name="mydata_ask_again">Solicitar novamente</string>
+    <string name="mydata_pending">Arquivo em preparação. Você pode fechar esta tela e voltar depois.</string>
+    <string name="mydata_check">Consultar andamento</string>
+    <string name="mydata_checking">Consultando…</string>
+    <string name="mydata_ready">Seu arquivo está pronto.</string>
+    <string name="mydata_ready_until">Seu arquivo está pronto e fica disponível até %s.</string>
+    <string name="mydata_save">Salvar arquivo</string>
+    <string name="mydata_saving">Salvando…</string>
+    <string name="mydata_failed">Não foi possível preparar o arquivo. Um novo pedido pode ser feito agora.</string>
+    <string name="mydata_notice_requested">Pedido recebido. Consulte o andamento para salvar o arquivo.</string>
+    <string name="mydata_notice_pending">O arquivo ainda está sendo preparado.</string>
+    <string name="mydata_notice_saved">Arquivo salvo. Ele tem os seus dados pessoais: guarde-o com cuidado.</string>
+    <string name="mydata_error_rate_limited">Já houve um pedido nas últimas 24 horas. Tente de novo mais tarde.</string>
+    <string name="mydata_error_expired">Essa solicitação não está mais disponível. Faça um novo pedido.</string>
+    <string name="mydata_error_network">Sem conexão agora. Tente de novo quando houver rede.</string>
+    <string name="mydata_error_session">Entre novamente para continuar.</string>
+    <string name="mydata_error_save">Não foi possível salvar o arquivo no local escolhido. Tente de novo ou escolha outro local.</string>
+    <string name="mydata_error_generic">Não foi possível concluir agora. Tente de novo em instantes.</string>
 </resources>
