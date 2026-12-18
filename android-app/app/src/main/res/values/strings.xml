@@ -18,6 +18,7 @@
         <item quantity="one">O plano gratuito permite %d hábito ativo. O Premium, disponível com conta, amplia esse limite. Para acompanhar outro agora, você pode arquivar o atual: ele continua disponível para consulta.</item>
         <item quantity="other">O seu plano permite até %d hábitos ativos. Para acompanhar outro agora, você pode arquivar um deles: ele continua disponível para consulta.</item>
     </plurals>
+    <string name="habits_limit_note_free_account">O plano gratuito permite %d hábito ativo. O Premium amplia esse limite. Para acompanhar outro agora, você pode arquivar o atual: ele continua disponível para consulta.</string>
     <string name="habits_limit_title">Limite de hábitos ativos</string>
     <string name="habits_empty_title">Nenhum hábito por aqui ainda</string>
     <string name="habits_empty_body">Comece com um pequeno passo: escolha uma ação simples, fácil de repetir, e acompanhe no seu ritmo.</string>
@@ -113,6 +114,7 @@
         <item quantity="one">O plano gratuito guarda %d registro por hábito por dia. O Premium, disponível com conta, amplia esse limite. Nada foi apagado: você pode corrigir ou complementar o registro que já existe.</item>
         <item quantity="other">O seu plano guarda até %d registros por hábito por dia. Nada foi apagado: você pode corrigir ou complementar os registros que já existem.</item>
     </plurals>
+    <string name="today_notice_limit_body_free_account">O plano gratuito guarda %d registro por hábito por dia. O Premium amplia esse limite. Nada foi apagado: você pode corrigir ou complementar o registro que já existe.</string>
     <string name="today_notice_not_saved">Não foi possível salvar agora. A tela mostra o que está guardado.</string>
 
     <!-- Complementação (Detalhar) -->

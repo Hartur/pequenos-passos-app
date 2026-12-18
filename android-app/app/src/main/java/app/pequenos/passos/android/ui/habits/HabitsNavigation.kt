@@ -72,6 +72,11 @@ private fun EditorDestination(navController: NavHostController, container: AppCo
     HabitEditorRoute(
         viewModel = vm,
         onBack = { navController.popBackStack() },
+        onSeePremium = if (container.modeHolder.current.key is DataScopeKey.Account) {
+            { navController.navigate(PlanRoutes.SUBSCRIPTION) }
+        } else {
+            null
+        },
         onFinished = { outcome ->
             // Excluído: o detalhe também deixou de existir, então volta para a lista.
             if (outcome == EditorOutcome.DELETED) navController.popBackStack(HabitRoutes.LIST, inclusive = false)

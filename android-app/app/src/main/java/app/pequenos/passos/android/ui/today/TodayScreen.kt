@@ -171,7 +171,11 @@ fun TodayScreen(
         when (notice) {
             TodayNotice.LIMIT_REACHED -> InfoDialog(
                 title = stringResource(R.string.today_notice_limit_title),
-                text = pluralStringResource(R.plurals.today_notice_limit_body, state.logLimit, state.logLimit),
+                text = if (onSeePremium != null && state.logLimit <= 1) {
+                    stringResource(R.string.today_notice_limit_body_free_account, state.logLimit)
+                } else {
+                    pluralStringResource(R.plurals.today_notice_limit_body, state.logLimit, state.logLimit)
+                },
                 onDismiss = onDismissNotice,
                 actionLabel = onSeePremium?.takeIf { state.logLimit <= 1 }?.let { stringResource(R.string.limit_see_premium) },
                 onAction = { onDismissNotice(); onSeePremium?.invoke() },

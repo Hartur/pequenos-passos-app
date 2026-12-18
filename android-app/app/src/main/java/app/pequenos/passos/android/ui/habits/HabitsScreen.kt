@@ -254,7 +254,7 @@ fun HabitsScreen(
     if (showLimit) {
         InfoDialog(
             title = stringResource(R.string.habits_limit_title),
-            text = limitText(state.activeLimit),
+            text = limitText(state.activeLimit, accountMode = onSeePremium != null),
             onDismiss = { showLimit = false },
             // O Premium só é oferecido a quem ainda está no gratuito.
             actionLabel = onSeePremium?.takeIf { state.activeLimit <= 1 }?.let { stringResource(R.string.limit_see_premium) },
@@ -310,8 +310,9 @@ private fun SelectableHabitCard(habit: Habit, selected: Boolean, onToggle: () ->
 }
 
 @Composable
-internal fun limitText(limit: Int): String =
-    pluralStringResource(R.plurals.habits_limit_note, limit, limit)
+internal fun limitText(limit: Int, accountMode: Boolean = false): String =
+    if (accountMode && limit <= 1) stringResource(R.string.habits_limit_note_free_account, limit)
+    else pluralStringResource(R.plurals.habits_limit_note, limit, limit)
 
 internal fun noticeText(notice: HabitsNotice): Int = when (notice) {
     HabitsNotice.LIMIT_REACHED_ON_REACTIVATE -> R.string.habit_notice_reactivate_limit

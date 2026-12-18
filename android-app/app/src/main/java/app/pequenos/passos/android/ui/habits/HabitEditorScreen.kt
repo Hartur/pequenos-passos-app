@@ -73,7 +73,13 @@ import java.time.LocalTime
 private val UnitSuggestions = listOf("páginas", "minutos", "horas", "quilômetros", "repetições", "lições", "vezes")
 
 @Composable
-fun HabitEditorRoute(viewModel: HabitEditorViewModel, onBack: () -> Unit, onFinished: (EditorOutcome) -> Unit) {
+fun HabitEditorRoute(
+    viewModel: HabitEditorViewModel,
+    onBack: () -> Unit,
+    onFinished: (EditorOutcome) -> Unit,
+    /** Só no modo conta: leva à assinatura a partir da mensagem de limite. */
+    onSeePremium: (() -> Unit)? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.outcome) { if (state.outcome != EditorOutcome.NONE) onFinished(state.outcome) }
     HabitEditorScreen(
@@ -89,6 +95,7 @@ fun HabitEditorRoute(viewModel: HabitEditorViewModel, onBack: () -> Unit, onFini
         onReminderTime = viewModel::onReminderTime,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
+        onSeePremium = onSeePremium,
     )
 }
 
@@ -128,6 +135,7 @@ fun HabitEditorScreen(
     onSave: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    onSeePremium: (() -> Unit)? = null,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var pickTime by rememberSaveable { mutableStateOf(false) }
@@ -287,7 +295,13 @@ fun HabitEditorScreen(
                 }
             }
 
-            state.limitReached?.let { NoteCard(limitText(it)) }
+            state.limitReached?.let { limit ->
+                NoteCard(limitText(limit, accountMode = onSeePremium != null))
+                // O Premium só é oferecido a quem ainda está no gratuito (limite de 1 hábito).
+                if (onSeePremium != null && limit <= 1) {
+                    TextAction(stringResource(R.string.limit_see_premium), onSeePremium, PpColors.BrandDark, stringResource(R.string.limit_see_premium))
+                }
+            }
         }
 
         HorizontalDivider(color = PpColors.CardBorder)
