@@ -21,12 +21,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.pequenos.passos.android.AppContainer
+import app.pequenos.passos.android.ui.habits.HabitRoutes
+import app.pequenos.passos.android.ui.habits.habitsGraph
 import app.pequenos.passos.android.ui.navigation.Destination
 import app.pequenos.passos.android.ui.screens.PlaceholderScreen
 import app.pequenos.passos.android.ui.theme.PpColors
 
 @Composable
-fun PequenosPassosApp() {
+fun PequenosPassosApp(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -34,7 +37,7 @@ fun PequenosPassosApp() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            Box {
+            if (HabitRoutes.showsBottomBar(currentRoute)) Box {
                 NavigationBar(
                     containerColor = PpColors.Surface,
                     tonalElevation = 0.dp,
@@ -42,8 +45,16 @@ fun PequenosPassosApp() {
                 ) {
                     Destination.entries.forEach { destination ->
                         NavigationBarItem(
-                            selected = currentRoute == destination.route,
+                            selected = currentRoute == destination.route ||
+                                (destination == Destination.Habits && HabitRoutes.belongsToHabits(currentRoute)),
                             onClick = {
+                                // Tocar no destino aberto volta ao início dele.
+                                if (destination == Destination.Habits && currentRoute != destination.route &&
+                                    HabitRoutes.belongsToHabits(currentRoute)
+                                ) {
+                                    navController.popBackStack(destination.route, inclusive = false)
+                                    return@NavigationBarItem
+                                }
                                 navController.navigate(destination.route) {
                                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true
@@ -71,7 +82,8 @@ fun PequenosPassosApp() {
             startDestination = Destination.Today.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            Destination.entries.forEach { destination ->
+            habitsGraph(navController, container)
+            Destination.entries.filter { it != Destination.Habits }.forEach { destination ->
                 composable(destination.route) {
                     PlaceholderScreen(title = stringResource(destination.label))
                 }

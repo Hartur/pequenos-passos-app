@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PequenosPassosTheme {
-                PequenosPassosApp()
+                PequenosPassosApp((application as PequenosPassosApplication).container)
             }
         }
     }
