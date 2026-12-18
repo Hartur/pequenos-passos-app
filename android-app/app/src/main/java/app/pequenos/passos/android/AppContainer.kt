@@ -182,7 +182,7 @@ class AppContainer(context: Context) {
         return AppDataRequestGateway(dataRequestApi, FileDataRequestStore.forAccount(appContext.noBackupFilesDir, accountId))
     }
 
-    val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore, migrationGateway) }
+    val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore, migrationGateway) { migrationPending.value = true } }
 
     /** Assinatura e escolha do hábito sobre o banco da conta de [scope]. */
     fun planGateway(scope: ModeScope) =

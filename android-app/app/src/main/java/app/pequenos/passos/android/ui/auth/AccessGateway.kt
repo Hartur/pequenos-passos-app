@@ -28,6 +28,11 @@ class ApiAccessGateway(
     private val account: AccountApi,
     private val session: SessionStore,
     private val localData: LocalDataProbe = LocalDataProbe.None,
+    /**
+     * Chamado antes de ligar a conta quando há dados a oferecer. A troca de banco refaz a navegação (e a tela de
+     * entrar), então o aviso não pode depender da tela: ele precisa estar marcado antes da troca.
+     */
+    private val onMigrationOffered: () -> Unit = {},
 ) : AccessGateway {
 
     override suspend fun signIn(email: String, password: String): SignInOutcome {
@@ -48,6 +53,7 @@ class ApiAccessGateway(
         // Antes de passar ao banco da conta: há dados no aparelho para oferecer? (a oferta é feita depois da
         // primeira leitura da conta, na tela de migração; o banco sem conta não é tocado aqui.)
         val offer = try { localData.hasLocalData() } catch (_: Exception) { false }
+        if (offer) onMigrationOffered()
         session.bindAccount(profile.id)
         return if (offer) SignInOutcome.OFFER_MIGRATION else SignInOutcome.DONE
     }

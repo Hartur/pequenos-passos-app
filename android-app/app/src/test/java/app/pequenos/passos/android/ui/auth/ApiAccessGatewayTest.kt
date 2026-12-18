@@ -72,6 +72,27 @@ class ApiAccessGatewayTest {
         assertEquals(SignInOutcome.DONE, withData.signIn("ana@exemplo.com", "senha-segura-123"))
     }
 
+    @Test fun signInMarksTheMigrationOfferBeforeSwitchingToTheAccount() = runBlocking {
+        // A troca de banco refaz a tela de entrar: a oferta precisa estar marcada antes de ligar a conta.
+        val client = ApiClient(server.url("/api/v1/"), store)
+        val accountAtOffer = mutableListOf<String?>()
+        val withData = ApiAccessGateway(AuthApi(client, store), AccountApi(client), store, LocalDataProbe { true }) {
+            accountAtOffer += store.accountId.value
+        }
+        signInResponses()
+        withData.signIn("ana@exemplo.com", "senha-segura-123")
+        assertEquals(listOf<String?>(null), accountAtOffer)
+    }
+
+    @Test fun signInDoesNotMarkTheOfferWithoutLocalData() = runBlocking {
+        val client = ApiClient(server.url("/api/v1/"), store)
+        var offered = false
+        val empty = ApiAccessGateway(AuthApi(client, store), AccountApi(client), store, LocalDataProbe { false }) { offered = true }
+        signInResponses()
+        empty.signIn("ana@exemplo.com", "senha-segura-123")
+        assertEquals(false, offered)
+    }
+
     @Test fun signInDoesNotOfferWithoutLocalData() = runBlocking {
         val client = ApiClient(server.url("/api/v1/"), store)
         val empty = ApiAccessGateway(AuthApi(client, store), AccountApi(client), store, LocalDataProbe { false })
