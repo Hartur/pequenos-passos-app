@@ -39,6 +39,17 @@ interface HabitDao {
 
     @Query("SELECT COUNT(*) FROM habit WHERE syncState = 'PENDING'")
     fun observePendingCount(): Flow<Int>
+
+    /** Sincronização: inclui marcas de remoção, que as demais consultas escondem. */
+    @Query("SELECT * FROM habit WHERE id = :id")
+    suspend fun getByIdIncludingDeleted(id: UUID): HabitEntity?
+
+    @Query("SELECT * FROM habit WHERE syncState = 'PENDING' ORDER BY createdAt, id")
+    suspend fun getPending(): List<HabitEntity>
+
+    /** Hábitos sem edição local pendente (candidatos à limpeza do `resetRequired`). */
+    @Query("SELECT * FROM habit WHERE syncState = 'SYNCED'")
+    suspend fun getSynced(): List<HabitEntity>
 }
 
 @Dao
@@ -90,6 +101,15 @@ interface HabitLogDao {
 
     @Query("SELECT COUNT(*) FROM habit_log WHERE syncState = 'PENDING'")
     fun observePendingCount(): Flow<Int>
+
+    @Query("SELECT * FROM habit_log WHERE syncState = 'PENDING' ORDER BY declaredAt, id")
+    suspend fun getPending(): List<HabitLogEntity>
+
+    @Query("SELECT * FROM habit_log WHERE habitId = :habitId")
+    suspend fun getByHabitIncludingDeleted(habitId: UUID): List<HabitLogEntity>
+
+    @Query("SELECT * FROM habit_log WHERE syncState = 'SYNCED'")
+    suspend fun getSynced(): List<HabitLogEntity>
 }
 
 @Dao
@@ -108,6 +128,13 @@ interface SyncMetaDao {
 
     @Insert
     suspend fun insertIssue(issue: SyncIssueEntity): Long
+
+    /** Uma pendência por entidade e motivo: a nova substitui a anterior, com o conteúdo local mais recente. */
+    @Query("DELETE FROM sync_issue WHERE entityId = :entityId AND code = :code")
+    suspend fun deleteIssues(entityId: UUID, code: String)
+
+    @Query("SELECT * FROM sync_issue ORDER BY createdAt, id")
+    suspend fun getIssues(): List<SyncIssueEntity>
 }
 
 @Dao
