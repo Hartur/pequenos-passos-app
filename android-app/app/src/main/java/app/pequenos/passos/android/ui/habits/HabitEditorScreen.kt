@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,9 +89,9 @@ fun HabitEditorRoute(viewModel: HabitEditorViewModel, onBack: () -> Unit, onFini
 @Composable
 private fun errorText(error: FieldError): String = when (error) {
     FieldError.NAME_BLANK -> stringResource(R.string.error_name_blank)
-    FieldError.NAME_TOO_LONG -> stringResource(R.string.error_name_too_long, Validation.NAME_MAX)
-    FieldError.CATEGORY_TOO_LONG -> stringResource(R.string.error_category_too_long, Validation.CATEGORY_MAX)
-    FieldError.UNIT_TOO_LONG -> stringResource(R.string.error_unit_too_long, Validation.UNIT_MAX)
+    FieldError.NAME_TOO_LONG -> pluralStringResource(R.plurals.error_name_too_long, Validation.NAME_MAX, Validation.NAME_MAX)
+    FieldError.CATEGORY_TOO_LONG -> pluralStringResource(R.plurals.error_category_too_long, Validation.CATEGORY_MAX, Validation.CATEGORY_MAX)
+    FieldError.UNIT_TOO_LONG -> pluralStringResource(R.plurals.error_unit_too_long, Validation.UNIT_MAX, Validation.UNIT_MAX)
     FieldError.GOAL_INVALID -> stringResource(R.string.error_goal_invalid)
     FieldError.NO_DAYS_SELECTED -> stringResource(R.string.error_no_days)
     FieldError.REMINDER_TIME_MISSING -> stringResource(R.string.error_reminder_time)
@@ -98,7 +99,7 @@ private fun errorText(error: FieldError): String = when (error) {
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = PpColors.Sage,
     unfocusedBorderColor = PpColors.ControlBorder,
     focusedContainerColor = PpColors.Surface,

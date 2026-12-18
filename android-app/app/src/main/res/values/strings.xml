@@ -15,8 +15,10 @@
     <string name="plan_free_no_account">Gratuito, sem conta</string>
     <string name="habits_subtitle">%1$s · %2$s</string>
     <string name="habits_new">Novo hábito</string>
-    <string name="habits_limit_note">O plano gratuito sem conta permite %d hábito ativo. O Premium amplia esse limite. Para acompanhar outro agora, você pode arquivar o atual: ele continua disponível para consulta.</string>
-    <string name="habits_limit_note_many">O plano gratuito permite %d hábitos ativos. O Premium amplia esse limite. Para acompanhar outro agora, você pode arquivar um deles: ele continua disponível para consulta.</string>
+    <plurals name="habits_limit_note">
+        <item quantity="one">O plano gratuito sem conta permite %d hábito ativo. O Premium amplia esse limite. Para acompanhar outro agora, você pode arquivar o atual: ele continua disponível para consulta.</item>
+        <item quantity="other">O plano gratuito permite %d hábitos ativos. O Premium amplia esse limite. Para acompanhar outro agora, você pode arquivar um deles: ele continua disponível para consulta.</item>
+    </plurals>
     <string name="habits_limit_title">Limite de hábitos ativos</string>
     <string name="habits_empty_title">Nenhum hábito por aqui ainda</string>
     <string name="habits_empty_body">Comece com um pequeno passo: escolha uma ação simples, fácil de repetir, e acompanhe no seu ritmo.</string>
@@ -42,7 +44,7 @@
     <string name="cancel">Cancelar</string>
     <string name="habit_archived_note">Este hábito está arquivado: você pode consultar o histórico, mas ele não aceita novos registros.</string>
     <string name="habit_history_title">Histórico</string>
-    <string name="habit_history_empty">Ainda não há registros deste hábito. Tudo bem: quando houver, eles aparecem aqui.</string>
+    <string name="habit_history_empty">Ainda não há registros deste hábito. Tudo bem: os novos aparecerão aqui.</string>
     <string name="habit_not_found_title">Hábito não encontrado</string>
     <string name="habit_loading">Carregando…</string>
 
@@ -73,9 +75,18 @@
     <string name="editor_delete_confirm_action">Excluir</string>
     <string name="editor_not_found">Este hábito não existe mais.</string>
     <string name="error_name_blank">Informe um nome para o hábito.</string>
-    <string name="error_name_too_long">O nome pode ter até %d caracteres.</string>
-    <string name="error_category_too_long">O tipo pode ter até %d caracteres.</string>
-    <string name="error_unit_too_long">A unidade pode ter até %d caracteres.</string>
+    <plurals name="error_name_too_long">
+        <item quantity="one">O nome pode ter até %d caractere.</item>
+        <item quantity="other">O nome pode ter até %d caracteres.</item>
+    </plurals>
+    <plurals name="error_category_too_long">
+        <item quantity="one">O tipo pode ter até %d caractere.</item>
+        <item quantity="other">O tipo pode ter até %d caracteres.</item>
+    </plurals>
+    <plurals name="error_unit_too_long">
+        <item quantity="one">A unidade pode ter até %d caractere.</item>
+        <item quantity="other">A unidade pode ter até %d caracteres.</item>
+    </plurals>
     <string name="error_goal_invalid">Informe uma meta maior que zero, com até 3 casas decimais.</string>
     <string name="error_no_days">Escolha ao menos um dia da semana.</string>
     <string name="error_reminder_time">Escolha o horário do lembrete.</string>

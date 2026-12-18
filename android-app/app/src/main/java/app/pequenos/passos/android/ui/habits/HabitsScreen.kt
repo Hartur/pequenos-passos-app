@@ -141,7 +141,7 @@ fun HabitsScreen(
 
 @Composable
 internal fun limitText(limit: Int): String =
-    if (limit == 1) stringResource(R.string.habits_limit_note, limit) else stringResource(R.string.habits_limit_note_many, limit)
+    pluralStringResource(R.plurals.habits_limit_note, limit, limit)
 
 internal fun noticeText(notice: HabitsNotice): Int = when (notice) {
     HabitsNotice.LIMIT_REACHED_ON_REACTIVATE -> R.string.habit_notice_reactivate_limit
