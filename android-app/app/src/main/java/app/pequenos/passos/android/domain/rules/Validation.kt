@@ -57,8 +57,8 @@ object Validation {
      * limitado ao "hoje" de UTC+14 (o primeiro lugar do mundo a virar o dia).
      */
     fun isAllowedActivityDate(date: LocalDate, now: Instant, zone: ZoneId): Boolean {
-        val requestedToday = LocalDate.ofInstant(now, zone)
-        val latestToday = LocalDate.ofInstant(now, LATEST_OFFSET_ON_EARTH)
+        val requestedToday = now.atZone(zone).toLocalDate()
+        val latestToday = now.atOffset(LATEST_OFFSET_ON_EARTH).toLocalDate()
         val today = if (requestedToday.isAfter(latestToday)) latestToday else requestedToday
         return !date.isAfter(today.plusDays(1))
     }
