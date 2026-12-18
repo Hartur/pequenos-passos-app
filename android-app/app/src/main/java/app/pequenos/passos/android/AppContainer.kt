@@ -37,7 +37,9 @@ import app.pequenos.passos.android.data.session.SessionState
 import app.pequenos.passos.android.data.sync.SyncController
 import app.pequenos.passos.android.data.sync.SyncScheduler
 import app.pequenos.passos.android.data.sync.WorkManagerSyncScheduler
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import app.pequenos.passos.android.data.migration.AppMigrationGateway
 import kotlinx.coroutines.flow.distinctUntilChanged
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -133,5 +135,12 @@ class AppContainer(context: Context) {
     val apiClient: ApiClient by lazy { ApiClient(BuildConfig.API_BASE_URL.toHttpUrl(), sessionStore) }
     val authApi: AuthApi by lazy { AuthApi(apiClient, sessionStore) }
     val accountApi: AccountApi by lazy { AccountApi(apiClient) }
-    val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore) }
+    val accessGateway: AccessGateway by lazy { ApiAccessGateway(authApi, accountApi, sessionStore, migrationGateway) }
+
+    /** Há uma migração do modo sem conta a oferecer (depois de entrar); a tela bloqueia o restante até terminar. */
+    val migrationPending = MutableStateFlow(false)
+
+    val migrationGateway: AppMigrationGateway by lazy {
+        AppMigrationGateway(modeHolder, syncController::syncNow, syncController::onAppOpen, DeviceClock, reminderScheduler)
+    }
 }

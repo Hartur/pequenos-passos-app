@@ -19,13 +19,14 @@ import org.junit.Test
 private class FakeGateway : AccessGateway {
     val calls = mutableListOf<String>()
     var failure: Throwable? = null
+    var outcome = SignInOutcome.DONE
 
     private fun run(call: String) {
         calls += call
         failure?.let { throw it }
     }
 
-    override suspend fun signIn(email: String, password: String) = run("signIn:$email")
+    override suspend fun signIn(email: String, password: String): SignInOutcome { run("signIn:$email"); return outcome }
     override suspend fun register(email: String, password: String, displayName: String, timezone: String) =
         run("register:$email:$displayName:$timezone")
     override suspend fun confirmEmail(email: String, code: String) = run("confirm:$email:$code")

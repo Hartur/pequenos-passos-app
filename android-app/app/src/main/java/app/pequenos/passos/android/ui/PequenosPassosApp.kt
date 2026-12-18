@@ -16,6 +16,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.pequenos.passos.android.ui.auth.MigrationRoute
+import app.pequenos.passos.android.ui.auth.MigrationViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,7 +48,18 @@ import app.pequenos.passos.android.ui.theme.PpColors
 fun PequenosPassosApp(container: AppContainer, launchRoute: String? = null, onLaunchRouteHandled: () -> Unit = {}) {
     // Trocar de modo (banco) reinicia a navegação e os ViewModels, que passam a ler o banco ativo.
     val scope by container.modeHolder.scope.collectAsState()
-    key(scope.key) { PequenosPassosContent(container, launchRoute, onLaunchRouteHandled) }
+    // Depois de entrar com dados no aparelho, a migração vem antes de tudo (e sobrevive à troca de banco).
+    val migrationPending by container.migrationPending.collectAsState()
+    if (migrationPending) {
+        val viewModelKey = rememberSaveable { java.util.UUID.randomUUID().toString() }
+        val vm = viewModel<MigrationViewModel>(
+            key = viewModelKey,
+            factory = viewModelFactory { initializer { MigrationViewModel(container.migrationGateway) } },
+        )
+        MigrationRoute(vm, onFinished = { container.migrationPending.value = false })
+    } else {
+        key(scope.key) { PequenosPassosContent(container, launchRoute, onLaunchRouteHandled) }
+    }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package app.pequenos.passos.android.ui.auth
 
+import app.pequenos.passos.android.data.migration.LocalDataProbe
 import app.pequenos.passos.android.data.remote.AccountApi
 import app.pequenos.passos.android.data.remote.ApiClient
 import app.pequenos.passos.android.data.remote.ApiError
@@ -54,6 +55,28 @@ class ApiAccessGatewayTest {
         assertEquals("Bearer A1", me.getHeader("Authorization"))
         assertEquals(SessionState.SignedIn, store.state.value)
         assertEquals("3f1c2a54-0000-4000-8000-000000000001", store.accountId.value)
+    }
+
+    private fun signInResponses() {
+        server.enqueue(json("""{"accessToken":"A1","refreshToken":"R1"}"""))
+        server.enqueue(json("""{"id":"3f1c2a54-0000-4000-8000-000000000001","email":"ana@exemplo.com","displayName":"Ana","timezone":"UTC","emailConfirmed":true}"""))
+    }
+
+    @Test fun signInOffersMigrationOnlyFromNoAccountWithLocalData() = runBlocking {
+        val client = ApiClient(server.url("/api/v1/"), store)
+        val withData = ApiAccessGateway(AuthApi(client, store), AccountApi(client), store, LocalDataProbe { true })
+        signInResponses()
+        assertEquals(SignInOutcome.OFFER_MIGRATION, withData.signIn("ana@exemplo.com", "senha-segura-123"))
+        // Entrar de novo na mesma conta (sessão renovada) não pergunta outra vez.
+        signInResponses()
+        assertEquals(SignInOutcome.DONE, withData.signIn("ana@exemplo.com", "senha-segura-123"))
+    }
+
+    @Test fun signInDoesNotOfferWithoutLocalData() = runBlocking {
+        val client = ApiClient(server.url("/api/v1/"), store)
+        val empty = ApiAccessGateway(AuthApi(client, store), AccountApi(client), store, LocalDataProbe { false })
+        signInResponses()
+        assertEquals(SignInOutcome.DONE, empty.signIn("ana@exemplo.com", "senha-segura-123"))
     }
 
     @Test fun wrongCredentialsLeaveNoSession() = runBlocking {

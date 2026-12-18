@@ -12,7 +12,7 @@ Este documento se aplica à versão inicial do Android (etapa 10 do [roadmap](..
 
 ## Bancos por modo
 
-Cada modo tem o seu arquivo Room: `pequenos-passos.db` (sem conta) e `account-<accountId>.db` (conta). O `AppContainer` expõe o escopo do modo atual; trocar de modo recria os repositórios, reinicia a navegação e reagenda os lembretes a partir do banco ativo. Ações de notificações antigas sem hábito correspondente são ignoradas. Sair da conta apaga o arquivo da conta; recusar a migração preserva o banco sem conta. As regras de produto estão em [planos e limites](../../../docs/produto/planos-e-limites.md#4-transições-entre-planos).
+Cada modo tem o seu arquivo Room: `pequenos-passos.db` (sem conta) e `account-<accountId>.db` (conta). O `AppContainer` expõe o escopo do modo atual; trocar de modo recria os repositórios, reinicia a navegação e reagenda os lembretes a partir do banco ativo. Ações de notificações antigas sem hábito correspondente são ignoradas. Sair da conta apaga o arquivo da conta; recusar a migração preserva o banco sem conta. A migração copia hábitos e registros (mesmos UUIDs, `declaredAt`, fuso e origem) para o banco da conta como `PENDING`, numa transação; só depois esvazia o banco sem conta. Se o aplicativo fechar entre as duas etapas, a repetição ignora o que já está na conta e conclui a limpeza. As regras de produto estão em [planos e limites](../../../docs/produto/planos-e-limites.md#4-transições-entre-planos).
 
 ## Identificadores
 

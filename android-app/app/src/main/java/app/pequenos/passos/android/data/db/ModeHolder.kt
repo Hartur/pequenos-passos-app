@@ -51,6 +51,9 @@ class ModeHolder(
         onSwitched(previousIds)
     }
 
+    /** Escopo de [key] sem torná-lo o ativo (a migração lê o banco sem conta enquanto a conta já está ativa). */
+    suspend fun scopeFor(key: DataScopeKey): ModeScope = mutex.withLock { open(key) }
+
     /** Fecha o banco de [key] (que não pode ser o ativo), para que o arquivo possa ser apagado ao sair da conta. */
     suspend fun close(key: DataScopeKey) = mutex.withLock {
         check(_scope.value.key != key) { "O banco ativo não pode ser fechado" }

@@ -20,7 +20,7 @@ Os incrementos 1 a 8 não dependiam de decisões de produto ou arquitetura difí
 | 10 | Banco por modo e estado de sincronização | Concluído | Um banco por modo; `serverVersion`, pendências e exclusão como marca no modo conta. |
 | 11 | Telas de acesso | Concluído | Entrar, criar conta, confirmar e-mail (código de 5 números) e recuperar senha, a partir de Mais e Hoje; ao entrar, abre o banco da conta. |
 | 12 | Motor de sincronização | Concluído | Envio em lote, recebimento incremental, pendências e WorkManager. |
-| 13 | Migração do modo sem conta | Pendente | Perguntar e levar hábitos e registros locais para a conta. |
+| 13 | Migração do modo sem conta | Concluído | Depois de entrar e da primeira leitura da conta, pergunta e leva hábitos e registros locais para a conta como pendentes de envio; o banco sem conta só é esvaziado depois da cópia. |
 | 14 | Mais com conta | Pendente | Estado e pendências da sincronização, sair da conta e excluir conta. |
 | 15 | Assinatura, limites premium e escolha do hábito | Pendente | Assinar, cancelar, limites do premium e tela de escolha após o fim do premium. |
 | 16 | Meus dados (LGPD) | Pendente | Solicitar, acompanhar e salvar o CSV. |

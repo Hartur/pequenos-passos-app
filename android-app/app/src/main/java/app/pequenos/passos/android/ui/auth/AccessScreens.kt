@@ -25,13 +25,13 @@ private fun err(show: Boolean, @androidx.annotation.StringRes res: Int): String?
 fun LoginRoute(
     viewModel: LoginViewModel,
     onBack: () -> Unit,
-    onSignedIn: () -> Unit,
+    onSignedIn: (offerMigration: Boolean) -> Unit,
     onForgotPassword: () -> Unit,
     onConfirmEmail: (String) -> Unit,
     onCreateAccount: () -> Unit,
 ) {
     val s by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(s.signedIn) { if (s.signedIn) onSignedIn() }
+    LaunchedEffect(s.signedIn) { if (s.signedIn) onSignedIn(s.offerMigration) }
     AccessScaffold(stringResource(R.string.login_title), onBack) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.auth_tagline), style = MaterialTheme.typography.bodyMedium, color = PpColors.TextSecondary)

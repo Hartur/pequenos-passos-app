@@ -306,4 +306,20 @@
     <string name="reset_busy">Redefinindo…</string>
     <string name="reset_done">Senha redefinida. Você já pode entrar com a nova senha.</string>
     <string name="reset_request_again">Pedir um novo código</string>
+
+    <string name="migration_title">Levar seus dados para a conta?</string>
+    <string name="migration_loading">Conferindo sua conta…</string>
+    <string name="migration_failed">Não foi possível ler sua conta agora. Seus dados neste aparelho não foram alterados. Tente de novo ou decida depois.</string>
+    <string name="migration_retry">Tentar de novo</string>
+    <string name="migration_summary">Este aparelho tem %1$d hábito(s) e %2$d registro(s) feitos sem conta.</string>
+    <string name="migration_explain_accept">Se você levar, os hábitos e registros passam a fazer parte da conta, com as mesmas datas, e saem do modo sem conta deste aparelho. Eles ficam disponíveis na web e em outros aparelhos depois da sincronização.</string>
+    <string name="migration_explain_decline">Se deixar para depois, nada muda: seus dados continuam guardados neste aparelho, sem alteração, e voltam a aparecer quando você sair da conta.</string>
+    <string name="migration_choice_title">O plano da conta comporta 1 hábito ativo. Qual fica ativo?</string>
+    <string name="migration_choice_note">O outro hábito é arquivado, com todo o histórico. Nada é apagado e você pode reativá-lo quando o plano permitir.</string>
+    <string name="migration_choice_local">Manter ativo o hábito deste aparelho: %1$s</string>
+    <string name="migration_choice_account">Manter ativo o hábito da conta: %1$s</string>
+    <string name="migration_limits_note">Se algo passar do limite do plano, a sincronização avisa e mantém o dado no aparelho; nada se perde em silêncio.</string>
+    <string name="migration_confirm">Levar para a conta</string>
+    <string name="migration_busy">Levando…</string>
+    <string name="migration_decline">Agora não</string>
 </resources>

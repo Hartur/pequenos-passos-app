@@ -29,6 +29,8 @@ data class LoginState(
     val error: AccessError? = null,
     /** Entrou e o aplicativo já está no banco da conta; a tela volta a Hoje. */
     val signedIn: Boolean = false,
+    /** Há dados do aparelho sem conta: a tela de migração vem antes de Hoje. */
+    val offerMigration: Boolean = false,
 ) {
     val emailInvalid get() = attempted && !AccessRules.isEmail(email)
     val passwordMissing get() = attempted && password.isEmpty()
@@ -48,8 +50,11 @@ class LoginViewModel(private val gateway: AccessGateway, initialEmail: String = 
         if (!AccessRules.isEmail(s.email) || s.password.isEmpty()) return
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
-            val error = attempt { gateway.signIn(s.email.trim(), s.password) }
-            _state.update { it.copy(busy = false, error = error, signedIn = error == null) }
+            var outcome = SignInOutcome.DONE
+            val error = attempt { outcome = gateway.signIn(s.email.trim(), s.password) }
+            _state.update {
+                it.copy(busy = false, error = error, signedIn = error == null, offerMigration = error == null && outcome == SignInOutcome.OFFER_MIGRATION)
+            }
         }
     }
 }

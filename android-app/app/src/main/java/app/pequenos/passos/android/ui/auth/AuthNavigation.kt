@@ -52,7 +52,11 @@ fun NavGraphBuilder.authGraph(navController: NavHostController, container: AppCo
     composable(AuthRoutes.LOGIN) {
         val vm = viewModel<LoginViewModel>(factory = viewModelFactory { initializer { LoginViewModel(gateway) } })
         LoginRoute(
-            vm, onBack = back, onSignedIn = toToday,
+            vm, onBack = back,
+            onSignedIn = { offerMigration ->
+                if (offerMigration) container.migrationPending.value = true
+                toToday()
+            },
             onForgotPassword = { navController.navigate(AuthRoutes.resetRequest(vm.state.value.email.trim())) },
             onConfirmEmail = { navController.navigate(AuthRoutes.confirmEmail(it)) },
             onCreateAccount = { navController.navigate(AuthRoutes.REGISTER) { launchSingleTop = true } },
