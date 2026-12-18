@@ -156,6 +156,15 @@ class DataRequestViewModelTest {
         assertEquals(DataRequestStatus.READY, vm.state.value.request?.status)
     }
 
+    @Test fun aDownloadInterruptedByLeavingTheScreenDiscardsTheIncompleteFile() {
+        gateway.storedRequest = DataRequestInfo("r1", DataRequestStatus.READY, UNTIL)
+        gateway.downloadFailure = kotlinx.coroutines.CancellationException("tela fechada")
+        val vm = vm()
+        var discarded = false
+        vm.save({ ByteArrayOutputStream() }, { discarded = true })
+        assertTrue(discarded)
+    }
+
     @Test fun networkAndSessionErrorsKeepTheRequest() {
         gateway.storedRequest = DataRequestInfo("r1", DataRequestStatus.READY, UNTIL)
         val vm = vm()

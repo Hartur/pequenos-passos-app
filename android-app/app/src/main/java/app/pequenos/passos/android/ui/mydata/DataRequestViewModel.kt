@@ -99,6 +99,8 @@ class DataRequestViewModel(
                 block()
                 _state.update { it.copy(busy = false) }
             } catch (e: CancellationException) {
+                // Tela fechada no meio do download: o arquivo incompleto não fica no destino.
+                runCatching { onError() }
                 throw e
             } catch (e: Exception) {
                 onError()
