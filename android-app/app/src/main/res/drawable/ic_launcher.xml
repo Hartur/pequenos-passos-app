@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#7A9A7E" android:pathData="M0,0h108v108h-108z" />
+    <!-- Pegada creme, embaixo à esquerda. -->
+    <path android:fillColor="#F6F3EC" android:pathData="M40,66m-9,0a9,12 0,1 1,18 0a9,12 0,1 1,-18 0" />
+    <!-- Pegada terracota, em cima à direita. -->
+    <path android:fillColor="#C8684A" android:pathData="M68,44m-9,0a9,12 0,1 1,18 0a9,12 0,1 1,-18 0" />
+</vector>

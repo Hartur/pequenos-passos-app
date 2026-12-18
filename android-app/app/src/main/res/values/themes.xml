@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.PequenosPassos" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6F3EC</item>
+        <item name="android:statusBarColor">#F6F3EC</item>
+        <item name="android:navigationBarColor">#FFFDF8</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

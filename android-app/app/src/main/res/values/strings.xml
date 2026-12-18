@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Pequenos Passos</string>
+    <string name="nav_today">Hoje</string>
+    <string name="nav_habits">Hábitos</string>
+    <string name="nav_records">Registros</string>
+    <string name="nav_more">Mais</string>
+    <string name="placeholder_in_progress">Esta tela será construída nos próximos incrementos.</string>
+</resources>
