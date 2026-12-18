@@ -16,8 +16,9 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * Colunas reservadas para o modo com conta: [version] (alterações concorrentes), [syncState] e [deletedAt]
- * (marca de remoção). Sem conta, `syncState` fica em `LOCAL_ONLY` e exclusões são físicas.
+ * Colunas do modo com conta: [version] (revisão local), [serverVersion] (a aceita pelo servidor), [syncState] e
+ * [deletedAt] (marca de remoção até o servidor confirmar). Sem conta, `syncState` fica em `LOCAL_ONLY` e
+ * exclusões são físicas.
  */
 @Entity(tableName = "habit")
 data class HabitEntity(
@@ -39,6 +40,8 @@ data class HabitEntity(
     val createdAt: Instant,
     val updatedAt: Instant,
     val version: Long,
+    /** Versão aceita pelo servidor; nula = nunca aceita (modo conta). */
+    val serverVersion: Long? = null,
     val syncState: SyncState,
     val deletedAt: Instant?,
 )
@@ -76,6 +79,8 @@ data class HabitLogEntity(
     val occurredAt: Instant?,
     val updatedAt: Instant,
     val version: Long,
+    /** Versão aceita pelo servidor; nula = nunca aceita (modo conta). */
+    val serverVersion: Long? = null,
     val syncState: SyncState,
     val deletedAt: Instant?,
 )
@@ -85,4 +90,37 @@ data class HabitLogEntity(
 data class PreferenceEntity(
     @PrimaryKey val key: String,
     val value: String,
+)
+
+/** Estado da conta no aparelho: uma só linha ([ID]) no banco da conta; cópia do último `account` recebido. */
+@Entity(tableName = "sync_meta")
+data class SyncMetaEntity(
+    @PrimaryKey val id: Int = ID,
+    /** Marcador opaco de `GET /sync/changes`; nulo = ler desde o início. */
+    val cursor: String? = null,
+    val plan: String? = null,
+    val activeHabitsLimit: Int? = null,
+    val dailyLogsLimit: Int? = null,
+    val activeHabitChoicePending: Boolean = false,
+    val hiddenHabitCount: Int = 0,
+    val removalAt: Instant? = null,
+    val lastSyncAt: Instant? = null,
+) {
+    companion object {
+        const val ID = 0
+    }
+}
+
+/** Pendência da sincronização (conflito, recusa, remoção): guarda o conteúdo local para a pessoa decidir. */
+@Entity(tableName = "sync_issue", indices = [Index(value = ["entityId"])])
+data class SyncIssueEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** `HABIT` ou `HABIT_LOG`. */
+    val entityType: String,
+    val entityId: UUID,
+    /** Código do motivo (`VERSION_CONFLICT`, `PLAN_LIMIT_DAILY_LOGS`, `HABIT_REMOVED`...). */
+    val code: String,
+    /** Conteúdo local no momento da recusa, em JSON. */
+    val localJson: String,
+    val createdAt: Instant,
 )

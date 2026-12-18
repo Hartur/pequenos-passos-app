@@ -18,5 +18,8 @@ enum class RecordState { DONE, PARTIAL, NOT_DONE, NONE }
 /** Ícone/cor da categoria. A categoria em si é texto livre (como na API); só estas têm desenho próprio. */
 enum class CategoryKind { READING, EXERCISE, STUDY, OTHER }
 
-/** Estado de sincronização reservado para o modo com conta. Sem conta, tudo fica em `LOCAL_ONLY`. */
-enum class SyncState { LOCAL_ONLY, PENDING, SYNCED }
+/**
+ * Estado de sincronização. Sem conta, tudo fica em `LOCAL_ONLY`. Com conta: `PENDING` (a enviar), `SYNCED` e
+ * `BLOCKED` (recusado pelo servidor, com pendência aberta; fica fora do envio até a pessoa agir).
+ */
+enum class SyncState { LOCAL_ONLY, PENDING, SYNCED, BLOCKED }

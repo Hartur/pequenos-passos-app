@@ -9,6 +9,7 @@ import app.pequenos.passos.android.domain.model.Habit
 import app.pequenos.passos.android.domain.model.HabitDraft
 import app.pequenos.passos.android.domain.model.HabitResult
 import app.pequenos.passos.android.domain.model.PlanLimits
+import app.pequenos.passos.android.domain.model.PlanLimitsProvider
 import app.pequenos.passos.android.domain.model.SyncState
 import app.pequenos.passos.android.domain.rules.HabitSchedule
 import app.pequenos.passos.android.domain.rules.Validation
@@ -26,10 +27,14 @@ import kotlinx.coroutines.flow.map
  */
 class HabitRepository(
     private val database: AppDatabase,
-    private val limits: PlanLimits = PlanLimits.FREE_NO_ACCOUNT,
+    private val limits: PlanLimitsProvider = PlanLimits.FREE_NO_ACCOUNT,
     private val clock: Clock = DeviceClock,
     private val changes: HabitChangeListener = HabitChangeListener.None,
+    /** No banco da conta, gravações ficam `PENDING` e exclusões viram marca; sem conta, `LOCAL_ONLY` e exclusão física. */
+    private val accountMode: Boolean = false,
 ) {
+    private val pendingOrLocal = if (accountMode) SyncState.PENDING else SyncState.LOCAL_ONLY
+
     private val dao = database.habitDao()
 
     /** Ativos primeiro, depois arquivados. */
@@ -44,10 +49,11 @@ class HabitRepository(
         val errors = Validation.habit(draft)
         if (errors.isNotEmpty()) return HabitResult.Invalid(errors)
         return database.withTransaction {
-            if (!limits.allowsNewHabit(dao.countActive())) return@withTransaction HabitResult.LimitReached(limits.activeHabits)
+            val plan = limits.current()
+            if (!plan.allowsNewHabit(dao.countActive())) return@withTransaction HabitResult.LimitReached(plan.activeHabits)
             val now = clock.instant()
             val entity = draft.toEntity(id, now, clock).copy(
-                createdAt = now, updatedAt = now, version = 1, syncState = SyncState.LOCAL_ONLY,
+                createdAt = now, updatedAt = now, version = 1, serverVersion = null, syncState = pendingOrLocal,
             )
             dao.insert(entity)
             HabitResult.Saved(entity.toDomain())
@@ -64,7 +70,7 @@ class HabitRepository(
             val changed = draft.toEntity(id, clock.instant(), clock).copy(
                 createdAt = current.createdAt, archivedAt = current.archivedAt,
                 startDate = draft.startDate ?: current.startDate,
-                version = current.version + 1, syncState = current.syncState,
+                version = current.version + 1, serverVersion = current.serverVersion, syncState = if (accountMode) SyncState.PENDING else current.syncState,
             )
             dao.update(changed)
             HabitResult.Saved(changed.toDomain())
@@ -77,7 +83,9 @@ class HabitRepository(
         val current = dao.getById(id) ?: return@withTransaction HabitResult.NotFound
         if (current.archivedAt != null) return@withTransaction HabitResult.Saved(current.toDomain())
         val now = clock.instant()
-        val changed = current.copy(archivedAt = now, updatedAt = now, version = current.version + 1)
+        val changed = current.copy(
+            archivedAt = now, updatedAt = now, version = current.version + 1, syncState = stateAfterEdit(current),
+        )
         dao.update(changed)
         HabitResult.Saved(changed.toDomain())
     }
@@ -88,20 +96,34 @@ class HabitRepository(
     private suspend fun unarchive0(id: UUID): HabitResult = database.withTransaction {
         val current = dao.getById(id) ?: return@withTransaction HabitResult.NotFound
         if (current.archivedAt == null) return@withTransaction HabitResult.Saved(current.toDomain())
-        if (!limits.allowsNewHabit(dao.countActive())) return@withTransaction HabitResult.LimitReached(limits.activeHabits)
-        val changed = current.copy(archivedAt = null, updatedAt = clock.instant(), version = current.version + 1)
+        val plan = limits.current()
+        if (!plan.allowsNewHabit(dao.countActive())) return@withTransaction HabitResult.LimitReached(plan.activeHabits)
+        val changed = current.copy(
+            archivedAt = null, updatedAt = clock.instant(), version = current.version + 1, syncState = stateAfterEdit(current),
+        )
         dao.update(changed)
         HabitResult.Saved(changed.toDomain())
     }
 
-    /** Exclui o hábito e, em cascata, os registros dele. Sem conta a exclusão é física. Devolve se existia. */
+    /**
+     * Exclui o hábito e os registros dele. Sem conta, ou se o servidor nunca o aceitou, a exclusão é física; no banco
+     * da conta vira marca pendente (os registros saem do aparelho, o servidor os remove junto). Devolve se existia.
+     */
     suspend fun delete(id: UUID): Boolean = delete0(id).also { if (it) changes.onHabitChanged(id) }
 
     private suspend fun delete0(id: UUID): Boolean = database.withTransaction {
         val current = dao.getById(id) ?: return@withTransaction false
-        dao.delete(current)
+        if (accountMode && current.serverVersion != null) {
+            database.habitLogDao().deleteByHabit(id)
+            val now = clock.instant()
+            dao.update(current.copy(deletedAt = now, updatedAt = now, version = current.version + 1, syncState = SyncState.PENDING))
+        } else {
+            dao.delete(current)
+        }
         true
     }
+
+    private fun stateAfterEdit(current: HabitEntity) = if (accountMode) SyncState.PENDING else current.syncState
 
     /** Avisa só depois da transação: os lembretes leem o estado já gravado. */
     private suspend fun notifyIfSaved(result: HabitResult, id: UUID) {
@@ -138,6 +160,7 @@ private fun HabitDraft.toEntity(id: UUID, now: java.time.Instant, clock: Clock):
         createdAt = now,
         updatedAt = now,
         version = 1,
+        serverVersion = null,
         syncState = SyncState.LOCAL_ONLY,
         deletedAt = null,
     )

@@ -8,6 +8,7 @@ import app.pequenos.passos.android.domain.model.HabitLog
 import app.pequenos.passos.android.domain.model.LogDraft
 import app.pequenos.passos.android.domain.model.LogResult
 import app.pequenos.passos.android.domain.model.PlanLimits
+import app.pequenos.passos.android.domain.model.PlanLimitsProvider
 import app.pequenos.passos.android.domain.model.SyncState
 import app.pequenos.passos.android.domain.rules.TodayItem
 import app.pequenos.passos.android.domain.rules.TodayRules
@@ -27,9 +28,13 @@ import kotlinx.coroutines.flow.map
  */
 class HabitLogRepository(
     private val database: AppDatabase,
-    private val limits: PlanLimits = PlanLimits.FREE_NO_ACCOUNT,
+    private val limits: PlanLimitsProvider = PlanLimits.FREE_NO_ACCOUNT,
     private val clock: Clock = DeviceClock,
+    /** No banco da conta, gravações ficam `PENDING` e exclusões viram marca; sem conta, `LOCAL_ONLY` e exclusão física. */
+    private val accountMode: Boolean = false,
 ) {
+    private val pendingOrLocal = if (accountMode) SyncState.PENDING else SyncState.LOCAL_ONLY
+
     private val habits = database.habitDao()
     private val logs = database.habitLogDao()
 
@@ -60,43 +65,53 @@ class HabitLogRepository(
         val errors = Validation.log(draft, zone, clock.instant())
         if (errors.isNotEmpty()) return LogResult.Invalid(errors)
         return database.withTransaction {
+            val plan = limits.current()
             val habit = habits.getById(habitId) ?: return@withTransaction LogResult.HabitNotFound
-            val existing = logs.getById(logId)
-            if (existing != null && existing.habitId != habitId) return@withTransaction LogResult.IdInUse
+            val stored = logs.getByIdIncludingDeleted(logId)
+            // Exclusão pendente: o mesmo id (registro rápido) reabre a linha em vez de criar outra.
+            val reopened = stored?.takeIf { it.deletedAt != null }
+            val existing = stored?.takeIf { it.deletedAt == null }
+            if (stored != null && stored.habitId != habitId) return@withTransaction LogResult.IdInUse
             val others = logs.countForDay(habitId, draft.date, excludingId = logId)
             val now = clock.instant()
             if (existing != null) {
-                if (existing.recordDate != draft.date && !limits.allowsNewLog(others)) {
-                    return@withTransaction LogResult.LimitReached(limits.logsPerHabitPerDay)
+                if (existing.recordDate != draft.date && !plan.allowsNewLog(others)) {
+                    return@withTransaction LogResult.LimitReached(plan.logsPerHabitPerDay)
                 }
                 val changed = existing.copy(
                     recordDate = draft.date, timezone = zone, status = draft.status, quantity = draft.quantity,
                     durationMinutes = draft.durationMinutes, observation = draft.observation.normalized(),
                     origin = draft.origin, occurredAt = draft.occurredAt, updatedAt = now,
-                    version = existing.version + 1,
+                    version = existing.version + 1, syncState = if (accountMode) SyncState.PENDING else existing.syncState,
                 )
                 logs.update(changed)
                 return@withTransaction LogResult.Saved(changed.toDomain(), created = false)
             }
-            if (logs.countById(logId) > 0) return@withTransaction LogResult.IdInUse
+            if (stored != null && reopened == null) return@withTransaction LogResult.IdInUse
             if (habit.archivedAt != null) return@withTransaction LogResult.HabitArchived
-            if (!limits.allowsNewLog(others)) return@withTransaction LogResult.LimitReached(limits.logsPerHabitPerDay)
+            if (!plan.allowsNewLog(others)) return@withTransaction LogResult.LimitReached(plan.logsPerHabitPerDay)
             val created = HabitLogEntity(
                 id = logId, habitId = habitId, recordDate = draft.date, timezone = zone, status = draft.status,
                 quantity = draft.quantity, durationMinutes = draft.durationMinutes,
                 observation = draft.observation.normalized(), origin = draft.origin,
                 declaredAt = now, occurredAt = draft.occurredAt, updatedAt = now,
-                version = 1, syncState = SyncState.LOCAL_ONLY, deletedAt = null,
+                version = (reopened?.version ?: 0) + 1, serverVersion = reopened?.serverVersion,
+                syncState = pendingOrLocal, deletedAt = null,
             )
-            logs.insert(created)
+            if (reopened != null) logs.update(created) else logs.insert(created)
             LogResult.Saved(created.toDomain(), created = true)
         }
     }
 
-    /** Exclui o registro e libera o dia. Devolve se ele existia. */
+    /** Exclui o registro e libera o dia (marca pendente no banco da conta, se o servidor já o aceitou). Devolve se existia. */
     suspend fun delete(logId: UUID): Boolean = database.withTransaction {
         val current = logs.getById(logId) ?: return@withTransaction false
-        logs.delete(current)
+        if (accountMode && current.serverVersion != null) {
+            val now = clock.instant()
+            logs.update(current.copy(deletedAt = now, updatedAt = now, version = current.version + 1, syncState = SyncState.PENDING))
+        } else {
+            logs.delete(current)
+        }
         true
     }
 }

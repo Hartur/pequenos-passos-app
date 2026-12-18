@@ -36,6 +36,9 @@ interface HabitDao {
 
     @Delete
     suspend fun delete(habit: HabitEntity)
+
+    @Query("SELECT COUNT(*) FROM habit WHERE syncState = 'PENDING'")
+    fun observePendingCount(): Flow<Int>
 }
 
 @Dao
@@ -62,9 +65,9 @@ interface HabitLogDao {
     @Query("SELECT * FROM habit_log WHERE id = :id AND deletedAt IS NULL")
     suspend fun getById(id: UUID): HabitLogEntity?
 
-    /** Inclui marcas de remoção: o id de um registro nunca é reaproveitado. */
-    @Query("SELECT COUNT(*) FROM habit_log WHERE id = :id")
-    suspend fun countById(id: UUID): Int
+    /** Inclui marcas de remoção: o id de um registro só é reaproveitado reabrindo a linha da exclusão pendente. */
+    @Query("SELECT * FROM habit_log WHERE id = :id")
+    suspend fun getByIdIncludingDeleted(id: UUID): HabitLogEntity?
 
     /** Registros existentes do hábito no dia, sem contar [excludingId] (o que está sendo corrigido). */
     @Query(
@@ -81,6 +84,30 @@ interface HabitLogDao {
 
     @Delete
     suspend fun delete(log: HabitLogEntity)
+
+    @Query("DELETE FROM habit_log WHERE habitId = :habitId")
+    suspend fun deleteByHabit(habitId: UUID)
+
+    @Query("SELECT COUNT(*) FROM habit_log WHERE syncState = 'PENDING'")
+    fun observePendingCount(): Flow<Int>
+}
+
+@Dao
+interface SyncMetaDao {
+    @Query("SELECT * FROM sync_meta WHERE id = 0")
+    fun observe(): Flow<SyncMetaEntity?>
+
+    @Query("SELECT * FROM sync_meta WHERE id = 0")
+    suspend fun get(): SyncMetaEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(meta: SyncMetaEntity)
+
+    @Query("SELECT * FROM sync_issue ORDER BY createdAt, id")
+    fun observeIssues(): Flow<List<SyncIssueEntity>>
+
+    @Insert
+    suspend fun insertIssue(issue: SyncIssueEntity): Long
 }
 
 @Dao
