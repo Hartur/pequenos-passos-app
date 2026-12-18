@@ -25,6 +25,7 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
+    /** Sem `setOnlyAlertOnce`: se a notificação do dia anterior ainda estiver aberta, o lembrete novo também avisa. */
     override fun show(habit: Habit, date: LocalDate, openDetailsOnAction: Boolean) {
         ensureChannel()
         val done = if (openDetailsOnAction) activity(ReminderIntents.appAction(context, QuickAction.DONE, habit.id, date))
@@ -43,7 +44,10 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
     override fun showLimitInfo(habit: Habit, date: LocalDate) {
         ensureChannel()
         val route = app.pequenos.passos.android.ui.today.TodayRoutes.detail(habit.id, date, limitReached = true)
-        val notification = base(habit, context.getString(R.string.notification_limit_text), activity(ReminderIntents.open(context, habit.id, date, route))).build()
+        val notification = base(habit, context.getString(R.string.notification_limit_text), activity(ReminderIntents.open(context, habit.id, date, route)))
+            // Resposta ao toque da própria pessoa: sem som nem vibração.
+            .setSilent(true)
+            .build()
         notify(habit.id, notification)
     }
 
@@ -56,7 +60,6 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
             .setContentText(text)
             .setContentIntent(content)
             .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
 
     private fun notify(habitId: UUID, notification: android.app.Notification) {
