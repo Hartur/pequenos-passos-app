@@ -23,6 +23,29 @@
     <string name="habits_empty_body">Comece com um pequeno passo: escolha uma ação simples, fácil de repetir, e acompanhe no seu ritmo.</string>
     <string name="habits_archived_title">Arquivados</string>
     <string name="habits_archived_body">Para consulta. Não contam no limite e não aceitam novos registros.</string>
+    <string name="habits_remove_many">Remover vários</string>
+    <string name="habits_selecting_cancel">Cancelar</string>
+    <plurals name="habits_selected_count">
+        <item quantity="one">%d selecionado</item>
+        <item quantity="other">%d selecionados</item>
+    </plurals>
+    <plurals name="habits_delete_action">
+        <item quantity="one">Excluir %d hábito</item>
+        <item quantity="other">Excluir %d hábitos</item>
+    </plurals>
+    <plurals name="habits_delete_confirm_title">
+        <item quantity="one">Excluir %d hábito?</item>
+        <item quantity="other">Excluir %d hábitos?</item>
+    </plurals>
+    <string name="habits_delete_confirm_body">Os hábitos selecionados e todos os registros deles serão apagados deste aparelho. Não dá para desfazer. Para guardar o histórico, arquive em vez de excluir.</string>
+    <string name="habits_quick_goal_label">Meta</string>
+    <string name="habits_quick_goal_save">Salvar meta</string>
+    <string name="habits_quick_goal_description">Meta de %s</string>
+    <string name="habits_quick_day_description">%1$s: %2$s</string>
+    <string name="habit_selected_description">%s, selecionado</string>
+    <string name="habit_select_description">Selecionar %s</string>
+    <string name="habit_remove">Remover</string>
+    <string name="habit_remove_description">Remover %s</string>
     <string name="habit_edit">Editar</string>
     <string name="habit_edit_description">Editar %s</string>
     <string name="habit_open_description">Ver detalhes de %s</string>

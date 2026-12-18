@@ -347,7 +347,7 @@ private fun SelectableChip(text: String, selected: Boolean, onClick: () -> Unit)
 private val RoundedChip = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
 
 @Composable
-private fun DayToggle(day: DayOfWeek, selected: Boolean, onClick: () -> Unit) {
+internal fun DayToggle(day: DayOfWeek, selected: Boolean, onClick: () -> Unit) {
     val name = HabitLabels.fullDay(day)
     Box(
         modifier = Modifier.size(44.dp).clip(CircleShape)
