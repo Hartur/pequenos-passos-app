@@ -25,6 +25,8 @@ import java.io.IOException
 import java.time.Instant
 import java.time.LocalTime
 import java.util.UUID
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -172,5 +174,23 @@ class AccountExitTest {
         exit.signOut()
         exit.signOut()
         assertEquals(listOf<DataScopeKey>(account), deletedFiles)
+    }
+
+    @Test fun `sign out finishes the cleanup even if the screen that asked for it is torn down`() = runBlocking {
+        createHabit(account, "Da conta")
+        var job: Job? = null
+        val cancelling = AccountExit(
+            holder, session,
+            // Apagar a sessão troca o banco, o que desfaz a tela (e o escopo) de quem pediu a saída.
+            revokeSession = { session.clear(); job?.cancel() },
+            deleteRemote = { },
+            cancelSync = { },
+            whileSyncIdle = { it() },
+            deleteDatabase = { deletedFiles += it },
+        )
+        job = launch { cancelling.signOut() }
+        job.join()
+        assertEquals(listOf<DataScopeKey>(account), deletedFiles)
+        assertFalse(databases.getValue(account).isOpen)
     }
 }
