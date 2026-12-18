@@ -17,7 +17,7 @@ Os incrementos 1 a 8 não dependiam de decisões de produto ou arquitetura difí
 | 7 | Notificações e registro rápido | Concluído | Lembretes por hábito, ações Cumpri, Não cumpri e Adiar, idempotência, reagendamento após reinicialização e permissão de notificações, conforme os 10 critérios do [MVP](mvp-notificacoes-e-registro-rapido.md). |
 | 8 | Edição rápida, remover vários e tabela de dados | Concluído | Edição rápida de dias e meta no card, exclusão de vários hábitos e tabela de dados recolhível em Registros. |
 | 9 | Rede e sessão | Concluído | Cliente HTTP, JSON, erros da API, armazenamento cifrado de tokens e chamadas de autenticação. |
-| 10 | Banco por modo e estado de sincronização | Pendente | Um banco por modo; `serverVersion`, pendências e exclusão como marca no modo conta. |
+| 10 | Banco por modo e estado de sincronização | Concluído | Um banco por modo; `serverVersion`, pendências e exclusão como marca no modo conta. |
 | 11 | Telas de acesso | Pendente | Entrar, criar conta, confirmar e-mail e recuperar senha, a partir de Mais e Hoje. |
 | 12 | Motor de sincronização | Pendente | Envio em lote, recebimento incremental, pendências e WorkManager. |
 | 13 | Migração do modo sem conta | Pendente | Perguntar e levar hábitos e registros locais para a conta. |
