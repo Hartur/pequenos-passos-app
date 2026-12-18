@@ -22,4 +22,11 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-app-shell')).toBeTruthy();
   });
+
+  it('should render the test environment banner above the shell', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.firstElementChild?.tagName.toLowerCase()).toBe('app-test-environment-banner');
+  });
 });
