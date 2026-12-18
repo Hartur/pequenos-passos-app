@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,8 +38,18 @@ import app.pequenos.passos.android.ui.today.todayGraph
 import app.pequenos.passos.android.ui.theme.PpColors
 
 @Composable
-fun PequenosPassosApp(container: AppContainer) {
+fun PequenosPassosApp(container: AppContainer, launchRoute: String? = null, onLaunchRouteHandled: () -> Unit = {}) {
     val navController = rememberNavController()
+    // Rota pedida por uma notificação (complementação do registro): vai para Hoje e abre a rota por cima dela.
+    LaunchedEffect(launchRoute) {
+        if (launchRoute != null) {
+            navController.navigate(launchRoute) {
+                popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                launchSingleTop = true
+            }
+            onLaunchRouteHandled()
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 

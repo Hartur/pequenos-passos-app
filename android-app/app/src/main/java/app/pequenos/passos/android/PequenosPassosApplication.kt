@@ -11,5 +11,6 @@ class PequenosPassosApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.reminderNotifier.ensureChannel()
     }
 }

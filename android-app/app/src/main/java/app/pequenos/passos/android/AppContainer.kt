@@ -8,19 +8,44 @@ import app.pequenos.passos.android.data.repository.HabitRepository
 import app.pequenos.passos.android.data.repository.PreferencesRepository
 import app.pequenos.passos.android.data.repository.RecordsRepository
 import app.pequenos.passos.android.domain.model.PlanLimits
+import app.pequenos.passos.android.reminders.AndroidReminderAlarms
+import app.pequenos.passos.android.reminders.AndroidReminderNotifier
+import app.pequenos.passos.android.reminders.QuickActionHandler
+import app.pequenos.passos.android.reminders.ReminderScheduler
+import app.pequenos.passos.android.reminders.RoomReminderHabits
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 
 /**
  * Container de injeção de dependências manual (sem Hilt).
  * Sem conta, vale o plano gratuito local; o modo com conta trocará os limites e acrescentará a sincronização.
  */
 class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    /** Trabalho que deve terminar mesmo sem tela (receptores de lembretes). */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     val planLimits = PlanLimits.FREE_NO_ACCOUNT
 
     val database: AppDatabase by lazy {
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, AppDatabase.NAME).build()
     }
 
-    val habitRepository: HabitRepository by lazy { HabitRepository(database, planLimits) }
+    private val reminderHabits by lazy { RoomReminderHabits(database.habitDao()) }
+    val reminderNotifier: AndroidReminderNotifier by lazy { AndroidReminderNotifier(appContext) }
+    private val openDetailsAfterAction: suspend () -> Boolean = { preferencesRepository.observeOpenDetailsAfterNotification().first() }
+
+    val reminderScheduler: ReminderScheduler by lazy {
+        ReminderScheduler(reminderHabits, AndroidReminderAlarms(appContext), reminderNotifier, openDetailsAfterAction)
+    }
+    val quickActionHandler: QuickActionHandler by lazy {
+        QuickActionHandler(reminderHabits, habitLogRepository, reminderNotifier, openDetailsAfterAction)
+    }
+
+    val habitRepository: HabitRepository by lazy { HabitRepository(database, planLimits, changes = reminderScheduler) }
     val habitLogRepository: HabitLogRepository by lazy { HabitLogRepository(database, planLimits) }
     val recordsRepository: RecordsRepository by lazy { RecordsRepository(database) }
     val preferencesRepository: PreferencesRepository by lazy { PreferencesRepository(database) }

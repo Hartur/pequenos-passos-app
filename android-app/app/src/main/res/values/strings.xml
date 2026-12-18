@@ -193,4 +193,16 @@
     <string name="more_setting_open_details_hint">Desativado, o resultado é salvo direto pela notificação, sem abrir o aplicativo.</string>
     <string name="more_about_version">Versão %s</string>
     <string name="more_about_body">Pequenos Passos ajuda você a criar hábitos com ações pequenas, no seu ritmo. Ausência de registro não é falha: o progresso anterior continua com você.</string>
+
+    <!-- Lembretes e notificações -->
+    <string name="notification_channel_name">Lembretes de hábitos</string>
+    <string name="notification_channel_description">Lembretes que você configura para cada hábito, com ações para registrar rapidamente.</string>
+    <string name="notification_text">Quer registrar como foi?</string>
+    <string name="notification_limit_text">O registro de hoje já existe. Toque para ver ou corrigir.</string>
+    <string name="notification_action_done">Cumpri</string>
+    <string name="notification_action_not_done">Não cumpri</string>
+    <string name="notification_action_snooze">Adiar</string>
+    <string name="notifications_off_title">Notificações desativadas neste aparelho</string>
+    <string name="notifications_off_body">Os lembretes ficam salvos, mas só aparecem quando as notificações do Pequenos Passos estiverem permitidas. O horário é aproximado: o Android pode atrasar um pouco os avisos para poupar bateria.</string>
+    <string name="notifications_open_settings">Abrir configurações</string>
 </resources>
