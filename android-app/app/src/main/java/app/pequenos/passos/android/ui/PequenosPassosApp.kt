@@ -26,6 +26,8 @@ import app.pequenos.passos.android.ui.habits.HabitRoutes
 import app.pequenos.passos.android.ui.habits.habitsGraph
 import app.pequenos.passos.android.ui.navigation.Destination
 import app.pequenos.passos.android.ui.screens.PlaceholderScreen
+import app.pequenos.passos.android.ui.today.TodayRoutes
+import app.pequenos.passos.android.ui.today.todayGraph
 import app.pequenos.passos.android.ui.theme.PpColors
 
 @Composable
@@ -45,13 +47,10 @@ fun PequenosPassosApp(container: AppContainer) {
                 ) {
                     Destination.entries.forEach { destination ->
                         NavigationBarItem(
-                            selected = currentRoute == destination.route ||
-                                (destination == Destination.Habits && HabitRoutes.belongsToHabits(currentRoute)),
+                            selected = currentRoute == destination.route || belongsTo(destination, currentRoute),
                             onClick = {
                                 // Tocar no destino aberto volta ao início dele.
-                                if (destination == Destination.Habits && currentRoute != destination.route &&
-                                    HabitRoutes.belongsToHabits(currentRoute)
-                                ) {
+                                if (currentRoute != destination.route && belongsTo(destination, currentRoute)) {
                                     navController.popBackStack(destination.route, inclusive = false)
                                     return@NavigationBarItem
                                 }
@@ -82,12 +81,20 @@ fun PequenosPassosApp(container: AppContainer) {
             startDestination = Destination.Today.route,
             modifier = Modifier.padding(innerPadding),
         ) {
+            todayGraph(navController, container)
             habitsGraph(navController, container)
-            Destination.entries.filter { it != Destination.Habits }.forEach { destination ->
+            Destination.entries.filter { it != Destination.Habits && it != Destination.Today }.forEach { destination ->
                 composable(destination.route) {
                     PlaceholderScreen(title = stringResource(destination.label))
                 }
             }
         }
     }
+}
+
+/** O destino da barra também vale para as rotas internas dele (detalhe do hábito, complementação de Hoje). */
+private fun belongsTo(destination: Destination, route: String?): Boolean = when (destination) {
+    Destination.Habits -> HabitRoutes.belongsToHabits(route)
+    Destination.Today -> TodayRoutes.belongsToToday(route)
+    else -> false
 }

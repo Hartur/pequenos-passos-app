@@ -48,6 +48,77 @@
     <string name="habit_not_found_title">Hábito não encontrado</string>
     <string name="habit_loading">Carregando…</string>
 
+    <!-- Hoje -->
+    <string name="today_week_group">Dia da semana</string>
+    <string name="today_retro">Registrando %s</string>
+    <string name="today_back_to_today">Voltar para hoje</string>
+    <plurals name="today_summary_title">
+        <item quantity="one">%1$d de %2$d concluído</item>
+        <item quantity="other">%1$d de %2$d concluídos</item>
+    </plurals>
+    <plurals name="today_summary_partial">
+        <item quantity="one">%d parcial</item>
+        <item quantity="other">%d parciais</item>
+    </plurals>
+    <plurals name="today_summary_not_done">
+        <item quantity="one">%d não realizado</item>
+        <item quantity="other">%d não realizados</item>
+    </plurals>
+    <plurals name="today_summary_none">
+        <item quantity="one">%d sem registro</item>
+        <item quantity="other">%d sem registro</item>
+    </plurals>
+    <string name="today_summary_hint">Pequenos passos também contam.</string>
+    <string name="today_check_complete">Concluir %s</string>
+    <string name="today_check_undo">Desmarcar %s</string>
+    <string name="today_detail">Detalhar</string>
+    <string name="today_detail_description">Detalhar %s</string>
+    <plurals name="today_limit_note">
+        <item quantity="one">Este plano guarda %d registro por hábito por dia. Você ainda pode corrigir ou complementar o do dia.</item>
+        <item quantity="other">Este plano guarda %d registros por hábito por dia. Você ainda pode corrigir ou complementar os do dia.</item>
+    </plurals>
+    <string name="today_loading">Carregando seus hábitos…</string>
+    <string name="today_empty_none_title">Comece com um hábito</string>
+    <string name="today_empty_none_body">Você ainda não tem hábitos ativos. Escolha uma ação pequena para acompanhar por aqui.</string>
+    <string name="today_empty_none_action">Ir para Hábitos</string>
+    <string name="today_empty_day_title">Nenhum hábito neste dia</string>
+    <string name="today_empty_day_body">Não há hábitos programados para este dia. Tudo bem.</string>
+    <string name="today_empty_day_action">Ver meus hábitos</string>
+    <string name="today_invite_title">Acompanhe em qualquer lugar</string>
+    <string name="today_invite_body">Com uma conta, seus hábitos ficam disponíveis também na web. Por enquanto os dados ficam só neste aparelho, e você segue registrando normalmente. A criação de conta chega em breve.</string>
+    <string name="today_notice_limit_title">Limite de registros do dia</string>
+    <plurals name="today_notice_limit_body">
+        <item quantity="one">O plano gratuito sem conta guarda %d registro por hábito por dia. Nada foi apagado: você pode corrigir ou complementar o registro que já existe.</item>
+        <item quantity="other">O plano gratuito guarda %d registros por hábito por dia. Nada foi apagado: você pode corrigir ou complementar os registros que já existem.</item>
+    </plurals>
+    <string name="today_notice_not_saved">Não foi possível salvar agora. A tela mostra o que está guardado.</string>
+
+    <!-- Complementação (Detalhar) -->
+    <string name="sheet_quantity_label">Quanto você fez?</string>
+    <string name="sheet_decrease">Diminuir</string>
+    <string name="sheet_increase">Aumentar</string>
+    <string name="sheet_quantity_description">Quantidade em %s</string>
+    <string name="sheet_quantity_description_plain">Quantidade</string>
+    <string name="sheet_result_group">Resultado</string>
+    <string name="sheet_choice_none">Não fiz</string>
+    <string name="sheet_choice_partial">Parcial</string>
+    <string name="sheet_choice_done">Completa</string>
+    <string name="sheet_status_none">Informe quanto você fez ou escolha um atalho.</string>
+    <string name="sheet_status_done">Meta completa</string>
+    <string name="sheet_status_done_no_goal">Completo</string>
+    <string name="sheet_status_partial_percent">Parcial: %d%% da meta</string>
+    <string name="sheet_status_partial">Parcial</string>
+    <string name="sheet_status_not_done">Não realizado</string>
+    <string name="sheet_observation">Observação (opcional)</string>
+    <string name="sheet_observation_placeholder">Li no ônibus, capítulo 3</string>
+    <plurals name="sheet_limit_note">
+        <item quantity="one">Neste plano há %d registro por hábito por dia. Salvar aqui atualiza o registro do dia, sem criar outro.</item>
+        <item quantity="other">Neste plano há %d registros por hábito por dia. Salvar aqui atualiza o registro do dia.</item>
+    </plurals>
+    <string name="sheet_save">Salvar registro</string>
+    <string name="sheet_saving">Salvando…</string>
+    <string name="sheet_quantity_invalid">Informe um número igual ou maior que zero.</string>
+
     <!-- Editor -->
     <string name="editor_title_new">Novo hábito</string>
     <string name="editor_title_edit">Editar hábito</string>
