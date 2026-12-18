@@ -65,20 +65,20 @@ public class HabitLogController {
     private static LogResponse toResponse(HabitLog log) {
         return new LogResponse(log.getId(), log.getHabit().getId(), log.getRecordDate(), log.getStatus(),
                 log.getQuantity(), log.getDurationMinutes(), log.getObservation(), log.getSource(),
-                log.getDeclaredAt(), log.getOccurredAt(), log.getCreatedAt(), log.getUpdatedAt());
+                log.getDeclaredAt(), log.getOccurredAt(), log.getCreatedAt(), log.getUpdatedAt(), log.getVersion());
     }
 
     public record LogRequest(@NotNull LocalDate date, @Size(max = 64) String timezone,
             @NotNull HabitLogStatus status, @DecimalMin("0") @Digits(integer = 9, fraction = 3) BigDecimal quantity,
             @Min(0) @Max(1440) Integer durationMinutes, @Size(max = 1000) String observation,
-            HabitLogSource source, Instant occurredAt) {
+            HabitLogSource source, Instant occurredAt, Instant declaredAt, Long version) {
         HabitLogService.LogData toData() {
             return new HabitLogService.LogData(date, timezone, status, quantity, durationMinutes,
-                    observation, source, occurredAt);
+                    observation, source, occurredAt, declaredAt, version);
         }
     }
 
     public record LogResponse(UUID id, UUID habitId, LocalDate date, HabitLogStatus status,
             BigDecimal quantity, Integer durationMinutes, String observation, HabitLogSource source,
-            Instant declaredAt, Instant occurredAt, Instant createdAt, Instant updatedAt) { }
+            Instant declaredAt, Instant occurredAt, Instant createdAt, Instant updatedAt, long version) { }
 }

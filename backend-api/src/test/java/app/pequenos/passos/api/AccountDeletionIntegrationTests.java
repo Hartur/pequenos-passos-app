@@ -51,6 +51,7 @@ class AccountDeletionIntegrationTests {
         ACCOUNT_TABLES.put("app.habit", "account_id");
         ACCOUNT_TABLES.put("app.habit_log", "account_id");
         ACCOUNT_TABLES.put("app.habit_goal_history", "account_id");
+        ACCOUNT_TABLES.put("app.sync_tombstone", "account_id");
         ACCOUNT_TABLES.put("app.subscription", "account_id");
         ACCOUNT_TABLES.put("app.data_export_request", "account_id");
         ACCOUNT_TABLES.put("app.password_reset_token", "account_id");
@@ -122,6 +123,9 @@ class AccountDeletionIntegrationTests {
         addLog(accountId, goalHabit, today);
         addLog(accountId, goalHabit, today.minusDays(1));
         addLog(accountId, plainHabit, today);
+        UUID removedHabit = UUID.randomUUID();
+        habitService.create(accountId, habitData(removedHabit, "Removido", null, today));
+        habitService.delete(accountId, removedHabit);
 
         insertDataExport(accountId, "READY", new byte[] { 1, 2, 3 });
         insertDataExport(accountId, "FAILED", null);

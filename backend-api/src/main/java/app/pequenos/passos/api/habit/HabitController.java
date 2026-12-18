@@ -85,21 +85,22 @@ public class HabitController {
         return new HabitResponse(habit.getId(), habit.getName(), habit.getDescription(), habit.getCategory(),
                 habit.getUnit(), habit.getGoal(), habit.getFrequency(), daysOfWeek, habit.getContext(),
                 habit.getPreferredTime(), habit.getStartDate(), habit.getArchivedAt(), habit.getCreatedAt(),
-                habit.getUpdatedAt());
+                habit.getUpdatedAt(), habit.getVersion());
     }
 
     public record HabitRequest(UUID id, @NotBlank @Size(max = 80) String name,
             @Size(max = 500) String description, @Size(max = 40) String category, @Size(max = 40) String unit,
             @DecimalMin(value = "0.001") @Digits(integer = 9, fraction = 3) BigDecimal goal,
             HabitFrequency frequency, @Size(max = 7) List<Integer> daysOfWeek, @Size(max = 500) String context,
-            LocalTime preferredTime, LocalDate startDate) {
+            LocalTime preferredTime, LocalDate startDate, Long version) {
         HabitService.HabitData toData() {
             return new HabitService.HabitData(id, name, description, category, unit, goal, frequency,
-                    daysOfWeek, context, preferredTime, startDate);
+                    daysOfWeek, context, preferredTime, startDate, version);
         }
     }
 
     public record HabitResponse(UUID id, String name, String description, String category, String unit,
             BigDecimal goal, HabitFrequency frequency, List<Integer> daysOfWeek, String context,
-            LocalTime preferredTime, LocalDate startDate, Instant archivedAt, Instant createdAt, Instant updatedAt) { }
+            LocalTime preferredTime, LocalDate startDate, Instant archivedAt, Instant createdAt, Instant updatedAt,
+            long version) { }
 }

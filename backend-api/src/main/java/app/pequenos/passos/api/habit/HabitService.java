@@ -4,8 +4,12 @@ import app.pequenos.passos.api.account.UserAccount;
 import app.pequenos.passos.api.account.UserAccountRepository;
 import app.pequenos.passos.api.domain.habit.HabitFrequency;
 import app.pequenos.passos.api.domain.plan.AccountPlan;
+import app.pequenos.passos.api.domain.sync.VersionPolicy;
 import app.pequenos.passos.api.error.ApiException;
 import app.pequenos.passos.api.plan.PlanLimitService;
+import app.pequenos.passos.api.sync.ChangeSequenceService;
+import app.pequenos.passos.api.sync.SyncTombstoneRepository;
+import java.util.Map;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -25,9 +29,15 @@ public class HabitService {
     private final HabitGoalHistoryRepository goalHistoryRepository;
     private final UserAccountRepository accountRepository;
     private final PlanLimitService planLimitService;
+    private final ChangeSequenceService changeSequence;
+    private final SyncTombstoneRepository tombstones;
+    private final VersionPolicy versionPolicy = new VersionPolicy();
 
     public HabitService(HabitRepository habitRepository, HabitGoalHistoryRepository goalHistoryRepository,
-            UserAccountRepository accountRepository, PlanLimitService planLimitService) {
+            UserAccountRepository accountRepository, PlanLimitService planLimitService,
+            ChangeSequenceService changeSequence, SyncTombstoneRepository tombstones) {
+        this.changeSequence = changeSequence;
+        this.tombstones = tombstones;
         this.habitRepository = habitRepository;
         this.goalHistoryRepository = goalHistoryRepository;
         this.accountRepository = accountRepository;
@@ -62,6 +72,8 @@ public class HabitService {
                 normalizeNullable(data.category()), normalizeNullable(data.unit()), data.goal(), schedule.frequency(),
                 schedule.daysOfWeekMask(), normalizeNullable(data.context()), data.preferredTime(),
                 data.startDate() == null ? LocalDate.now(ZoneId.of(account.getTimezone())) : data.startDate());
+        habit.registerChange(changeSequence.next(accountId));
+        tombstones.clear(accountId, SyncTombstoneRepository.HABIT, habitId);
         Habit saved = habitRepository.save(habit);
         if (saved.getGoal() != null) {
             goalHistoryRepository.save(new HabitGoalHistory(UUID.randomUUID(), saved, accountId, saved.getGoal(),
@@ -74,6 +86,7 @@ public class HabitService {
     public Habit update(UUID accountId, UUID habitId, HabitData data) {
         lockAccountAndGetPlan(accountId);
         Habit habit = findOwnedHabitForUpdate(accountId, habitId);
+        requireCurrentVersion(data.version(), habit);
         java.math.BigDecimal previousGoal = habit.getGoal();
         String previousUnit = habit.getUnit();
         Schedule schedule = validateSchedule(data.frequency(), data.daysOfWeek());
@@ -81,6 +94,7 @@ public class HabitService {
                 normalizeNullable(data.unit()), data.goal(), schedule.frequency(), schedule.daysOfWeekMask(),
                 normalizeNullable(data.context()), data.preferredTime(),
                 data.startDate() == null ? habit.getStartDate() : data.startDate());
+        habit.registerChange(changeSequence.next(accountId));
         if (!sameGoal(previousGoal, habit.getGoal()) || !Objects.equals(previousUnit, habit.getUnit())) {
             Instant changedAt = habit.getUpdatedAt();
             if (previousGoal != null) {
@@ -98,7 +112,10 @@ public class HabitService {
     public Habit archive(UUID accountId, UUID habitId) {
         lockAccountAndGetPlan(accountId);
         Habit habit = findOwnedHabitForUpdate(accountId, habitId);
-        habit.archive(Instant.now());
+        if (!habit.isArchived()) {
+            habit.archive(Instant.now());
+            habit.registerChange(changeSequence.next(accountId));
+        }
         return habit;
     }
 
@@ -110,6 +127,7 @@ public class HabitService {
             long activeCount = habitRepository.countByAccountIdAndArchivedAtIsNullAndHiddenAtIsNull(accountId);
             planLimitService.requireActiveHabitCapacity(plan, activeCount);
             habit.unarchive(Instant.now());
+            habit.registerChange(changeSequence.next(accountId));
         }
         return habit;
     }
@@ -118,7 +136,17 @@ public class HabitService {
     public void delete(UUID accountId, UUID habitId) {
         lockAccountAndGetPlan(accountId);
         Habit habit = findOwnedHabitForUpdate(accountId, habitId);
+        tombstones.record(accountId, SyncTombstoneRepository.HABIT, habitId, SyncTombstoneRepository.DELETED,
+                habit.getVersion() + 1, changeSequence.next(accountId));
         habitRepository.delete(habit);
+    }
+
+    private void requireCurrentVersion(Long expectedVersion, Habit habit) {
+        if (versionPolicy.isStale(expectedVersion, habit.getVersion())) {
+            throw new ApiException(HttpStatus.CONFLICT, "VERSION_CONFLICT",
+                    "O hábito foi alterado em outro lugar. Atualize e tente novamente.",
+                    Map.of("currentVersion", habit.getVersion()));
+        }
     }
 
     private AccountPlan lockAccountAndGetPlan(UUID accountId) {
@@ -199,6 +227,13 @@ public class HabitService {
 
     public record HabitData(UUID id, String name, String description, String category, String unit,
             java.math.BigDecimal goal, HabitFrequency frequency, List<Integer> daysOfWeek, String context,
-            java.time.LocalTime preferredTime, LocalDate startDate) { }
+            java.time.LocalTime preferredTime, LocalDate startDate, Long version) {
+        public HabitData(UUID id, String name, String description, String category, String unit,
+                java.math.BigDecimal goal, HabitFrequency frequency, List<Integer> daysOfWeek, String context,
+                java.time.LocalTime preferredTime, LocalDate startDate) {
+            this(id, name, description, category, unit, goal, frequency, daysOfWeek, context, preferredTime,
+                    startDate, null);
+        }
+    }
     private record Schedule(HabitFrequency frequency, short daysOfWeekMask) { }
 }

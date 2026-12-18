@@ -56,6 +56,12 @@ public class HabitLog {
     @Column(name = "occurred_at")
     private Instant occurredAt;
 
+    @Column(nullable = false)
+    private long version;
+
+    @Column(name = "change_seq", nullable = false)
+    private long changeSeq;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -73,23 +79,32 @@ public class HabitLog {
         // The declaration moment is fixed at creation: corrections must not reorder the day's declarations.
         this.declaredAt = declaredAt;
         this.createdAt = declaredAt;
-        update(recordDate, status, quantity, durationMinutes, observation, source, occurredAt, declaredAt);
+        // The origin is the one of the creation: corrections never change it.
+        this.source = source;
+        update(recordDate, status, quantity, durationMinutes, observation, occurredAt, declaredAt);
     }
 
     /** Corrects the log; only {@code updatedAt} moves, {@code declaredAt} and {@code createdAt} are kept. */
     public void update(LocalDate recordDate, HabitLogStatus status, BigDecimal quantity, Integer durationMinutes,
-            String observation, HabitLogSource source, Instant occurredAt, Instant updatedAt) {
+            String observation, Instant occurredAt, Instant updatedAt) {
         this.recordDate = recordDate;
         this.status = status;
         this.quantity = quantity;
         this.durationMinutes = durationMinutes;
         this.observation = observation;
-        this.source = source;
         this.occurredAt = occurredAt;
         this.updatedAt = updatedAt;
     }
 
+    /** Records an accepted change: bumps the version and stores the account's change number. */
+    public void registerChange(long changeSeq) {
+        this.version++;
+        this.changeSeq = changeSeq;
+    }
+
     public UUID getId() { return id; }
+    public long getVersion() { return version; }
+    public long getChangeSeq() { return changeSeq; }
     public Habit getHabit() { return habit; }
     public UUID getAccountId() { return accountId; }
     public LocalDate getRecordDate() { return recordDate; }

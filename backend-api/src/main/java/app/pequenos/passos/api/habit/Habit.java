@@ -70,6 +70,12 @@ public class Habit {
     @Column(name = "removal_scheduled_at")
     private Instant removalScheduledAt;
 
+    @Column(nullable = false)
+    private long version;
+
+    @Column(name = "change_seq", nullable = false)
+    private long changeSeq;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -148,7 +154,15 @@ public class Habit {
         }
     }
 
+    /** Records an accepted change: bumps the version and stores the account's change number. */
+    public void registerChange(long changeSeq) {
+        this.version++;
+        this.changeSeq = changeSeq;
+    }
+
     public UUID getId() { return id; }
+    public long getVersion() { return version; }
+    public long getChangeSeq() { return changeSeq; }
     public UserAccount getAccount() { return account; }
     public String getName() { return name; }
     public String getDescription() { return description; }

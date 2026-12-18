@@ -8,6 +8,8 @@ import app.pequenos.passos.api.domain.subscription.SubscriptionStatus;
 import app.pequenos.passos.api.error.ApiException;
 import app.pequenos.passos.api.habit.Habit;
 import app.pequenos.passos.api.habit.HabitRepository;
+import app.pequenos.passos.api.sync.ChangeSequenceService;
+import app.pequenos.passos.api.sync.SyncTombstoneRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Duration;
@@ -31,6 +33,8 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final UserAccountRepository accountRepository;
     private final HabitRepository habitRepository;
+    private final ChangeSequenceService changeSequence;
+    private final SyncTombstoneRepository tombstones;
     private final PaymentGateway paymentGateway;
     private final Duration subscriptionPeriod;
     private final EntityManager entityManager;
@@ -40,7 +44,10 @@ public class SubscriptionService {
     public SubscriptionService(SubscriptionRepository subscriptionRepository,
             UserAccountRepository accountRepository, HabitRepository habitRepository,
             PaymentGateway paymentGateway, Duration subscriptionPeriod, EntityManager entityManager,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager, ChangeSequenceService changeSequence,
+            SyncTombstoneRepository tombstones) {
+        this.changeSequence = changeSequence;
+        this.tombstones = tombstones;
         this.subscriptionRepository = subscriptionRepository;
         this.accountRepository = accountRepository;
         this.habitRepository = habitRepository;
@@ -147,9 +154,9 @@ public class SubscriptionService {
         List<Habit> candidates = habitRepository.findByAccountIdAndHiddenAtIsNull(accountId);
         for (Habit candidate : candidates) {
             if (candidate.getId().equals(selected.getId())) {
-                candidate.keepAfterPlanDowngrade();
+                keep(candidate);
             } else {
-                candidate.hideForPlanDowngrade(now);
+                hide(candidate, now);
             }
         }
         account.setActiveHabitChoicePending(false);
@@ -196,12 +203,12 @@ public class SubscriptionService {
             UUID keepId = habitRepository.findHabitToKeepWhenChoiceExpires(accountId).orElse(null);
             if (keepId != null) {
                 for (Habit habit : habitRepository.findByAccountIdAndHiddenAtIsNull(accountId)) {
-                    if (habit.getId().equals(keepId)) habit.keepAfterPlanDowngrade();
-                    else habit.hideForPlanDowngrade(now);
+                    if (habit.getId().equals(keepId)) keep(habit);
+                    else hide(habit, now);
                 }
             } else {
                 habitRepository.findByAccountIdAndHiddenAtIsNull(accountId)
-                        .forEach(habit -> habit.hideForPlanDowngrade(now));
+                        .forEach(habit -> hide(habit, now));
             }
             account.setActiveHabitChoicePending(false);
         }
@@ -256,7 +263,7 @@ public class SubscriptionService {
         allVisibleHabits.forEach(habit -> habit.scheduleRemoval(removalDate));
         List<Habit> activeHabits = habitRepository.findByAccountIdAndArchivedAtIsNullAndHiddenAtIsNull(account.getId());
         if (activeHabits.isEmpty()) {
-            allVisibleHabits.forEach(habit -> habit.hideForPlanDowngrade(now));
+            allVisibleHabits.forEach(habit -> hide(habit, now));
             account.setActiveHabitChoicePending(false);
         } else {
             account.setActiveHabitChoicePending(true);
@@ -264,8 +271,29 @@ public class SubscriptionService {
     }
 
     private void restoreScheduledHabits(UUID accountId, Instant now) {
-        habitRepository.findByAccountIdAndRemovalScheduledAtIsNotNull(accountId)
-                .forEach(habit -> habit.restoreAfterPlanUpgrade(now));
+        for (Habit habit : habitRepository.findByAccountIdAndRemovalScheduledAtIsNotNull(accountId)) {
+            boolean wasHidden = habit.isHidden();
+            habit.restoreAfterPlanUpgrade(now);
+            if (wasHidden) {
+                // The habit and its logs reappear on the devices that already dropped them.
+                habit.registerChange(changeSequence.next(accountId));
+                tombstones.clear(accountId, SyncTombstoneRepository.HABIT, habit.getId());
+                changeSequence.resendLogsOfHabit(accountId, habit.getId());
+            }
+        }
+    }
+
+    private void hide(Habit habit, Instant now) {
+        habit.hideForPlanDowngrade(now);
+        long seq = changeSequence.next(habit.getAccount().getId());
+        habit.registerChange(seq);
+        tombstones.record(habit.getAccount().getId(), SyncTombstoneRepository.HABIT, habit.getId(),
+                SyncTombstoneRepository.HIDDEN, habit.getVersion(), seq);
+    }
+
+    private void keep(Habit habit) {
+        habit.keepAfterPlanDowngrade();
+        habit.registerChange(changeSequence.next(habit.getAccount().getId()));
     }
 
     private UserAccount lockAccount(UUID accountId) {

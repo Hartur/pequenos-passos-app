@@ -24,6 +24,16 @@ public final class HabitLogPolicy {
         }
     }
 
+    /** The declaration moment sent by the client, never later than the server's current time. */
+    public Instant resolveDeclaredAt(Instant clientDeclaredAt, Instant now) {
+        return clientDeclaredAt == null || clientDeclaredAt.isAfter(now) ? now : clientDeclaredAt;
+    }
+
+    /** A log may be created on an archived habit only if it was declared up to the archiving moment. */
+    public boolean allowsNewLogOnArchivedHabit(Instant declaredAt, Instant archivedAt) {
+        return !declaredAt.isAfter(archivedAt);
+    }
+
     public static final class InvalidHabitLogDateException extends RuntimeException {
         public InvalidHabitLogDateException() {
             super("O registro não pode ter uma data futura além de um dia de tolerância.");

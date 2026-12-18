@@ -6,10 +6,14 @@ import app.pequenos.passos.api.domain.habitlog.HabitLogPolicy;
 import app.pequenos.passos.api.domain.habitlog.HabitLogSource;
 import app.pequenos.passos.api.domain.habitlog.HabitLogStatus;
 import app.pequenos.passos.api.domain.plan.AccountPlan;
+import app.pequenos.passos.api.domain.sync.VersionPolicy;
 import app.pequenos.passos.api.error.ApiException;
 import app.pequenos.passos.api.habit.Habit;
 import app.pequenos.passos.api.habit.HabitRepository;
 import app.pequenos.passos.api.plan.PlanLimitService;
+import app.pequenos.passos.api.sync.ChangeSequenceService;
+import app.pequenos.passos.api.sync.SyncTombstoneRepository;
+import java.util.Map;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -28,10 +32,16 @@ public class HabitLogService {
     private final HabitRepository habitRepository;
     private final UserAccountRepository accountRepository;
     private final PlanLimitService planLimitService;
+    private final ChangeSequenceService changeSequence;
+    private final SyncTombstoneRepository tombstones;
     private final HabitLogPolicy policy = new HabitLogPolicy();
+    private final VersionPolicy versionPolicy = new VersionPolicy();
 
     public HabitLogService(HabitLogRepository logRepository, HabitRepository habitRepository,
-            UserAccountRepository accountRepository, PlanLimitService planLimitService) {
+            UserAccountRepository accountRepository, PlanLimitService planLimitService,
+            ChangeSequenceService changeSequence, SyncTombstoneRepository tombstones) {
+        this.changeSequence = changeSequence;
+        this.tombstones = tombstones;
         this.logRepository = logRepository;
         this.habitRepository = habitRepository;
         this.accountRepository = accountRepository;
@@ -70,26 +80,35 @@ public class HabitLogService {
         HabitLog existing = logRepository.findByIdAndAccountIdAndHabitId(logId, accountId, habitId).orElse(null);
         if (existing != null) {
             // Archived habits remain readable and their existing logs may be corrected, but no new log is accepted.
+            if (versionPolicy.isStale(data.version(), existing.getVersion())) {
+                throw new ApiException(HttpStatus.CONFLICT, "VERSION_CONFLICT",
+                        "O registro foi alterado em outro lugar. Atualize e tente novamente.",
+                        Map.of("currentVersion", existing.getVersion()));
+            }
             if (!existing.getRecordDate().equals(data.date())) {
                 long targetDayLogs = logRepository.countByAccountIdAndHabitIdAndRecordDateAndIdNot(
                         accountId, habitId, data.date(), logId);
                 planLimitService.requireDailyLogCapacity(plan, targetDayLogs);
             }
             existing.update(data.date(), data.status(), data.quantity(), data.durationMinutes(),
-                    normalizeObservation(data.observation()), source, data.occurredAt(), now);
+                    normalizeObservation(data.observation()), data.occurredAt(), now);
+            existing.registerChange(changeSequence.next(accountId));
             return new UpsertResult(existing, false);
         }
 
         if (logRepository.existsById(logId)) {
             throw logIdConflict();
         }
-        if (habit.isArchived()) {
+        Instant declaredAt = policy.resolveDeclaredAt(data.declaredAt(), now).truncatedTo(ChronoUnit.MICROS);
+        if (habit.isArchived() && !policy.allowsNewLogOnArchivedHabit(declaredAt, habit.getArchivedAt())) {
             throw new ApiException(HttpStatus.CONFLICT, "HABIT_ARCHIVED", "Não é possível registrar um hábito arquivado.");
         }
         long existingLogs = logRepository.countByAccountIdAndHabitIdAndRecordDate(accountId, habitId, data.date());
         planLimitService.requireDailyLogCapacity(plan, existingLogs);
         HabitLog newLog = new HabitLog(logId, accountId, habit, data.date(), data.status(), data.quantity(),
-                data.durationMinutes(), normalizeObservation(data.observation()), source, now, data.occurredAt());
+                data.durationMinutes(), normalizeObservation(data.observation()), source, declaredAt, data.occurredAt());
+        newLog.registerChange(changeSequence.next(accountId));
+        tombstones.clear(accountId, SyncTombstoneRepository.HABIT_LOG, logId);
         try {
             return new UpsertResult(logRepository.saveAndFlush(newLog), true);
         } catch (DataIntegrityViolationException exception) {
@@ -105,6 +124,8 @@ public class HabitLogService {
         Habit habit = findOwnedHabitForUpdate(accountId, habitId);
         HabitLog log = logRepository.findByIdAndAccountIdAndHabitId(logId, accountId, habitId)
                 .orElseThrow(this::logNotFound);
+        tombstones.record(accountId, SyncTombstoneRepository.HABIT_LOG, logId, SyncTombstoneRepository.DELETED,
+                log.getVersion() + 1, changeSequence.next(accountId));
         logRepository.delete(log);
     }
 
@@ -159,6 +180,12 @@ public class HabitLogService {
     }
 
     public record LogData(LocalDate date, String timezone, HabitLogStatus status, java.math.BigDecimal quantity,
-            Integer durationMinutes, String observation, HabitLogSource source, Instant occurredAt) { }
+            Integer durationMinutes, String observation, HabitLogSource source, Instant occurredAt, Instant declaredAt,
+            Long version) {
+        public LogData(LocalDate date, String timezone, HabitLogStatus status, java.math.BigDecimal quantity,
+                Integer durationMinutes, String observation, HabitLogSource source, Instant occurredAt) {
+            this(date, timezone, status, quantity, durationMinutes, observation, source, occurredAt, null, null);
+        }
+    }
     public record UpsertResult(HabitLog log, boolean created) { }
 }

@@ -60,4 +60,21 @@ class HabitLogPolicyTests {
         assertThatCode(() -> policy.requireAllowedActivityDate(LocalDate.of(2026, 12, 5), now, honolulu))
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    void declaredAtFromTheClientIsKeptUnlessItIsInTheFuture() {
+        Instant now = Instant.parse("2026-12-04T12:00:00Z");
+        Instant past = Instant.parse("2026-12-03T08:00:00Z");
+        org.assertj.core.api.Assertions.assertThat(policy.resolveDeclaredAt(past, now)).isEqualTo(past);
+        org.assertj.core.api.Assertions.assertThat(policy.resolveDeclaredAt(now.plusSeconds(60), now)).isEqualTo(now);
+        org.assertj.core.api.Assertions.assertThat(policy.resolveDeclaredAt(null, now)).isEqualTo(now);
+    }
+
+    @Test
+    void newLogOnArchivedHabitIsAllowedOnlyWhenDeclaredUpToTheArchiving() {
+        Instant archivedAt = Instant.parse("2026-12-04T12:00:00Z");
+        org.assertj.core.api.Assertions.assertThat(policy.allowsNewLogOnArchivedHabit(archivedAt.minusSeconds(1), archivedAt)).isTrue();
+        org.assertj.core.api.Assertions.assertThat(policy.allowsNewLogOnArchivedHabit(archivedAt, archivedAt)).isTrue();
+        org.assertj.core.api.Assertions.assertThat(policy.allowsNewLogOnArchivedHabit(archivedAt.plusSeconds(1), archivedAt)).isFalse();
+    }
 }
