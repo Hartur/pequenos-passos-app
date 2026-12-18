@@ -1,0 +1,80 @@
+package app.pequenos.passos.android.data.db
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface HabitDao {
+    /** Ativos primeiro, depois arquivados; do mais antigo para o mais novo. */
+    @Query("SELECT * FROM habit WHERE deletedAt IS NULL ORDER BY archivedAt IS NOT NULL, createdAt, id")
+    fun observeAll(): Flow<List<HabitEntity>>
+
+    @Query("SELECT * FROM habit WHERE id = :id AND deletedAt IS NULL")
+    fun observeById(id: UUID): Flow<HabitEntity?>
+
+    @Query("SELECT * FROM habit WHERE id = :id AND deletedAt IS NULL")
+    suspend fun getById(id: UUID): HabitEntity?
+
+    @Query("SELECT COUNT(*) FROM habit WHERE archivedAt IS NULL AND deletedAt IS NULL")
+    suspend fun countActive(): Int
+
+    @Insert
+    suspend fun insert(habit: HabitEntity)
+
+    @Update
+    suspend fun update(habit: HabitEntity)
+
+    @Delete
+    suspend fun delete(habit: HabitEntity)
+}
+
+@Dao
+interface HabitLogDao {
+    @Query("SELECT * FROM habit_log WHERE recordDate = :date AND deletedAt IS NULL ORDER BY declaredAt, id")
+    fun observeByDate(date: LocalDate): Flow<List<HabitLogEntity>>
+
+    @Query(
+        "SELECT * FROM habit_log WHERE recordDate BETWEEN :from AND :to AND deletedAt IS NULL " +
+            "ORDER BY recordDate, declaredAt, id",
+    )
+    fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<HabitLogEntity>>
+
+    @Query("SELECT * FROM habit_log WHERE id = :id AND deletedAt IS NULL")
+    suspend fun getById(id: UUID): HabitLogEntity?
+
+    /** Inclui marcas de remoção: o id de um registro nunca é reaproveitado. */
+    @Query("SELECT COUNT(*) FROM habit_log WHERE id = :id")
+    suspend fun countById(id: UUID): Int
+
+    /** Registros existentes do hábito no dia, sem contar [excludingId] (o que está sendo corrigido). */
+    @Query(
+        "SELECT COUNT(*) FROM habit_log WHERE habitId = :habitId AND recordDate = :date " +
+            "AND deletedAt IS NULL AND id != :excludingId",
+    )
+    suspend fun countForDay(habitId: UUID, date: LocalDate, excludingId: UUID): Int
+
+    @Insert
+    suspend fun insert(log: HabitLogEntity)
+
+    @Update
+    suspend fun update(log: HabitLogEntity)
+
+    @Delete
+    suspend fun delete(log: HabitLogEntity)
+}
+
+@Dao
+interface PreferenceDao {
+    @Query("SELECT value FROM app_preference WHERE `key` = :key")
+    fun observe(key: String): Flow<String?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(preference: PreferenceEntity)
+}
