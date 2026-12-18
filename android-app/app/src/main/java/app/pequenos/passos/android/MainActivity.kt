@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
      * complementação. Rota direta (aviso de limite) apenas navega.
      */
     private fun handleIntent(intent: Intent) {
+        // Aberto pelos recentes, o Android reenvia o intent que criou a tarefa: repetir a ação recriaria um
+        // registro que a pessoa já desmarcou depois.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(ReminderIntents.EXTRA_ROUTE)?.let { launchRoute = it }
         val action = intent.getStringExtra(ReminderIntents.EXTRA_QUICK_ACTION)?.let { runCatching { QuickAction.valueOf(it) }.getOrNull() }
         val habitId = ReminderIntents.habitIdOf(intent)
