@@ -153,7 +153,7 @@ fun HabitsScreen(
                         text = stringResource(
                             R.string.habits_subtitle,
                             pluralStringResource(R.plurals.habits_active_count, state.active.size, state.active.size),
-                            stringResource(R.string.plan_free_no_account),
+                            stringResource(planLabelRes(accountMode = onSeePremium != null)),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = PpColors.TextSecondary,
@@ -313,6 +313,9 @@ private fun SelectableHabitCard(habit: Habit, selected: Boolean, onToggle: () ->
 internal fun limitText(limit: Int, accountMode: Boolean = false): String =
     if (accountMode && limit <= 1) stringResource(R.string.habits_limit_note_free_account, limit)
     else pluralStringResource(R.plurals.habits_limit_note, limit, limit)
+
+internal fun planLabelRes(accountMode: Boolean): Int =
+    if (accountMode) R.string.plan_free_account else R.string.plan_free_no_account
 
 internal fun noticeText(notice: HabitsNotice): Int = when (notice) {
     HabitsNotice.LIMIT_REACHED_ON_REACTIVATE -> R.string.habit_notice_reactivate_limit

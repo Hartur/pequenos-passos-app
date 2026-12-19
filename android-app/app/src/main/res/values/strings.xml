@@ -12,6 +12,7 @@
         <item quantity="other">%d hábitos ativos</item>
     </plurals>
     <string name="plan_free_no_account">Gratuito, sem conta</string>
+    <string name="plan_free_account">Gratuito, com conta</string>
     <string name="habits_subtitle">%1$s · %2$s</string>
     <string name="habits_new">Novo hábito</string>
     <plurals name="habits_limit_note">
