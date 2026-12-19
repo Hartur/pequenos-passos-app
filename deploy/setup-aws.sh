@@ -200,8 +200,11 @@ finish() {
 
 
 # Uso, a partir da raiz do repositório:
-#   bash deploy/setup-oracle.sh             configuração completa (9 etapas)
-#   bash deploy/setup-oracle.sh atualizar   só envia o último commit e reinicia
+#   bash deploy/setup-aws.sh             configuração completa (9 etapas)
+#   bash deploy/setup-aws.sh atualizar   só envia o último commit e reinicia
+
+# Região da AWS usada na máquina e no SES. Outra região: AWS_REGION=us-east-1 bash deploy/setup-aws.sh
+AWS_REGION="${AWS_REGION:-sa-east-1}"
 
 REMOTE_DIR="pequenos-passos-app"
 
@@ -255,7 +258,7 @@ ask_plain() {
   done
 }
 
-OCI_SMTP_HOST="smtp.email.sa-saopaulo-1.oci.oraclecloud.com"
+SES_SMTP_HOST="email-smtp.$AWS_REGION.amazonaws.com"
 
 setup_mail_brevo() {
   say "Os e-mails saem pelo Brevo (300 por dia grátis)."
@@ -272,25 +275,26 @@ setup_mail_brevo() {
   write_env MAIL_HOST "smtp-relay.brevo.com"
 }
 
-setup_mail_oci() {
-  say "Os e-mails saem pelo OCI Email Delivery, na sua conta da Oracle"
-  say "(cerca de 100 por dia grátis). O remetente precisa ser de um domínio seu."
-  open_url "https://cloud.oracle.com/"
-  note "Os nomes no console podem variar um pouco. Use a região São Paulo."
-  step "Menu → Developer Services → Email Delivery."
-  step "Email Domains → Create email domain: digite o seu domínio (ex.: exemplo.com.br)."
-  step "No domínio criado, adicione o DKIM e crie no DNS o registro CNAME exibido."
-  step "Acrescente também ao DNS o SPF que a Oracle indicar."
-  step "Approved Senders → Create approved sender com o endereço remetente."
-  ask_plain MAIL_FROM "Endereço remetente aprovado:"
-  step "Menu do perfil (canto superior direito) → My profile → SMTP credentials"
-  note "  → Generate credentials."
-  step "Copie o Username exibido (é longo e contém o OCID)."
-  ask_plain MAIL_USERNAME "Username SMTP:"
-  step "Copie a Password gerada (ela só aparece uma vez)."
-  ask_plain MAIL_PASSWORD "Senha SMTP:" secret
-  write_env MAIL_HOST "$OCI_SMTP_HOST"
-  note "Um remetente recém-criado pode levar alguns minutos para funcionar."
+setup_mail_ses() {
+  say "Os e-mails saem pelo Amazon SES, na sua conta da AWS (pago por envio)."
+  say "Um domínio próprio é recomendado para o remetente."
+  open_url "https://$AWS_REGION.console.aws.amazon.com/ses/home?region=$AWS_REGION#/identities"
+  note "Os nomes no console podem variar um pouco. Confira a região $AWS_REGION."
+  step "Create identity → Domain: digite o seu domínio (ex.: exemplo.com.br)."
+  step "Publique no DNS os registros CNAME de DKIM exibidos e um SPF com amazonses.com."
+  note "  Sem domínio, dá para escolher Email address, mas a entrega piora."
+  ask_plain MAIL_FROM "Endereço remetente (do domínio verificado):"
+  step "Account dashboard → Request production access: descreva o uso (e-mails de"
+  note "  confirmação e de nova senha para poucos testadores) e envie."
+  warn "Até a AWS aprovar, o SES só envia para endereços verificados em Identities."
+  note "  Cadastre ali o e-mail de cada testador enquanto isso."
+  step "SMTP settings → Create SMTP credentials."
+  step "Copie o SMTP user name."
+  ask_plain MAIL_USERNAME "SMTP user name:"
+  step "Copie a SMTP password (ela só aparece uma vez)."
+  ask_plain MAIL_PASSWORD "SMTP password:" secret
+  write_env MAIL_HOST "$SES_SMTP_HOST"
+  note "Um remetente recém-verificado pode levar alguns minutos para funcionar."
 }
 
 run_update() {
@@ -313,20 +317,23 @@ fi
 
 TOTAL_STAGES=9
 
-banner "Pequenos Passos · ambiente de testes na Oracle Cloud"
+banner "Pequenos Passos · ambiente de testes na AWS"
+
+EC2_CONSOLE="https://$AWS_REGION.console.aws.amazon.com/ec2/home?region=$AWS_REGION"
 
 # ── 1 ─────────────────────────────────────────────────────────────────────
-stage "Oracle: criar a conta"
-say "Crie a conta do plano Always Free. Se já tiver uma, só confirme a região."
-open_url "https://signup.cloud.oracle.com/"
-step "Preencha os dados e verifique o cartão (não há cobrança no plano grátis)."
-step "Em Home Region, escolha Brazil East (Sao Paulo). Não dá para mudar depois,"
-note "  e os recursos grátis só existem na região principal."
-step "Espere o e-mail de conta ativada e entre no console."
-pause "Conta criada e console aberto? Enter para continuar"
+stage "AWS: criar a conta e o alerta de gastos"
+say "Crie a conta da AWS. Se já tiver uma, só confira a região."
+open_url "https://portal.aws.amazon.com/billing/signup"
+step "Preencha os dados e o cartão. Os créditos e o plano grátis têm prazo;"
+note "  confira as regras atuais em https://aws.amazon.com/free/."
+step "No console, troque a região (canto superior direito) para $AWS_REGION."
+open_url "https://console.aws.amazon.com/billing/home#/budgets"
+step "Create budget → Monthly cost budget: defina um valor e o e-mail do aviso."
+pause "Conta criada e alerta definido? Enter para continuar"
 
 # ── 2 ─────────────────────────────────────────────────────────────────────
-stage "Oracle: criar a máquina"
+stage "AWS: criar a máquina"
 if [[ ! -f "$HOME/.ssh/id_ed25519.pub" ]]; then
   warn "Não encontrei ~/.ssh/id_ed25519.pub."
   if confirm "Criar uma chave SSH nova agora?"; then
@@ -335,39 +342,48 @@ if [[ ! -f "$HOME/.ssh/id_ed25519.pub" ]]; then
     say "Crie a chave com ssh-keygen e rode o assistente de novo."; exit 1
   fi
 fi
-open_url "https://cloud.oracle.com/compute/instances/create"
+open_url "$EC2_CONSOLE#ImportKeyPair:"
+step "Import key pair → Name: pequenos-passos → cole esta chave pública:"
+printf '\n%s\n\n' "$(cat "$HOME/.ssh/id_ed25519.pub")"
+pause "Chave importada? Enter para continuar"
+open_url "$EC2_CONSOLE#LaunchInstances:"
 note "Os nomes no console podem variar um pouco."
 step "Name: pequenos-passos."
-step "Image: Change image → Ubuntu → Canonical Ubuntu 24.04."
-step "Shape: Change shape → Ampere → VM.Standard.A1.Flex, 2 OCPUs e 12 GB."
-step "Networking: crie uma VCN e sub-rede públicas e marque o IPv4 público."
-step "Add SSH keys → Paste public keys → cole esta chave:"
-printf '\n%s\n\n' "$(cat "$HOME/.ssh/id_ed25519.pub")"
-step "Clique em Create. Se der 'Out of host capacity', faltam máquinas livres:"
-note "  clique em Save as stack e rode deploy/retry-oracle-instance.sh em outro"
-note "  terminal (veja 'Quando falta capacidade' no deploy/README.md)."
-step "Quando o estado for Running, copie o Public IP address."
-ask SERVER_IP "IP público da máquina:"
-until [[ "$SERVER_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; do
-  warn "Isso não parece um IPv4."
-  ask SERVER_IP "IP público da máquina:"
-done
-write_env SERVER_IP "$SERVER_IP"
+step "AMI: Ubuntu Server 24.04 LTS."
+step "Instance type: t4g.small (ARM, 2 GB) ou t3.small (x86, 2 GB). Com 1 GB a"
+note "  compilação das imagens costuma ficar sem memória."
+step "Key pair: pequenos-passos."
+step "Network settings → Edit → Create security group, com estas regras de entrada:"
+note "  SSH, TCP 22, origem My IP"
+note "  HTTP, TCP 80, origem 0.0.0.0/0"
+note "  HTTPS, TCP 443, origem 0.0.0.0/0"
+note "  Custom UDP 443, origem 0.0.0.0/0 (HTTP/3, opcional)"
+step "Configure storage: 30 GiB, gp3."
+step "Clique em Launch instance e espere o estado Running."
+pause "Máquina em execução? Enter para continuar"
 
 # ── 3 ─────────────────────────────────────────────────────────────────────
-stage "Oracle: abrir as portas 80 e 443"
-open_url "https://cloud.oracle.com/networking/vcns"
-step "Abra a VCN da máquina → Security → Default Security List."
-step "Add Ingress Rules: Source CIDR 0.0.0.0/0, protocolo TCP, porta de destino 80."
-step "Repita para a porta 443."
-note "O firewall dentro da máquina este assistente libera na etapa 7."
-pause "Regras criadas? Enter para continuar"
+stage "AWS: fixar o IP público"
+say "O IP comum muda quando a máquina é parada e ligada, o que quebraria o site."
+open_url "$EC2_CONSOLE#Addresses:"
+step "Allocate Elastic IP address → Allocate."
+step "Actions → Associate Elastic IP address → escolha a máquina pequenos-passos."
+note "Um Elastic IP é cobrado por hora, inclusive sem máquina associada: libere-o"
+note "se encerrar a máquina."
+step "Copie o Elastic IP."
+ask SERVER_IP "Elastic IP da máquina:"
+until [[ "$SERVER_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; do
+  warn "Isso não parece um IPv4."
+  ask SERVER_IP "Elastic IP da máquina:"
+done
+write_env SERVER_IP "$SERVER_IP"
 
 # ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Testar o acesso por SSH"
 say "Conectando em ubuntu@$SERVER_IP…"
 until ssh_quiet true; do
-  warn "Não consegui conectar. A máquina pode ainda estar iniciando."
+  warn "Não consegui conectar. A máquina pode ainda estar iniciando, ou a regra"
+  note "  SSH do security group não inclui o seu IP atual."
   confirm "Tentar de novo?" || exit 1
 done
 printf '  %s✓ SSH funcionando%s\n' "$GREEN" "$RESET"
@@ -377,10 +393,10 @@ pause
 stage "E-mail de envio"
 say "Os e-mails de confirmação e de nova senha saem por SMTP. Escolha o serviço:"
 say "  1) Brevo: 300 por dia grátis; aceita remetente sem domínio próprio."
-say "  2) OCI Email Delivery: cerca de 100 por dia grátis, na conta da Oracle;"
-say "     exige um domínio próprio para o remetente."
+say "  2) Amazon SES: pago por envio, na conta da AWS; pede um domínio próprio e"
+say "     a saída do sandbox para enviar a qualquer destinatário."
 mail_choice=1
-[[ "$(_existing MAIL_HOST || true)" == "$OCI_SMTP_HOST" ]] && mail_choice=2
+[[ "$(_existing MAIL_HOST || true)" == "$SES_SMTP_HOST" ]] && mail_choice=2
 reply=""
 read -r -p "  Serviço [1 ou 2, Enter para $mail_choice]: " reply || true
 until [[ -z "$reply" || "$reply" == 1 || "$reply" == 2 ]]; do
@@ -388,7 +404,7 @@ until [[ -z "$reply" || "$reply" == 1 || "$reply" == 2 ]]; do
   read -r -p "  Serviço [1 ou 2, Enter para $mail_choice]: " reply || true
 done
 [[ -n "$reply" ]] && mail_choice="$reply"
-if [[ "$mail_choice" == 2 ]]; then setup_mail_oci; else setup_mail_brevo; fi
+if [[ "$mail_choice" == 2 ]]; then setup_mail_ses; else setup_mail_brevo; fi
 write_env MAIL_PORT "587"
 write_env MAIL_FROM "$MAIL_FROM"
 write_env MAIL_USERNAME "$MAIL_USERNAME"
@@ -413,15 +429,19 @@ pause
 
 # ── 7 ─────────────────────────────────────────────────────────────────────
 stage "Preparar o servidor"
-say "Vou, por SSH: liberar as portas 80 e 443 no firewall da máquina e instalar"
-say "o Docker pelo repositório oficial (docs.docker.com/engine/install/ubuntu)."
+say "Vou, por SSH: criar 2 GB de memória de troca, para a compilação das imagens"
+say "não faltar memória, e instalar o Docker pelo repositório oficial"
+say "(docs.docker.com/engine/install/ubuntu)."
 if confirm "Preparar o servidor agora?"; then
   ssh_server 'bash -s' <<'REMOTE'
 set -euo pipefail
-if ! sudo iptables -C INPUT -m state --state NEW -p tcp -m multiport --dports 80,443 -j ACCEPT 2>/dev/null; then
-  sudo iptables -I INPUT 6 -m state --state NEW -p tcp -m multiport --dports 80,443 -j ACCEPT
-  sudo netfilter-persistent save
+if [[ ! -f /swapfile ]]; then
+  sudo fallocate -l 2G /swapfile
+  sudo chmod 600 /swapfile
+  sudo mkswap /swapfile
 fi
+swapon --show=NAME --noheadings | grep -qx /swapfile || sudo swapon /swapfile
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
 if ! command -v docker >/dev/null; then
   sudo apt-get update
   sudo apt-get install -y ca-certificates curl
@@ -448,7 +468,7 @@ say "Vou enviar o último commit e o deploy/.env e rodar docker compose no servi
 if confirm "Subir a aplicação agora?"; then
   deploy_code || SKIPPED+=("conferir os logs da API")
 else
-  SKIPPED+=("subir a aplicação: bash deploy/setup-oracle.sh atualizar")
+  SKIPPED+=("subir a aplicação: bash deploy/setup-aws.sh atualizar")
 fi
 pause
 
@@ -464,7 +484,7 @@ if (( ok )); then
   printf '  %s✓ site no ar%s\n' "$GREEN" "$RESET"
   open_url "https://$SITE_ADDRESS/"
 else
-  warn "O site ainda não respondeu. Confira as portas da etapa 3 e os logs do serviço web."
+  warn "O site ainda não respondeu. Confira o security group da etapa 2 e os logs do serviço web."
   SKIPPED+=("conferir https://$SITE_ADDRESS")
 fi
 say "Backup diário às 3h em ~/backups no servidor, guardando os últimos 14 dias."
@@ -476,7 +496,8 @@ job='0 3 * * * cd ~/pequenos-passos-app/deploy && sudo docker compose exec -T da
 { crontab -l 2>/dev/null | grep -v '# pp-backup' || true; echo "$job"; } | crontab -
 REMOTE
   printf '  %s✓ backup agendado%s\n' "$GREEN" "$RESET"
-  note "Os backups ficam na mesma máquina; copie-os para fora se os dados importarem."
+  note "Os backups ficam no disco da máquina e somem se ela for encerrada;"
+  note "copie-os para fora se os dados importarem."
 else
   SKIPPED+=("agendar o backup (veja deploy/README.md)")
 fi
@@ -484,7 +505,7 @@ pause
 
 finish
 note "Site: https://$SITE_ADDRESS"
-note "Para atualizar depois de novos commits: bash deploy/setup-oracle.sh atualizar"
+note "Para atualizar depois de novos commits: bash deploy/setup-aws.sh atualizar"
 }
 
 run_wizard "$@"; exit

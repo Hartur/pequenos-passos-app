@@ -1,19 +1,21 @@
-# Ambiente de testes na Oracle Cloud (grátis)
+# Ambiente de testes na AWS
 
-Este guia coloca a API, a web e o PostgreSQL numa única máquina ARM do plano **Always Free** da Oracle Cloud. Os e-mails saem pelo plano grátis do **Brevo** ou, se você tiver um domínio próprio, pelo **OCI Email Delivery**, da própria Oracle. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
+Este guia coloca a API, a web e o PostgreSQL numa única máquina **Amazon EC2**, na região **América do Sul (São Paulo)**, `sa-east-1`. Os e-mails saem pelo plano grátis do **Brevo** ou, se você tiver um domínio próprio, pelo **Amazon SES**, da própria AWS. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
+
+São Paulo fica mais perto dos usuários, mas costuma custar mais que as regiões dos Estados Unidos. Se preferir outra região, use-a em todos os passos, inclusive no SES.
 
 ## Forma rápida: o assistente
 
-[setup-oracle.sh](setup-oracle.sh) faz o caminho abaixo com você. Ele abre cada página da Oracle e do serviço de e-mail escolhido, diz o que clicar e guarda o que você copiar em `deploy/.env`, gerando as senhas sozinho. A parte do servidor ele faz por SSH: firewall, Docker, envio do último commit, subida da aplicação e backup diário. Rode na raiz do repositório, no seu computador:
+[setup-aws.sh](setup-aws.sh) faz o caminho abaixo com você. Ele abre cada página da AWS e do serviço de e-mail escolhido, diz o que clicar e guarda o que você copiar em `deploy/.env`, gerando as senhas sozinho. A parte do servidor ele faz por SSH: memória de troca, Docker, envio do último commit, subida da aplicação e backup diário. Rode na raiz do repositório, no seu computador:
 
 ```bash
-bash deploy/setup-oracle.sh
+bash deploy/setup-aws.sh
 ```
 
 Depois de novos commits, para enviar a versão nova e reiniciar:
 
 ```bash
-bash deploy/setup-oracle.sh atualizar
+bash deploy/setup-aws.sh atualizar
 ```
 
 O assistente envia só o que está commitado e lembra as respostas anteriores, então pode ser interrompido e rodado de novo. As seções abaixo descrevem os mesmos passos para quem preferir fazer à mão.
@@ -28,60 +30,68 @@ O assistente envia só o que está commitado e lembra as respostas anteriores, e
 
 A web e a API ficam na **mesma origem** porque o cookie de renovação de sessão usa `SameSite=Strict`. Só `/api/*` chega à API: `/actuator` não fica exposto. A documentação OpenAPI fica pública em `/api/v1/docs`.
 
+## Custos
+
+A AWS não tem uma máquina grátis por tempo indeterminado. Contas novas recebem créditos e um plano grátis com prazo; as regras mudaram em julho de 2025 e dependem de quando a conta foi criada. Confira os valores atuais em [aws.amazon.com/free](https://aws.amazon.com/free/) e os preços em [aws.amazon.com/ec2/pricing](https://aws.amazon.com/ec2/pricing/on-demand/). O que entra na conta:
+
+- a máquina, por hora ligada;
+- o disco, mesmo com a máquina desligada;
+- o IPv4 público, inclusive o Elastic IP, cobrado por hora; um Elastic IP sem máquina associada continua cobrado;
+- o envio de e-mails pelo SES, se for o escolhido.
+
+Antes de criar qualquer coisa, crie um alerta de gastos em *Billing and Cost Management → Budgets → Create budget* (o modelo *Monthly cost budget* basta).
+
 ## 1. Criar a conta e a máquina
 
-1. Crie a conta em [oracle.com/cloud/free](https://www.oracle.com/cloud/free/). É preciso cartão para verificação. Escolha **Brazil East (São Paulo)** como região principal: os recursos grátis só existem nela, e ela não muda depois.
-2. Em **Compute → Instances → Create instance**:
-   - **Image:** Canonical Ubuntu 24.04.
-   - **Shape:** Ampere `VM.Standard.A1.Flex`, com **2 OCPUs e 12 GB**. Isso cabe no limite grátis mesmo com a redução noticiada em 2026; confira o limite atual em *Governance → Limits*.
-   - **SSH keys:** envie sua chave pública.
-   - Se aparecer *Out of host capacity*, a Oracle está sem máquinas ARM livres. São Paulo tem um único *availability domain*, então trocar de domínio não resolve: veja [Quando falta capacidade](#quando-falta-capacidade).
-3. Anote o **IP público** da máquina.
+1. Crie a conta em [aws.amazon.com](https://aws.amazon.com/). É preciso cartão. Depois de entrar, troque a região, no canto superior direito do console, para **South America (São Paulo) sa-east-1**.
+2. Em **EC2 → Network & Security → Key Pairs → Actions → Import key pair**, importe sua chave pública SSH (por exemplo, `~/.ssh/id_ed25519.pub`) com o nome `pequenos-passos`.
+3. Em **EC2 → Instances → Launch instances**:
+   - **Name:** `pequenos-passos`.
+   - **AMI:** Ubuntu Server 24.04 LTS. A arquitetura acompanha o tipo escolhido abaixo.
+   - **Instance type:** `t4g.small` (ARM, 2 GB) ou `t3.small` (x86, 2 GB). A máquina compila as imagens Docker e roda a JVM e o PostgreSQL ao mesmo tempo: com 1 GB, como nos tipos `micro`, a compilação costuma ficar sem memória. As imagens usadas funcionam nas duas arquiteturas.
+   - **Key pair:** `pequenos-passos`.
+   - **Network settings → Edit:** crie um *security group* `pequenos-passos` com as regras de entrada do [passo 2](#2-liberar-as-portas-no-security-group).
+   - **Configure storage:** 30 GiB, `gp3`. Os 8 GiB padrão se esgotam com as camadas das imagens.
+4. Clique em **Launch instance** e espere o estado **Running**.
 
-### Quando falta capacidade
+### Elastic IP
 
-A capacidade abre e fecha ao longo do dia. Para não ter de clicar em **Create** de novo a cada vez, salve a configuração e deixe um script tentando sozinho.
+O IP público comum muda quando a máquina é parada e ligada de novo, o que quebra o endereço do site e o certificado HTTPS. Para fixá-lo, em **EC2 → Network & Security → Elastic IPs → Allocate Elastic IP address**, aloque um endereço e, em **Actions → Associate Elastic IP address**, associe-o à máquina. Anote esse IP.
 
-1. Na tela de criação da máquina, já preenchida, clique em **Save as stack**. A configuração fica no **Resource Manager** (Developer Services → Resource Manager → Stacks). Para tentar à mão, abra a stack e clique em **Apply**.
-2. Instale o OCI CLI pelo [guia oficial](https://docs.oracle.com/iaas/Content/API/SDKDocs/cliinstall.htm). Uma forma simples é com `pipx`:
+Parar a máquina (*Stop*) a mantém, com o disco e o IP, e só deixa de cobrar as horas da máquina. Encerrá-la (*Terminate*) apaga o disco e os dados. Se encerrar, libere também o Elastic IP (*Actions → Release Elastic IP addresses*).
 
-   ```bash
-   pipx install oci-cli
-   ```
+## 2. Liberar as portas no security group
 
-3. Crie a chave de API: no console, menu do perfil → **User settings** → **Tokens and keys** (ou **API keys**) → **Add API key** → **Generate API key pair**. Baixe a chave privada para `~/.oci/oci_api_key.pem`, clique em **Add** e copie o trecho de configuração exibido para `~/.oci/config`, ajustando `key_file=~/.oci/oci_api_key.pem`. Proteja a chave e teste:
+Na AWS, o *security group* é o único firewall a ajustar: a imagem Ubuntu não bloqueia portas por dentro. Em **EC2 → Network & Security → Security Groups → pequenos-passos → Edit inbound rules**, deixe estas regras:
 
-   ```bash
-   chmod 600 ~/.oci/oci_api_key.pem ~/.oci/config && oci iam region list
-   ```
+| Tipo | Protocolo | Porta | Origem |
+|---|---|---|---|
+| SSH | TCP | 22 | *My IP* |
+| HTTP | TCP | 80 | `0.0.0.0/0` |
+| HTTPS | TCP | 443 | `0.0.0.0/0` |
+| Custom UDP | UDP | 443 | `0.0.0.0/0` (HTTP/3, opcional) |
 
-   A chave dá acesso à sua conta: ela fica só no seu computador e nunca vai para o repositório.
-4. Copie o **OCID** da stack, na página dela, e rode o script de tentativas a partir da raiz do repositório:
+Se o seu IP mudar e o SSH parar de responder, atualize a regra da porta 22.
 
-   ```bash
-   bash deploy/retry-oracle-instance.sh OCID_DA_STACK
-   ```
+## 3. Preparar a máquina
 
-[retry-oracle-instance.sh](retry-oracle-instance.sh) aplica a stack, espera o resultado e, se faltar capacidade, tenta de novo a cada 5 minutos (`INTERVAL=600` antes do comando muda o intervalo). Quando a máquina é criada, ele mostra o IP público e para. Qualquer outro erro, como falha de autenticação ou limite da conta, também o faz parar, com a mensagem. Deixe-o rodando num terminal; Ctrl-C interrompe.
-
-## 2. Abrir as portas 80 e 443
-
-São dois bloqueios, e os dois precisam ser liberados:
-
-1. **Na Oracle:** em *Networking → Virtual cloud networks → (sua VCN) → Security Lists → Default*, adicione regras de entrada `0.0.0.0/0`, TCP, portas `80` e `443`.
-2. **Na máquina:** a imagem Ubuntu da Oracle vem com regras de `iptables` que bloqueiam tudo além do SSH. Acesse por SSH (`ssh ubuntu@IP`) e rode:
+Acesse por SSH. Na imagem Ubuntu da AWS o usuário é `ubuntu`:
 
 ```bash
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp -m multiport --dports 80,443 -j ACCEPT
+ssh ubuntu@ELASTIC_IP
+```
+
+Crie 2 GB de memória de troca, para a compilação das imagens não faltar memória:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
 ```
 
 ```bash
-sudo netfilter-persistent save
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
-## 3. Instalar o Docker
-
-Siga [a instalação oficial para Ubuntu](https://docs.docker.com/engine/install/ubuntu/) (Docker Engine e plugin Compose). Depois, para usar o Docker sem `sudo`:
+Instale o Docker pela [instalação oficial para Ubuntu](https://docs.docker.com/engine/install/ubuntu/) (Docker Engine e plugin Compose). Depois, para usar o Docker sem `sudo`:
 
 ```bash
 sudo usermod -aG docker ubuntu
@@ -91,13 +101,14 @@ Saia e entre de novo no SSH para valer.
 
 ## 4. Configurar o e-mail
 
-A API envia por SMTP, então basta escolher um dos serviços abaixo e preencher as variáveis `MAIL_*`. Os limites grátis mudam com o tempo; confira-os no site de cada serviço.
+A API envia por SMTP, então basta escolher um dos serviços abaixo e preencher as variáveis `MAIL_*`. Os limites e preços mudam com o tempo; confira-os no site de cada serviço.
 
-| | Brevo | OCI Email Delivery |
+| | Brevo | Amazon SES |
 |---|---|---|
-| Limite grátis | 300 e-mails por dia | cerca de 100 por dia (3.000 por mês) |
-| Remetente | Qualquer endereço verificado | Só de domínio próprio: a Oracle não aceita domínios como `gmail.com` |
-| Conta | Separada | A mesma da Oracle Cloud |
+| Custo | Plano grátis com limite diário | Pago por e-mail enviado, além do que os créditos da conta cobrirem |
+| Remetente | Qualquer endereço verificado | Endereço ou domínio verificado; com domínio próprio, SPF e DKIM melhoram a entrega |
+| Destinatários no início | Qualquer um | Só endereços verificados, até a AWS liberar o acesso de produção |
+| Conta | Separada | A mesma da AWS |
 
 Sem domínio próprio, use o Brevo. Com um remetente de provedor público, os e-mails ainda podem cair no spam; um domínio próprio com SPF e DKIM melhora a entrega nos dois serviços.
 
@@ -108,15 +119,15 @@ Sem domínio próprio, use o Brevo. Com um remetente de provedor público, os e-
 3. Em *SMTP & API → SMTP*, gere uma chave SMTP. O *login* exibido vai em `MAIL_USERNAME`, e a chave em `MAIL_PASSWORD`.
 4. `MAIL_HOST` é `smtp-relay.brevo.com`.
 
-### OCI Email Delivery
+### Amazon SES
 
-1. No console da Oracle, abra *Developer Services → Email Delivery*, na região São Paulo.
-2. Em *Email Domains*, crie o domínio de envio (por exemplo, `exemplo.com.br`). Nele, adicione o DKIM e crie no DNS o registro CNAME exibido. Acrescente também o SPF indicado pela Oracle.
-3. Em *Approved Senders*, cadastre o endereço que vai em `MAIL_FROM` (por exemplo, `nao-responda@exemplo.com.br`).
-4. No menu do perfil, abra *My profile → SMTP credentials* e gere uma credencial. O *username*, longo e com o OCID, vai em `MAIL_USERNAME`, e a senha, que só aparece uma vez, em `MAIL_PASSWORD`.
-5. `MAIL_HOST` é `smtp.email.sa-saopaulo-1.oci.oraclecloud.com`. O endereço muda com a região: o remetente aprovado só vale na região em que foi criado.
+1. No console, abra **Amazon Simple Email Service**, na mesma região da máquina.
+2. Em **Configuration → Identities → Create identity**, crie o domínio de envio (por exemplo, `exemplo.com.br`) e publique no DNS os registros CNAME de DKIM exibidos. Acrescente também um registro SPF que inclua `amazonses.com`. Sem domínio próprio, dá para verificar um único endereço de e-mail, mas a entrega piora.
+3. **Saia do sandbox.** Toda conta nova começa no *sandbox* do SES: só envia para endereços verificados em *Identities*, então quem se cadastrar não recebe o e-mail de confirmação. Em **Account dashboard → Request production access**, descreva o uso (e-mails transacionais de confirmação e de nova senha para poucos testadores) e envie. O pedido vale só para a região em que foi feito e é analisado pela AWS. Até a aprovação, cadastre como identidade o e-mail de cada testador.
+4. Em **SMTP settings → Create SMTP credentials**, gere a credencial. O *SMTP user name* vai em `MAIL_USERNAME`, e a *SMTP password*, que só aparece uma vez, em `MAIL_PASSWORD`. Ela é diferente das chaves de acesso da AWS; não use essas chaves no `.env`.
+5. `MAIL_HOST` é `email-smtp.sa-east-1.amazonaws.com`. Em outra região, troque `sa-east-1` pela dela.
 
-Um remetente recém-criado pode levar alguns minutos para funcionar. Nos dois serviços, `MAIL_PORT` é `587`.
+Um remetente recém-verificado pode levar alguns minutos para funcionar. Nos dois serviços, `MAIL_PORT` é `587`.
 
 ## 5. Subir a aplicação
 
@@ -128,7 +139,7 @@ cd pequenos-passos-app/deploy && cp .env.example .env
 
 Preencha o `.env`:
 
-- `SITE_ADDRESS`: sem domínio próprio, use o IP com traços e o sufixo `sslip.io`. Por exemplo, o IP `203.0.113.10` vira `203-0-113-10.sslip.io`. O Caddy emite o certificado HTTPS sozinho.
+- `SITE_ADDRESS`: sem domínio próprio, use o Elastic IP com traços e o sufixo `sslip.io`. Por exemplo, o IP `203.0.113.10` vira `203-0-113-10.sslip.io`. Com domínio, aponte um registro A para o Elastic IP e use o domínio. O Caddy emite o certificado HTTPS sozinho.
 - `POSTGRES_PASSWORD` e `SECURITY_JWT_SECRET`: gere cada um com `openssl rand -base64 32`.
 - `MAIL_*`: os dados do serviço de e-mail escolhido no passo 4.
 
@@ -168,11 +179,11 @@ Para um dump diário às 3h, coloque esta linha no `crontab -e` do usuário `ubu
 0 3 * * * cd /home/ubuntu/pequenos-passos-app/deploy && docker compose exec -T database pg_dump -U pequenos_passos pequenos_passos | gzip > /home/ubuntu/backup-$(date +\%F).sql.gz
 ```
 
-Os arquivos ficam na mesma máquina; copie-os para fora se os dados de teste importarem.
+Os arquivos ficam no disco da máquina e somem se ela for encerrada; copie-os para fora se os dados de teste importarem. Um *snapshot* do volume, em **EC2 → Elastic Block Store → Volumes → Actions → Create snapshot**, também guarda tudo, com custo próprio de armazenamento.
 
 ## Cuidados
 
-- **Máquina ociosa:** a Oracle pode recuperar instâncias Always Free com uso muito baixo por vários dias. Converter a conta para *Pay As You Go* evita isso e mantém grátis o que está dentro dos limites, mas qualquer recurso fora deles passa a ser cobrado. Confira as regras atuais na documentação da Oracle antes de decidir.
-- **Segredos:** o `.env` fica só na máquina e está no `.gitignore`. Nunca o envie ao repositório.
+- **Custos:** a máquina, o disco e o IP público são cobrados enquanto existirem; veja [Custos](#custos). Ao terminar os testes, encerre a máquina e libere o Elastic IP.
+- **Segredos:** o `.env` fica só na máquina e está no `.gitignore`. Nunca o envie ao repositório, e não coloque nele as chaves de acesso da sua conta AWS.
 - **Pagamento:** o compose fixa `PAYMENT_PROVIDER=simulated`; nenhuma cobrança é feita.
 - **Fim do premium:** para testá-lo sem esperar 30 dias, encurte `SUBSCRIPTION_PERIOD` no `.env` (por exemplo, `2h`) e rode `docker compose up -d`.
