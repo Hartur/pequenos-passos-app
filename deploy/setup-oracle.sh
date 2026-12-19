@@ -255,6 +255,44 @@ ask_plain() {
   done
 }
 
+OCI_SMTP_HOST="smtp.email.sa-saopaulo-1.oci.oraclecloud.com"
+
+setup_mail_brevo() {
+  say "Os e-mails saem pelo Brevo (300 por dia grátis)."
+  open_url "https://app.brevo.com/"
+  step "Crie a conta ou entre."
+  step "Menu do usuário → Senders, Domains & Dedicated IPs → Senders → Add a sender."
+  step "Cadastre o endereço remetente e confirme pelo e-mail que o Brevo mandar."
+  ask_plain MAIL_FROM "Endereço remetente verificado:"
+  step "Agora vá em SMTP & API → SMTP → Generate a new SMTP key."
+  step "Copie o Login exibido na página."
+  ask_plain MAIL_USERNAME "Login SMTP:"
+  step "Copie a chave SMTP gerada (ela só aparece uma vez)."
+  ask_plain MAIL_PASSWORD "Chave SMTP:" secret
+  write_env MAIL_HOST "smtp-relay.brevo.com"
+}
+
+setup_mail_oci() {
+  say "Os e-mails saem pelo OCI Email Delivery, na sua conta da Oracle"
+  say "(cerca de 100 por dia grátis). O remetente precisa ser de um domínio seu."
+  open_url "https://cloud.oracle.com/"
+  note "Os nomes no console podem variar um pouco. Use a região São Paulo."
+  step "Menu → Developer Services → Email Delivery."
+  step "Email Domains → Create email domain: digite o seu domínio (ex.: exemplo.com.br)."
+  step "No domínio criado, adicione o DKIM e crie no DNS o registro CNAME exibido."
+  step "Acrescente também ao DNS o SPF que a Oracle indicar."
+  step "Approved Senders → Create approved sender com o endereço remetente."
+  ask_plain MAIL_FROM "Endereço remetente aprovado:"
+  step "Menu do perfil (canto superior direito) → My profile → SMTP credentials"
+  note "  → Generate credentials."
+  step "Copie o Username exibido (é longo e contém o OCID)."
+  ask_plain MAIL_USERNAME "Username SMTP:"
+  step "Copie a Password gerada (ela só aparece uma vez)."
+  ask_plain MAIL_PASSWORD "Senha SMTP:" secret
+  write_env MAIL_HOST "$OCI_SMTP_HOST"
+  note "Um remetente recém-criado pode levar alguns minutos para funcionar."
+}
+
 run_update() {
   TOTAL_STAGES=1
   load_server_ip
@@ -336,19 +374,21 @@ printf '  %s✓ SSH funcionando%s\n' "$GREEN" "$RESET"
 pause
 
 # ── 5 ─────────────────────────────────────────────────────────────────────
-stage "Brevo: e-mail de envio"
-say "Os e-mails de confirmação e de nova senha saem pelo Brevo (300 por dia grátis)."
-open_url "https://app.brevo.com/"
-step "Crie a conta ou entre."
-step "Menu do usuário → Senders, Domains & Dedicated IPs → Senders → Add a sender."
-step "Cadastre o endereço remetente e confirme pelo e-mail que o Brevo mandar."
-ask_plain MAIL_FROM "Endereço remetente verificado:"
-step "Agora vá em SMTP & API → SMTP → Generate a new SMTP key."
-step "Copie o Login exibido na página."
-ask_plain MAIL_USERNAME "Login SMTP:"
-step "Copie a chave SMTP gerada (ela só aparece uma vez)."
-ask_plain MAIL_PASSWORD "Chave SMTP:" secret
-write_env MAIL_HOST "smtp-relay.brevo.com"
+stage "E-mail de envio"
+say "Os e-mails de confirmação e de nova senha saem por SMTP. Escolha o serviço:"
+say "  1) Brevo: 300 por dia grátis; aceita remetente sem domínio próprio."
+say "  2) OCI Email Delivery: cerca de 100 por dia grátis, na conta da Oracle;"
+say "     exige um domínio próprio para o remetente."
+mail_choice=1
+[[ "$(_existing MAIL_HOST || true)" == "$OCI_SMTP_HOST" ]] && mail_choice=2
+reply=""
+read -r -p "  Serviço [1 ou 2, Enter para $mail_choice]: " reply || true
+until [[ -z "$reply" || "$reply" == 1 || "$reply" == 2 ]]; do
+  warn "Digite 1 ou 2."
+  read -r -p "  Serviço [1 ou 2, Enter para $mail_choice]: " reply || true
+done
+[[ -n "$reply" ]] && mail_choice="$reply"
+if [[ "$mail_choice" == 2 ]]; then setup_mail_oci; else setup_mail_brevo; fi
 write_env MAIL_PORT "587"
 write_env MAIL_FROM "$MAIL_FROM"
 write_env MAIL_USERNAME "$MAIL_USERNAME"

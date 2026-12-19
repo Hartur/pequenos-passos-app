@@ -1,10 +1,10 @@
 # Ambiente de testes na Oracle Cloud (grátis)
 
-Este guia coloca a API, a web e o PostgreSQL numa única máquina ARM do plano **Always Free** da Oracle Cloud. Os e-mails saem pelo plano grátis do **Brevo**. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
+Este guia coloca a API, a web e o PostgreSQL numa única máquina ARM do plano **Always Free** da Oracle Cloud. Os e-mails saem pelo plano grátis do **Brevo** ou, se você tiver um domínio próprio, pelo **OCI Email Delivery**, da própria Oracle. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
 
 ## Forma rápida: o assistente
 
-[setup-oracle.sh](setup-oracle.sh) faz o caminho abaixo com você. Ele abre cada página da Oracle e do Brevo, diz o que clicar e guarda o que você copiar em `deploy/.env`, gerando as senhas sozinho. A parte do servidor ele faz por SSH: firewall, Docker, envio do último commit, subida da aplicação e backup diário. Rode na raiz do repositório, no seu computador:
+[setup-oracle.sh](setup-oracle.sh) faz o caminho abaixo com você. Ele abre cada página da Oracle e do serviço de e-mail escolhido, diz o que clicar e guarda o que você copiar em `deploy/.env`, gerando as senhas sozinho. A parte do servidor ele faz por SSH: firewall, Docker, envio do último commit, subida da aplicação e backup diário. Rode na raiz do repositório, no seu computador:
 
 ```bash
 bash deploy/setup-oracle.sh
@@ -89,11 +89,34 @@ sudo usermod -aG docker ubuntu
 
 Saia e entre de novo no SSH para valer.
 
-## 4. Configurar o e-mail (Brevo)
+## 4. Configurar o e-mail
 
-1. Crie a conta em [brevo.com](https://www.brevo.com/). O plano grátis envia 300 e-mails por dia.
+A API envia por SMTP, então basta escolher um dos serviços abaixo e preencher as variáveis `MAIL_*`. Os limites grátis mudam com o tempo; confira-os no site de cada serviço.
+
+| | Brevo | OCI Email Delivery |
+|---|---|---|
+| Limite grátis | 300 e-mails por dia | cerca de 100 por dia (3.000 por mês) |
+| Remetente | Qualquer endereço verificado | Só de domínio próprio: a Oracle não aceita domínios como `gmail.com` |
+| Conta | Separada | A mesma da Oracle Cloud |
+
+Sem domínio próprio, use o Brevo. Com um remetente de provedor público, os e-mails ainda podem cair no spam; um domínio próprio com SPF e DKIM melhora a entrega nos dois serviços.
+
+### Brevo
+
+1. Crie a conta em [brevo.com](https://www.brevo.com/).
 2. Em *Senders, Domains & Dedicated IPs*, cadastre e verifique o endereço que vai em `MAIL_FROM`.
 3. Em *SMTP & API → SMTP*, gere uma chave SMTP. O *login* exibido vai em `MAIL_USERNAME`, e a chave em `MAIL_PASSWORD`.
+4. `MAIL_HOST` é `smtp-relay.brevo.com`.
+
+### OCI Email Delivery
+
+1. No console da Oracle, abra *Developer Services → Email Delivery*, na região São Paulo.
+2. Em *Email Domains*, crie o domínio de envio (por exemplo, `exemplo.com.br`). Nele, adicione o DKIM e crie no DNS o registro CNAME exibido. Acrescente também o SPF indicado pela Oracle.
+3. Em *Approved Senders*, cadastre o endereço que vai em `MAIL_FROM` (por exemplo, `nao-responda@exemplo.com.br`).
+4. No menu do perfil, abra *My profile → SMTP credentials* e gere uma credencial. O *username*, longo e com o OCID, vai em `MAIL_USERNAME`, e a senha, que só aparece uma vez, em `MAIL_PASSWORD`.
+5. `MAIL_HOST` é `smtp.email.sa-saopaulo-1.oci.oraclecloud.com`. O endereço muda com a região: o remetente aprovado só vale na região em que foi criado.
+
+Um remetente recém-criado pode levar alguns minutos para funcionar. Nos dois serviços, `MAIL_PORT` é `587`.
 
 ## 5. Subir a aplicação
 
@@ -107,7 +130,7 @@ Preencha o `.env`:
 
 - `SITE_ADDRESS`: sem domínio próprio, use o IP com traços e o sufixo `sslip.io`. Por exemplo, o IP `203.0.113.10` vira `203-0-113-10.sslip.io`. O Caddy emite o certificado HTTPS sozinho.
 - `POSTGRES_PASSWORD` e `SECURITY_JWT_SECRET`: gere cada um com `openssl rand -base64 32`.
-- `MAIL_*`: os dados do Brevo.
+- `MAIL_*`: os dados do serviço de e-mail escolhido no passo 4.
 
 Suba tudo. A primeira compilação leva alguns minutos:
 
