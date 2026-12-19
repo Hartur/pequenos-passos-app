@@ -158,8 +158,10 @@ fun TodayScreen(
                 }
             }
         }
-        // Convite com os botões de acesso; não interrompe o registro.
-        AccountInviteCard(stringResource(R.string.today_invite_title), stringResource(R.string.today_invite_body), onCreateAccount, onSignIn)
+        // Convite com os botões de acesso, só sem conta (em modo conta, `onSeePremium` é informado); não interrompe o registro.
+        if (onSeePremium == null) {
+            AccountInviteCard(stringResource(R.string.today_invite_title), stringResource(R.string.today_invite_body), onCreateAccount, onSignIn)
+        }
     }
     state.sheet?.let {
         DetailSheet(
