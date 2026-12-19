@@ -153,7 +153,8 @@ class ApiClient(
         val response = enqueue((if (authenticated) authedClient else plainClient).newCall(builder.build()))
         response.use {
             val text = try {
-                it.body?.string().orEmpty()
+                // A leitura do corpo bloqueia na rede; a continuação da chamada retoma na thread principal.
+                withContext(Dispatchers.IO) { it.body?.string().orEmpty() }
             } catch (e: IOException) {
                 throw ApiError.Network(e)
             }
