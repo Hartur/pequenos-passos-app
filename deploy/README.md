@@ -35,8 +35,34 @@ A web e a API ficam na **mesma origem** porque o cookie de renovação de sessã
    - **Image:** Canonical Ubuntu 24.04.
    - **Shape:** Ampere `VM.Standard.A1.Flex`, com **2 OCPUs e 12 GB**. Isso cabe no limite grátis mesmo com a redução noticiada em 2026; confira o limite atual em *Governance → Limits*.
    - **SSH keys:** envie sua chave pública.
-   - Se aparecer *Out of host capacity*, tente outro *availability domain* ou repita mais tarde.
+   - Se aparecer *Out of host capacity*, a Oracle está sem máquinas ARM livres. São Paulo tem um único *availability domain*, então trocar de domínio não resolve: veja [Quando falta capacidade](#quando-falta-capacidade).
 3. Anote o **IP público** da máquina.
+
+### Quando falta capacidade
+
+A capacidade abre e fecha ao longo do dia. Para não ter de clicar em **Create** de novo a cada vez, salve a configuração e deixe um script tentando sozinho.
+
+1. Na tela de criação da máquina, já preenchida, clique em **Save as stack**. A configuração fica no **Resource Manager** (Developer Services → Resource Manager → Stacks). Para tentar à mão, abra a stack e clique em **Apply**.
+2. Instale o OCI CLI pelo [guia oficial](https://docs.oracle.com/iaas/Content/API/SDKDocs/cliinstall.htm). Uma forma simples é com `pipx`:
+
+   ```bash
+   pipx install oci-cli
+   ```
+
+3. Crie a chave de API: no console, menu do perfil → **User settings** → **Tokens and keys** (ou **API keys**) → **Add API key** → **Generate API key pair**. Baixe a chave privada para `~/.oci/oci_api_key.pem`, clique em **Add** e copie o trecho de configuração exibido para `~/.oci/config`, ajustando `key_file=~/.oci/oci_api_key.pem`. Proteja a chave e teste:
+
+   ```bash
+   chmod 600 ~/.oci/oci_api_key.pem ~/.oci/config && oci iam region list
+   ```
+
+   A chave dá acesso à sua conta: ela fica só no seu computador e nunca vai para o repositório.
+4. Copie o **OCID** da stack, na página dela, e rode o script de tentativas a partir da raiz do repositório:
+
+   ```bash
+   bash deploy/retry-oracle-instance.sh OCID_DA_STACK
+   ```
+
+[retry-oracle-instance.sh](retry-oracle-instance.sh) aplica a stack, espera o resultado e, se faltar capacidade, tenta de novo a cada 5 minutos (`INTERVAL=600` antes do comando muda o intervalo). Quando a máquina é criada, ele mostra o IP público e para. Qualquer outro erro, como falha de autenticação ou limite da conta, também o faz parar, com a mensagem. Deixe-o rodando num terminal; Ctrl-C interrompe.
 
 ## 2. Abrir as portas 80 e 443
 
