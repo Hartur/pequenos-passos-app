@@ -1,5 +1,6 @@
 package app.pequenos.passos.android.ui.auth
 
+import android.content.ActivityNotFoundException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -23,8 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import app.pequenos.passos.android.BuildConfig
 import app.pequenos.passos.android.R
 import app.pequenos.passos.android.ui.habits.TextAction
 import app.pequenos.passos.android.ui.habits.WideButton
@@ -128,6 +136,39 @@ fun AccessField(
             } else null,
             modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
         )
+        if (error != null) FieldError(error)
+    }
+}
+
+/**
+ * Aceite obrigatório dos Termos de Uso e da Política de Privacidade no cadastro. A linha inteira alterna a marcação
+ * (um único controle para o TalkBack); o link abre a página dos termos no navegador, sem perder o formulário.
+ */
+@Composable
+fun TermsAcceptance(accepted: Boolean, onAcceptedChange: (Boolean) -> Unit, error: String?, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clip(PpShapes.Field)
+                .toggleable(value = accepted, role = Role.Checkbox, onValueChange = onAcceptedChange)
+                .semantics { if (error != null) error(error) },
+        ) {
+            Checkbox(
+                checked = accepted, onCheckedChange = null,
+                colors = CheckboxDefaults.colors(checkedColor = PpColors.BrandDark, uncheckedColor = if (error != null) PpColors.Destructive else PpColors.BrandDark),
+            )
+            Text(stringResource(R.string.register_terms_accept), style = MaterialTheme.typography.bodyMedium, color = PpColors.BrandDark)
+        }
+        val description = stringResource(R.string.register_terms_open_description)
+        TextAction(stringResource(R.string.register_terms_open), {
+            try {
+                uriHandler.openUri(BuildConfig.TERMS_URL)
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: IllegalArgumentException) {
+            }
+        }, PpColors.BrandDark, description)
         if (error != null) FieldError(error)
     }
 }

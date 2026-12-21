@@ -6,9 +6,12 @@ import app.pequenos.passos.android.data.session.Tokens
 /** Chamadas de autenticação (rotas de autenticação). Falhas viram [ApiError]. */
 class AuthApi(private val client: ApiClient, private val sessionStore: SessionStore) {
 
-    /** Cria a conta pendente de confirmação; não abre sessão. */
+    /**
+     * Cria a conta pendente de confirmação; não abre sessão. Só deve ser chamada depois de a pessoa aceitar os termos:
+     * envia a versão vigente ([TermsOfUse.VERSION]), que a API registra.
+     */
     suspend fun register(email: String, password: String, displayName: String? = null, timezone: String? = null) {
-        client.postNoContent("auth/register", RegisterBody(email, password, displayName, timezone))
+        client.postNoContent("auth/register", RegisterBody(email, password, displayName, timezone, TermsOfUse.VERSION))
     }
 
     /** Entra e guarda a sessão cifrada. Conta não confirmada resulta em `EMAIL_NOT_CONFIRMED`. */

@@ -131,9 +131,21 @@ class AccessViewModelsTest {
         assertTrue(vm.state.value.passwordInvalid)
     }
 
+    @Test fun registerRequiresAcceptingTheTerms() {
+        val vm = RegisterViewModel(gateway, "UTC")
+        vm.onName("Ana"); vm.onEmail("ana@exemplo.com"); vm.onPassword("senha-segura-123")
+        vm.submit()
+        assertTrue(gateway.calls.isEmpty())
+        assertTrue(vm.state.value.termsInvalid)
+        vm.onTermsAccepted(true)
+        assertFalse(vm.state.value.termsInvalid)
+        vm.submit()
+        assertEquals(listOf("register:ana@exemplo.com:Ana:UTC"), gateway.calls)
+    }
+
     @Test fun registerSuccessSendsTimezoneAndAsksForConfirmation() {
         val vm = RegisterViewModel(gateway, "America/Sao_Paulo")
-        vm.onName("Ana"); vm.onEmail("ana@exemplo.com"); vm.onPassword("senha-segura-123")
+        vm.onName("Ana"); vm.onEmail("ana@exemplo.com"); vm.onPassword("senha-segura-123"); vm.onTermsAccepted(true)
         vm.submit()
         assertEquals(listOf("register:ana@exemplo.com:Ana:America/Sao_Paulo"), gateway.calls)
         assertTrue(vm.state.value.created)
@@ -142,7 +154,7 @@ class AccessViewModelsTest {
     @Test fun registerExistingEmailDoesNotRevealTheAccount() {
         gateway.failure = http(409, ApiCodes.ACCOUNT_EMAIL_ALREADY_REGISTERED)
         val vm = RegisterViewModel(gateway, "UTC")
-        vm.onName("Ana"); vm.onEmail("ana@exemplo.com"); vm.onPassword("senha-segura-123")
+        vm.onName("Ana"); vm.onEmail("ana@exemplo.com"); vm.onPassword("senha-segura-123"); vm.onTermsAccepted(true)
         vm.submit()
         assertEquals(AccessError.EMAIL_UNAVAILABLE, vm.state.value.error)
         assertFalse(vm.state.value.created)
@@ -151,7 +163,7 @@ class AccessViewModelsTest {
     @Test fun registerNetworkError() {
         gateway.failure = ApiError.Network(IOException("x"))
         val vm = RegisterViewModel(gateway, "UTC")
-        vm.onName("Ana"); vm.onEmail("ana@exemplo.com"); vm.onPassword("senha-segura-123")
+        vm.onName("Ana"); vm.onEmail("ana@exemplo.com"); vm.onPassword("senha-segura-123"); vm.onTermsAccepted(true)
         vm.submit()
         assertEquals(AccessError.NETWORK, vm.state.value.error)
     }

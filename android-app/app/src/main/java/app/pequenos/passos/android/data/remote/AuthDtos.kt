@@ -8,6 +8,7 @@ internal data class RegisterBody(
     val password: String,
     val displayName: String? = null,
     val timezone: String? = null,
+    val acceptedTermsVersion: String,
     val clientType: String = CLIENT_TYPE,
 )
 

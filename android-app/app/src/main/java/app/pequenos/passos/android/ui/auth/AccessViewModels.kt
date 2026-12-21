@@ -65,6 +65,8 @@ data class RegisterState(
     val name: String = "",
     val email: String = "",
     val password: String = "",
+    /** A pessoa marcou o aceite dos Termos de Uso e da Política de Privacidade. */
+    val termsAccepted: Boolean = false,
     val attempted: Boolean = false,
     val busy: Boolean = false,
     val error: AccessError? = null,
@@ -74,6 +76,7 @@ data class RegisterState(
     val nameInvalid get() = attempted && !AccessRules.isName(name)
     val emailInvalid get() = attempted && !AccessRules.isEmail(email)
     val passwordInvalid get() = attempted && !AccessRules.isPassword(password)
+    val termsInvalid get() = attempted && !termsAccepted
 }
 
 class RegisterViewModel(private val gateway: AccessGateway, private val timezone: String) : ViewModel() {
@@ -83,12 +86,14 @@ class RegisterViewModel(private val gateway: AccessGateway, private val timezone
     fun onName(value: String) = _state.update { it.copy(name = value, error = null) }
     fun onEmail(value: String) = _state.update { it.copy(email = value, error = null) }
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
+    fun onTermsAccepted(value: Boolean) = _state.update { it.copy(termsAccepted = value, error = null) }
 
     fun submit() {
         val s = _state.value
         if (s.busy || s.created) return
         _state.update { it.copy(attempted = true) }
         if (!AccessRules.isName(s.name) || !AccessRules.isEmail(s.email) || !AccessRules.isPassword(s.password)) return
+        if (!s.termsAccepted) return
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             val error = attempt { gateway.register(s.email.trim(), s.password, s.name.trim(), timezone) }

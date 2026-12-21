@@ -21,13 +21,21 @@ android {
 
     // URL base da API (com barra final). Pode ser trocada com -PapiBaseUrl=...
     val apiBaseUrl = providers.gradleProperty("apiBaseUrl")
+    // Página dos Termos de Uso e da Política de Privacidade na web. Pode ser trocada com -PtermsUrl=...
+    // Sem a propriedade: no debug, a web local (ng serve) vista do emulador; no release, a mesma origem da API,
+    // como no ambiente de testes, em que o Caddy serve a web e a API no mesmo endereço.
+    val termsUrl = providers.gradleProperty("termsUrl")
+    fun originOf(url: String) = url.substringBefore("/api/").trimEnd('/')
 
     buildTypes {
         debug {
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.getOrElse("http://10.0.2.2:8080/api/v1/")}\"")
+            buildConfigField("String", "TERMS_URL", "\"${termsUrl.getOrElse("http://10.0.2.2:4200/termos")}\"")
         }
         release {
-            buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.getOrElse("https://api.pequenospassos.app/api/v1/")}\"")
+            val releaseApiBaseUrl = apiBaseUrl.getOrElse("https://api.pequenospassos.app/api/v1/")
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
+            buildConfigField("String", "TERMS_URL", "\"${termsUrl.getOrElse(originOf(releaseApiBaseUrl) + "/termos")}\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

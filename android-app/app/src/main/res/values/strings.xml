@@ -331,6 +331,10 @@
     <string name="register_password_label">Senha (mínimo de 12 caracteres)</string>
     <string name="register_created">Conta criada. Enviamos um código de 5 números para o e-mail informado. Confirme seu e-mail antes de entrar.</string>
     <string name="register_confirm">Confirmar e-mail</string>
+    <string name="register_terms_accept">Li e aceito os Termos de Uso e a Política de Privacidade</string>
+    <string name="register_terms_open">Ler os Termos de Uso e a Política de Privacidade</string>
+    <string name="register_terms_open_description">Abrir os Termos de Uso e a Política de Privacidade no navegador</string>
+    <string name="register_terms_error">Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.</string>
     <string name="register_has_account">Já tem conta?</string>
     <string name="register_sign_in">Entrar</string>
 

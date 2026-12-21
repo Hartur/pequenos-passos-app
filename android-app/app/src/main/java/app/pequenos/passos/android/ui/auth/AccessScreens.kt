@@ -85,6 +85,10 @@ fun RegisterRoute(viewModel: RegisterViewModel, onBack: () -> Unit, onConfirmEma
                     imeAction = ImeAction.Done, onDone = viewModel::submit,
                     error = err(s.passwordInvalid, R.string.auth_error_password_rule),
                 )
+                TermsAcceptance(
+                    accepted = s.termsAccepted, onAcceptedChange = viewModel::onTermsAccepted,
+                    error = err(s.termsInvalid, R.string.register_terms_error),
+                )
                 s.error?.let { FormMessage(stringResource(it.messageRes()), error = true) }
                 SubmitButton(stringResource(R.string.register_submit), stringResource(R.string.register_busy), s.busy, viewModel::submit)
                 SwitchRow(stringResource(R.string.register_has_account), stringResource(R.string.register_sign_in), onSignIn)

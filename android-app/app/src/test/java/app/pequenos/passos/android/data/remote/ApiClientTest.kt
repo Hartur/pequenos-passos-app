@@ -64,7 +64,7 @@ class ApiClientTest {
         assertNull(r.getHeader("Authorization"))
         assertTrue(r.getHeader("Content-Type")!!.startsWith("application/json"))
         assertEquals(
-            """{"email":"a@b.com","password":"senha-segura-123","displayName":"Ana","timezone":"America/Sao_Paulo","clientType":"ANDROID"}""",
+            """{"email":"a@b.com","password":"senha-segura-123","displayName":"Ana","timezone":"America/Sao_Paulo","acceptedTermsVersion":"2026-12-21","clientType":"ANDROID"}""",
             r.body.readUtf8(),
         )
     }
