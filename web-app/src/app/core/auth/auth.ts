@@ -12,7 +12,7 @@ export class Auth {
 
   constructor(private readonly http: HttpClient) {}
 
-  register(payload: { email: string; password: string; displayName: string; timezone: string }): Observable<void> {
+  register(payload: { email: string; password: string; displayName: string; timezone: string; acceptedTermsVersion: string }): Observable<void> {
     return this.http.post<void>(`${this.apiBaseUrl}/auth/register`, { ...payload, clientType: 'WEB' });
   }
 

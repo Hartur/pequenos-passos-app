@@ -46,7 +46,7 @@ Pequenos Passos ajuda pessoas a desenvolver hábitos e habilidades por meio de p
 ## Princípios de produto
 
 - O usuário controla hábitos, metas, lembretes e registros; recomendações são transparentes, compreensíveis e ignoráveis.
-- Ausência de registro não significa falha. Interrupções não apagam o progresso anterior. A única remoção automática de dados é a dos hábitos não escolhidos no fim do premium, que ficam ocultos e são removidos após 3 meses, com aviso, conforme [planos e limites](docs/produto/planos-e-limites.md).
+- Ausência de registro não significa falha. Interrupções não apagam o progresso anterior. A única remoção automática de dados é a dos hábitos não escolhidos no fim do premium, que ficam ocultos e são removidos após 3 meses, com aviso, conforme [planos e limites](docs/produto/planos-e-limites.md). Exceção temporária: enquanto o produto estiver em fase de testes, os termos de uso avisam que qualquer dado pode ser apagado a qualquer momento; esse aviso sai dos termos no lançamento em produção.
 - Não culpe ou envergonhe o usuário, não trate estimativas científicas como garantias universais e não invente evidências ou referências.
 
 ## Processo de implementação

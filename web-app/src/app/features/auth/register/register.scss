@@ -29,3 +29,9 @@ button:disabled { opacity: .65; cursor: wait; }
 .secondary { margin-top: 12px; border: 1px solid var(--pp-primary); background: transparent; color: var(--pp-primary); }
 .secondary:hover:enabled { background: var(--pp-sage-light); color: var(--pp-primary); }
 .form-status { margin-top: 12px; }
+.terms { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; }
+.terms input { flex: none; width: 24px; height: 24px; margin: 10px 0 0; accent-color: var(--pp-primary); cursor: pointer; }
+.terms label { margin: 0; color: var(--pp-text); font-weight: 400; line-height: 1.4; cursor: pointer; }
+.terms label a { display: inline; min-height: 0; }
+.terms input[aria-invalid='true'] { outline: 2px solid var(--pp-danger); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; margin: -1px; clip: rect(0 0 0 0); white-space: nowrap; }

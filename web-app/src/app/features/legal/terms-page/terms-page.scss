@@ -1,0 +1,11 @@
+:host { display: block; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.6; color: var(--pp-text); }
+h1 { margin: 0 0 .25rem; font-size: var(--pp-font-size-access-title); color: var(--pp-primary); }
+h2 { margin: 2rem 0 .5rem; font-size: 1.15rem; color: var(--pp-primary); }
+p, ul { margin: 0 0 1rem; }
+ul { padding-left: 1.25rem; }
+li { margin-bottom: .35rem; }
+a { color: var(--pp-primary); font-weight: 500; }
+a:hover { color: var(--pp-primary-hover); }
+.meta { color: var(--pp-text-secondary); }
+.highlight { padding: 14px 16px; border-radius: var(--pp-radius-field); background: var(--pp-sage-light); }
+.back { display: inline-flex; min-height: 44px; align-items: center; }

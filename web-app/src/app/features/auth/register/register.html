@@ -23,6 +23,12 @@
       <app-password-toggle controls="password" [(visible)]="passwordVisible" />
       </div>
       @if (attempted() && form.controls.password.invalid) { <p id="password-error" role="alert">A senha precisa ter entre 12 e 72 caracteres.</p> }
+      <div class="terms">
+        <input id="acceptTerms" type="checkbox" formControlName="acceptTerms" required
+          [attr.aria-invalid]="attempted() && form.controls.acceptTerms.invalid" [attr.aria-describedby]="attempted() && form.controls.acceptTerms.invalid ? 'acceptTerms-error' : null" />
+        <label for="acceptTerms">Li e aceito os <a routerLink="/termos" target="_blank" rel="noopener">Termos de Uso e a Política de Privacidade<span class="sr-only"> (abre em nova aba)</span></a></label>
+      </div>
+      @if (attempted() && form.controls.acceptTerms.invalid) { <p id="acceptTerms-error" role="alert">Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.</p> }
       <button type="submit" [disabled]="busy()">{{ busy() ? 'Criando…' : 'Criar conta' }}</button>
     </form>
   }
