@@ -327,7 +327,7 @@ write_default MAIL_FROM "$DEFAULT_MAIL_FROM"
 # ── 2 ─────────────────────────────────────────────────────────────────────
 stage "Testar o acesso por SSH"
 say "Conectando em ubuntu@$SERVER_IP…"
-local ok=0 _
+ok=0
 for _ in $(seq 1 6); do
   if ssh_quiet true; then ok=1; break; fi
   sleep 5
