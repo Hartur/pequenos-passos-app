@@ -242,14 +242,17 @@ class TodayViewModelTest {
         assertTrue(state.hasActiveHabits)
     }
 
-    @Test fun `future days cannot be selected or logged`() = runBlocking {
+    @Test fun `future days can be viewed but not logged`() = runBlocking {
         val id = createHabit()
         vm.state.await { it.items.isNotEmpty() }
-        vm.selectDay(today.plusDays(1))
-        assertEquals(today, vm.state.value.selected)
-        vm.openDetail(id, today.plusDays(1))
+        val tomorrow = today.plusDays(1)
+        vm.selectDay(tomorrow)
+        val state = vm.state.await { it.selected == tomorrow && it.items.isNotEmpty() }
+        assertTrue(state.isFuture)
+        vm.toggle(id)
+        vm.openDetail(id)
         assertNull(vm.state.value.sheet)
-        assertEquals(today, vm.state.value.selected)
+        assertEquals(tomorrow, vm.state.value.selected)
         assertTrue(logs.observeBetween(today, today.plusDays(3)).first().isEmpty())
     }
 

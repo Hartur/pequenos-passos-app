@@ -136,7 +136,9 @@ fun TodayScreen(
             color = PpColors.BrandDark,
         )
         WeekStrip(state, onPickDay)
-        if (state.isPast) RetroStrip(TodayLabels.shortDate(state.selected), onBackToToday)
+        if (state.isPast || state.isFuture) {
+            RetroStrip(stringResource(if (state.isFuture) R.string.today_future else R.string.today_retro, TodayLabels.shortDate(state.selected)), onBackToToday)
+        }
         when {
             state.loading -> Text(stringResource(R.string.today_loading), style = MaterialTheme.typography.bodyMedium, color = PpColors.TextSecondary)
             state.items.isEmpty() -> EmptyState(state.hasActiveHabits, onOpenHabits)
@@ -146,7 +148,7 @@ fun TodayScreen(
                     state.items.forEach { item ->
                         TodayHabitCard(
                             item = item,
-                            enabled = !state.selected.isAfter(state.today),
+                            enabled = !state.isFuture,
                             onToggle = { onToggle(item.habit.id) },
                             onDetail = { onDetail(item.habit.id) },
                             logLimit = state.logLimit,
@@ -206,14 +208,14 @@ private fun WeekStrip(state: TodayUiState, onPick: (LocalDate) -> Unit) {
                     .clip(RoundedCornerShape(14.dp))
                     .background(if (selected) PpColors.Surface else Color.Transparent, RoundedCornerShape(14.dp))
                     .border(1.5.dp, if (selected) PpColors.Sage else Color.Transparent, RoundedCornerShape(14.dp))
-                    .clickable(enabled = !future, role = Role.Button, onClick = { onPick(day) })
+                    .clickable(role = Role.Button, onClick = { onPick(day) })
                     .semantics { contentDescription = description; this.selected = selected }
                     .padding(top = 8.dp, bottom = 10.dp),
             ) {
                 Text(
                     HabitLabels.dayLetter(day.dayOfWeek),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (future) PpColors.TextDisabled else PpColors.TextSecondary,
+                    color = PpColors.TextSecondary,
                 )
                 DayDot(day.dayOfMonth, dayState, future)
             }
@@ -225,7 +227,7 @@ private fun WeekStrip(state: TodayUiState, onPick: (LocalDate) -> Unit) {
 @Composable
 private fun DayDot(number: Int, state: RecordState, future: Boolean) {
     val (fill, ink, border) = when {
-        future -> Triple(Color.Transparent, PpColors.TextDisabled, PpColors.InactiveBorder)
+        future -> Triple(Color.Transparent, PpColors.TextSecondary, PpColors.InactiveBorder)
         state == RecordState.DONE -> Triple(PpColors.Complete, PpColors.PageBackground, PpColors.Complete)
         state == RecordState.PARTIAL -> Triple(PpColors.Partial, Color(0xFF3D2E08), PpColors.Partial)
         state == RecordState.NOT_DONE -> Triple(PpColors.SurfaceSecondary, PpColors.TextLabel, PpColors.TextDisabled)
@@ -248,14 +250,14 @@ private fun DayDot(number: Int, state: RecordState, future: Boolean) {
 }
 
 @Composable
-private fun RetroStrip(label: String, onBack: () -> Unit) {
+private fun RetroStrip(text: String, onBack: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth().clip(PpShapes.Field).background(PpColors.NoticeBackground, PpShapes.Field)
             .padding(start = 14.dp, end = 6.dp),
     ) {
-        Text(stringResource(R.string.today_retro, label), style = MaterialTheme.typography.bodyMedium, color = PpColors.NoticeText, modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = PpColors.NoticeText, modifier = Modifier.weight(1f))
         Box(
             modifier = Modifier.defaultMinSize(minHeight = 44.dp).clickable(role = Role.Button, onClick = onBack).padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,

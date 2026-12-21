@@ -75,6 +75,7 @@
     <!-- Hoje -->
     <string name="today_week_group">Dia da semana</string>
     <string name="today_retro">Registrando %s</string>
+    <string name="today_future">Visualizando %s. Dias futuros não podem ser registrados.</string>
     <string name="today_back_to_today">Voltar para hoje</string>
     <plurals name="today_summary_title">
         <item quantity="one">%1$d de %2$d concluído</item>

@@ -81,12 +81,14 @@ data class TodayUiState(
     val notice: TodayNotice? = null,
 ) {
     val isPast: Boolean get() = selected.isBefore(today)
+    /** Dia futuro: pode ser visto, mas não registrado. */
+    val isFuture: Boolean get() = TodayLogic.isFuture(selected, today)
     val summary: DaySummary get() = TodayLogic.counts(items)
 }
 
 /**
  * Tela Hoje. Todas as ações gravam primeiro no Room (a sincronização, quando houver, vem depois).
- * Dias futuros não aceitam seleção nem registro. Um toque no check conclui o hábito; tocar de novo num
+ * Dias futuros podem ser vistos, mas não aceitam registro. Um toque no check conclui o hábito; tocar de novo num
  * hábito concluído exclui o registro, sem gravar resultado negativo.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -150,9 +152,8 @@ class TodayViewModel(
         if (selected.value == before) selected.value = now
     }
 
-    /** Dias futuros não são selecionáveis. */
+    /** Qualquer dia pode ser visto; os futuros só não aceitam registro. */
     fun selectDay(date: LocalDate) {
-        if (TodayLogic.isFuture(date, today.value)) return
         sheet.value = null
         selected.value = date
     }

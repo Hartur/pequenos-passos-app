@@ -15,7 +15,7 @@ As telas foram desenhadas em 390 × 844 ([visualizar](../../docs/identidade%20vi
 
 | Tela | Disposição |
 |---|---|
-| Hoje | Cabeçalho com avatar, data e cumprimento; seletor da semana (segunda a domingo) com uma bolinha de estado por dia, dias futuros inativos; resumo do dia; lista de cards de hábito com ícone da categoria, nome em até 2 linhas, meta e horário, botão de check à direita, barra de progresso, texto de estado e ação "Detalhar". Ao escolher um dia anterior, uma faixa informa o dia em registro e oferece voltar para hoje. |
+| Hoje | Cabeçalho com avatar, data e cumprimento; seletor da semana (segunda a domingo) com uma bolinha de estado por dia, dias futuros com borda tracejada, visíveis mas sem registro; resumo do dia; lista de cards de hábito com ícone da categoria, nome em até 2 linhas, meta e horário, botão de check à direita, barra de progresso, texto de estado e ação "Detalhar". Ao escolher um dia anterior, uma faixa informa o dia em registro e oferece voltar para hoje; num dia futuro, a faixa avisa que ele não pode ser registrado. |
 | Complementação ("Detalhar") | Folha inferior sobre a tela Hoje, com puxador, quantidade com botões − e + e campo numérico, prévia da barra, atalhos de quantidade, observação opcional e botões Cancelar e Salvar. |
 | Hábitos | Título com a contagem de hábitos e o plano, botão de largura total para novo hábito e cards com ícone, nome, meta, link de edição e etiquetas (dias e horário). |
 | Editar hábito | Formulário em uma coluna: nome com contador, categoria em chips, meta (quantidade e unidade), dias da semana em botões circulares e um card de lembrete com interruptor e horário. Rodapé fixo com Salvar; Excluir no topo. |
