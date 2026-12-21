@@ -234,14 +234,14 @@ deploy_code() {
   ssh_quiet "cd ~/$REMOTE_DIR/deploy && sudo docker compose up -d --build"
   say "Esperando a API iniciar…"
   local i
-  for i in $(seq 1 60); do
+  for i in $(seq 1 120); do
     if ssh_quiet "cd ~/$REMOTE_DIR/deploy && sudo docker compose logs api 2>&1 | grep -q 'Started PequenosPassosApiApplication'"; then
       printf '  %s✓ API no ar%s\n' "$GREEN" "$RESET"
       return 0
     fi
     sleep 5
   done
-  warn "A API não iniciou em 5 minutos. Veja os logs com:"
+  warn "A API não iniciou em 10 minutos. Veja os logs com:"
   note "ssh ubuntu@$SERVER_IP 'cd ~/$REMOTE_DIR/deploy && sudo docker compose logs api'"
   return 1
 }
