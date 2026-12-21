@@ -1,8 +1,8 @@
 # Ambiente de testes na AWS
 
-Este guia coloca a API, a web e o PostgreSQL numa única máquina **Amazon EC2**, na região **América do Sul (São Paulo)**, `sa-east-1`. Os e-mails saem pelo plano grátis do **Brevo** ou, se você tiver um domínio próprio, pelo **Amazon SES**, da própria AWS. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
+Este guia coloca a API, a web e o PostgreSQL numa única máquina **Amazon EC2**, na região **US East (N. Virginia)**, `us-east-1`. Os e-mails saem pelo plano grátis do **Brevo** ou, se você tiver um domínio próprio, pelo **Amazon SES**, da própria AWS. Serve para testes com poucas pessoas, não para produção: não há alta disponibilidade, e o backup é só o descrito abaixo.
 
-São Paulo fica mais perto dos usuários, mas costuma custar mais que as regiões dos Estados Unidos. Se preferir outra região, use-a em todos os passos, inclusive no SES.
+Escolhemos `us-east-1` porque é a região mais barata para testes (a máquina e o disco custam cerca de um terço menos que em São Paulo). A região de produção ainda não está definida e será decidida depois; os dados de teste não devem ser migrados para lá. Se preferir outra região, use-a em todos os passos, inclusive no SES.
 
 ## Forma rápida: o assistente
 
@@ -43,12 +43,12 @@ Antes de criar qualquer coisa, crie um alerta de gastos em *Billing and Cost Man
 
 ## 1. Criar a conta e a máquina
 
-1. Crie a conta em [aws.amazon.com](https://aws.amazon.com/). É preciso cartão. Depois de entrar, troque a região, no canto superior direito do console, para **South America (São Paulo) sa-east-1**.
+1. Crie a conta em [aws.amazon.com](https://aws.amazon.com/). É preciso cartão. Depois de entrar, troque a região, no canto superior direito do console, para **US East (N. Virginia) us-east-1**.
 2. Em **EC2 → Network & Security → Key Pairs → Actions → Import key pair**, importe sua chave pública SSH (por exemplo, `~/.ssh/id_ed25519.pub`) com o nome `pequenos-passos`.
 3. Em **EC2 → Instances → Launch instances**:
    - **Name:** `pequenos-passos`.
    - **AMI:** Ubuntu Server 24.04 LTS. A arquitetura acompanha o tipo escolhido abaixo.
-   - **Instance type:** `t4g.small` (ARM, 2 GB) ou `t3.small` (x86, 2 GB). A máquina compila as imagens Docker e roda a JVM e o PostgreSQL ao mesmo tempo: com 1 GB, como nos tipos `micro`, a compilação costuma ficar sem memória. As imagens usadas funcionam nas duas arquiteturas.
+   - **Instance type:** `t4g.small` (ARM, 2 GB), a opção mais barata com memória suficiente. A máquina compila as imagens Docker e roda a JVM e o PostgreSQL ao mesmo tempo: com 1 GB, como nos tipos `micro`, a compilação costuma ficar sem memória. As imagens usadas funcionam em ARM.
    - **Key pair:** `pequenos-passos`.
    - **Network settings → Edit:** crie um *security group* `pequenos-passos` com as regras de entrada do [passo 2](#2-liberar-as-portas-no-security-group).
    - **Configure storage:** 30 GiB, `gp3`. Os 8 GiB padrão se esgotam com as camadas das imagens.
@@ -125,7 +125,7 @@ Sem domínio próprio, use o Brevo. Com um remetente de provedor público, os e-
 2. Em **Configuration → Identities → Create identity**, crie o domínio de envio (por exemplo, `exemplo.com.br`) e publique no DNS os registros CNAME de DKIM exibidos. Acrescente também um registro SPF que inclua `amazonses.com`. Sem domínio próprio, dá para verificar um único endereço de e-mail, mas a entrega piora.
 3. **Saia do sandbox.** Toda conta nova começa no *sandbox* do SES: só envia para endereços verificados em *Identities*, então quem se cadastrar não recebe o e-mail de confirmação. Em **Account dashboard → Request production access**, descreva o uso (e-mails transacionais de confirmação e de nova senha para poucos testadores) e envie. O pedido vale só para a região em que foi feito e é analisado pela AWS. Até a aprovação, cadastre como identidade o e-mail de cada testador.
 4. Em **SMTP settings → Create SMTP credentials**, gere a credencial. O *SMTP user name* vai em `MAIL_USERNAME`, e a *SMTP password*, que só aparece uma vez, em `MAIL_PASSWORD`. Ela é diferente das chaves de acesso da AWS; não use essas chaves no `.env`.
-5. `MAIL_HOST` é `email-smtp.sa-east-1.amazonaws.com`. Em outra região, troque `sa-east-1` pela dela.
+5. `MAIL_HOST` é `email-smtp.us-east-1.amazonaws.com`. Em outra região, troque `us-east-1` pela dela.
 
 Um remetente recém-verificado pode levar alguns minutos para funcionar. Nos dois serviços, `MAIL_PORT` é `587`.
 

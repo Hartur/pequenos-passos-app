@@ -204,7 +204,7 @@ finish() {
 #   bash deploy/setup-aws.sh atualizar   só envia o último commit e reinicia
 
 # Região da AWS usada na máquina e no SES. Outra região: AWS_REGION=us-east-1 bash deploy/setup-aws.sh
-AWS_REGION="${AWS_REGION:-sa-east-1}"
+AWS_REGION="${AWS_REGION:-us-east-1}"
 
 REMOTE_DIR="pequenos-passos-app"
 
