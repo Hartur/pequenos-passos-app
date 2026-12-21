@@ -298,6 +298,8 @@
     <string name="auth_hide">Ocultar</string>
     <string name="auth_show_password">Mostrar senha</string>
     <string name="auth_hide_password">Ocultar senha</string>
+    <string name="auth_show_passwords">Mostrar senhas</string>
+    <string name="auth_hide_passwords">Ocultar senhas</string>
     <string name="auth_error_email">Informe um e-mail válido.</string>
     <string name="auth_error_password_missing">Informe sua senha.</string>
     <string name="auth_error_name">Informe um nome com até 80 caracteres.</string>

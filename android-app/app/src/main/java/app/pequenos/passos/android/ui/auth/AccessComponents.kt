@@ -75,7 +75,10 @@ fun AccessScaffold(title: String, onBack: () -> Unit, modifier: Modifier = Modif
     }
 }
 
-/** Campo com rótulo acima e mensagem de erro logo abaixo. */
+/**
+ * Campo com rótulo acima e mensagem de erro logo abaixo. Um campo de senha tem o botão "Mostrar"/"Ocultar"; para que
+ * senha e confirmação mudem juntas, passe o mesmo [passwordVisible] e [onPasswordVisibleChange] aos dois campos.
+ */
 @Composable
 fun AccessField(
     label: String,
@@ -87,8 +90,15 @@ fun AccessField(
     imeAction: ImeAction = ImeAction.Next,
     password: Boolean = false,
     onDone: () -> Unit = {},
+    passwordVisible: Boolean? = null,
+    onPasswordVisibleChange: (Boolean) -> Unit = {},
 ) {
-    var visible by rememberSaveable { mutableStateOf(false) }
+    var ownVisible by rememberSaveable { mutableStateOf(false) }
+    val shared = passwordVisible != null
+    val visible = passwordVisible ?: ownVisible
+    fun toggle() {
+        if (shared) onPasswordVisibleChange(!visible) else ownVisible = !visible
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = PpColors.BrandDark)
         OutlinedTextField(
@@ -104,8 +114,15 @@ fun AccessField(
                 {
                     TextAction(
                         stringResource(if (visible) R.string.auth_hide else R.string.auth_show),
-                        { visible = !visible }, PpColors.BrandDark,
-                        stringResource(if (visible) R.string.auth_hide_password else R.string.auth_show_password),
+                        ::toggle, PpColors.BrandDark,
+                        stringResource(
+                            when {
+                                shared && visible -> R.string.auth_hide_passwords
+                                shared -> R.string.auth_show_passwords
+                                visible -> R.string.auth_hide_password
+                                else -> R.string.auth_show_password
+                            },
+                        ),
                     )
                 }
             } else null,

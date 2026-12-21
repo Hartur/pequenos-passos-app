@@ -7,6 +7,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -148,6 +151,8 @@ fun PasswordResetRoute(viewModel: PasswordResetViewModel, onBack: () -> Unit, on
             FormMessage(stringResource(R.string.reset_done), error = false)
             WideButton(stringResource(R.string.confirm_go_sign_in), onSignIn)
         } else {
+            // Um só estado para a nova senha e a confirmação: mostrar ou ocultar vale para os dois campos.
+            var passwordsVisible by rememberSaveable { mutableStateOf(false) }
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.reset_intro), style = MaterialTheme.typography.bodyMedium, color = PpColors.TextSecondary)
                 AccessField(
@@ -160,10 +165,12 @@ fun PasswordResetRoute(viewModel: PasswordResetViewModel, onBack: () -> Unit, on
                 )
                 AccessField(
                     stringResource(R.string.auth_new_password), s.password, viewModel::onPassword, password = true,
+                    passwordVisible = passwordsVisible, onPasswordVisibleChange = { passwordsVisible = it },
                     error = err(s.passwordInvalid, R.string.auth_error_password_rule),
                 )
                 AccessField(
                     stringResource(R.string.auth_new_password_confirmation), s.confirmation, viewModel::onConfirmation, password = true,
+                    passwordVisible = passwordsVisible, onPasswordVisibleChange = { passwordsVisible = it },
                     imeAction = ImeAction.Done, onDone = viewModel::submit,
                     error = err(s.confirmationMismatch, R.string.auth_error_confirmation),
                 )
