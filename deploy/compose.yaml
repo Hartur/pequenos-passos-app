@@ -40,6 +40,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM no .env}
       PAYMENT_PROVIDER: simulated
       SUBSCRIPTION_PERIOD: ${SUBSCRIPTION_PERIOD:-30d}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
 
   web:
     build: ../web-app

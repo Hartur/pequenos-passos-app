@@ -32,7 +32,7 @@ O assistente envia só o que está commitado e pode ser interrompido e rodado de
 | `api` | [backend-api/Dockerfile](../backend-api/Dockerfile) | API Spring Boot, acessível só pela rede interna |
 | `database` | `postgres:18` | Banco com volume persistente, sem porta exposta |
 
-A web e a API ficam na **mesma origem** porque o cookie de renovação de sessão usa `SameSite=Strict`. Só `/api/*` chega à API: `/actuator` não fica exposto. A documentação OpenAPI fica pública em `/api/v1/docs`.
+A web e a API ficam na **mesma origem** porque o cookie de renovação de sessão usa `SameSite=Strict`. Só `/api/*` chega à API: `/actuator` não fica exposto. A documentação OpenAPI fica em `/api/v1/docs` e só abre para administradores: o navegador pede o e-mail e a senha de uma conta cujo e-mail esteja em `ADMIN_EMAILS`, no `.env`, e já tenha sido confirmado. Com `ADMIN_EMAILS` vazio, ninguém a vê. Depois de mudar o valor, rode `bash deploy/setup-aws.sh atualizar`.
 
 ## Custos
 
