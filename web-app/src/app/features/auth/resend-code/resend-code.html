@@ -1,0 +1,3 @@
+<button type="button" class="secondary" (click)="resend()" [disabled]="resending()">{{ resending() ? 'Reenviando…' : 'Reenviar e-mail' }}</button>
+@if (message()) { <p class="form-status" role="status">{{ message() }}</p> }
+@if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }

@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatureApi } from '../../feature-api.service';
 import { AccessLayout } from '../access-layout/access-layout';
+import { resendMessages, resendWaitHint } from '../resend-code/resend-code';
 import { accessCodeValidators, emailValidators, initialAccessCodeValues } from '../access-code';
 
 @Component({
@@ -54,7 +55,7 @@ export class EmailConfirmation {
     this.error.set('');
     this.resendMessage.set('');
     this.api.resendEmailConfirmation(email.value.trim()).subscribe({
-      next: () => this.resendMessage.set('Se houver uma conta pendente para este e-mail, enviamos um novo código.'),
+      next: () => this.resendMessage.set(`${resendMessages['email-confirmation']} ${resendWaitHint}`),
       error: (err: HttpErrorResponse) => {
         this.error.set(err.error?.detail || 'Não foi possível reenviar o código. Tente novamente.');
         this.resending.set(false);

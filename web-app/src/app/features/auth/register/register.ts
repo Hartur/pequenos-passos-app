@@ -4,10 +4,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 import { AccessLayout } from '../access-layout/access-layout';
+import { ResendCode } from '../resend-code/resend-code';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, AccessLayout],
+  imports: [ReactiveFormsModule, RouterLink, AccessLayout, ResendCode],
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })

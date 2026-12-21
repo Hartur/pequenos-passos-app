@@ -95,7 +95,7 @@ describe('EmailConfirmation', () => {
     expect(request.request.body).toEqual({ email: 'pessoa@example.com' });
     request.flush(null, { status: 204, statusText: 'No Content' });
     await harness.fixture.whenStable();
-    expect(element.querySelector('.form-status')?.textContent).toContain('Se houver uma conta pendente para este e-mail, enviamos um novo código.');
+    expect(element.querySelector('.form-status')?.textContent).toContain('Se houver uma conta pendente para este e-mail, um novo código chegará em instantes.');
   });
 
   it('asks for a valid e-mail before resending', async () => {
