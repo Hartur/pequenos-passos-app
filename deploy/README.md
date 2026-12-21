@@ -41,6 +41,16 @@ A AWS não tem uma máquina grátis por tempo indeterminado. Contas novas recebe
 
 Antes de criar qualquer coisa, crie um alerta de gastos em *Billing and Cost Management → Budgets → Create budget* (o modelo *Monthly cost budget* basta).
 
+## Alternativa: criar a máquina com CloudFormation
+
+[aws-stack.yaml](aws-stack.yaml) cria de uma vez o que os passos 1 e 2 fazem pelo console: key pair, security group, máquina e Elastic IP (e o budget, se `BudgetEmail` for informado). A máquina usa créditos de CPU no modo `standard`, sem cobrança extra, o que deixa a primeira compilação mais lenta. Com o AWS CLI autenticado, na raiz do repositório:
+
+```bash
+aws cloudformation deploy --region us-east-1 --stack-name pequenos-passos-teste --template-file deploy/aws-stack.yaml --parameter-overrides SshPublicKey="$(cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub)" SshCidr="$(curl -s https://checkip.amazonaws.com)/32"
+```
+
+Apagar a pilha apaga a máquina, **com o banco de dados**, e libera o IP.
+
 ## 1. Criar a conta e a máquina
 
 1. Crie a conta em [aws.amazon.com](https://aws.amazon.com/). É preciso cartão. Depois de entrar, troque a região, no canto superior direito do console, para **US East (N. Virginia) us-east-1**.

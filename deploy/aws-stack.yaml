@@ -1,0 +1,103 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Pequenos Passos - ambiente de testes (uma EC2 com Docker Compose). Nao usar em producao.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  SshPublicKey:
+    Type: String
+    Description: Chave publica SSH (tipo e base64, sem comentario).
+  SshCidr:
+    Type: String
+    Description: Seu IP publico no formato x.x.x.x/32, unico autorizado no SSH.
+    AllowedPattern: '^([0-9]{1,3}\.){3}[0-9]{1,3}/32$'
+  UbuntuAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+  BudgetEmail:
+    Type: String
+    Default: ''
+    Description: E-mail do alerta de gastos. Vazio nao cria o budget.
+  BudgetLimitUsd:
+    Type: Number
+    Default: 25
+
+Conditions:
+  CreateBudget: !Not [!Equals [!Ref BudgetEmail, '']]
+
+Resources:
+  KeyPair:
+    Type: AWS::EC2::KeyPair
+    Properties:
+      KeyName: pequenos-passos
+      PublicKeyMaterial: !Ref SshPublicKey
+
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Servidor web publico; 80 e 443 precisam ser abertos a todos (inclusive para o certificado HTTPS).
+        must: A porta 22 fica restrita a um unico IP. Banco e API nao sao expostos.
+    Properties:
+      GroupDescription: pequenos-passos - web publica e SSH restrito
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref SshCidr }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+
+  Instance:
+    Type: AWS::EC2::Instance
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: t4g.small (2 GB) e o menor tipo que compila as imagens e roda JVM e PostgreSQL.
+        must: Os dados do banco ficam no disco raiz; substituir ou apagar a maquina os perde.
+    Properties:
+      InstanceType: t4g.small
+      ImageId: !Ref UbuntuAmi
+      KeyName: !Ref KeyPair
+      SecurityGroupIds: [!GetAtt SecurityGroup.GroupId]
+      CreditSpecification:
+        CPUCredits: standard
+      MetadataOptions:
+        HttpTokens: required
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs:
+            VolumeSize: 30
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: true
+      Tags:
+        - { Key: Name, Value: pequenos-passos }
+
+  ElasticIp:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Instance
+      Tags:
+        - { Key: Name, Value: pequenos-passos }
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: CreateBudget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref BudgetLimitUsd, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+          Subscribers:
+            - { SubscriptionType: EMAIL, Address: !Ref BudgetEmail }
+
+Outputs:
+  ElasticIp:
+    Description: Use na etapa 3 do setup-aws.sh.
+    Value: !Ref ElasticIp
