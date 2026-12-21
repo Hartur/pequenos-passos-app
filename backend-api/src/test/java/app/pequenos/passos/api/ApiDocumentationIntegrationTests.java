@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import app.pequenos.passos.api.account.UserAccountRepository;
 import app.pequenos.passos.api.auth.AuthService;
+import app.pequenos.passos.api.auth.TermsOfUse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,7 +40,7 @@ class ApiDocumentationIntegrationTests {
         if (accountRepository.existsByEmail("docs-admin@example.com")) return;
         authService.register("docs-admin@example.com", PASSWORD, null, null);
         authService.register("docs-user@example.com", PASSWORD, null, null);
-        authService.registerPending("pending-admin@example.com", PASSWORD, null, null);
+        authService.registerPending("pending-admin@example.com", PASSWORD, null, null, TermsOfUse.CURRENT_VERSION);
     }
 
     @Test

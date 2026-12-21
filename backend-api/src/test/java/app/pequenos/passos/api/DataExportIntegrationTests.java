@@ -76,6 +76,10 @@ class DataExportIntegrationTests {
         String goals = new String(files.get("metas.csv"), 3, files.get("metas.csv").length - 3,
                 java.nio.charset.StandardCharsets.UTF_8);
         assertThat(goals).contains("10.000", "20.000", "minutos");
+        var account = accountRepository.findById(accountId).orElseThrow();
+        String[] accountLines = csv(files, "conta.csv").split("\r\n");
+        assertThat(accountLines[0]).contains("\"versao_termos_aceitos\";\"termos_aceitos_em\"");
+        assertThat(accountLines[1]).contains("\"2026-12-21\";\"" + account.getTermsAcceptedAt() + "\"");
     }
 
     @Test

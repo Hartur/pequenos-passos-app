@@ -65,7 +65,8 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
-        authService.registerPending(request.email(), request.password(), request.displayName(), request.timezone());
+        authService.registerPending(request.email(), request.password(), request.displayName(), request.timezone(),
+                request.acceptedTermsVersion());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
@@ -134,7 +135,11 @@ public class AuthController {
     public enum ClientType { WEB, ANDROID }
     public record RegisterRequest(@Email @NotBlank @Size(max = 254) String email,
             @NotBlank @Size(min = 12, max = 72) String password, @Size(max = 80) String displayName,
-            @Size(max = 64) String timezone, ClientType clientType) {
+            @Size(max = 64) String timezone, ClientType clientType,
+            @Schema(description = "Versão dos Termos de Uso e da Política de Privacidade que a pessoa aceitou. "
+                    + "Deve ser a versão vigente; caso contrário, a API responde 400 com o código TERMS_NOT_ACCEPTED.",
+                    example = TermsOfUse.CURRENT_VERSION, requiredMode = Schema.RequiredMode.REQUIRED)
+            String acceptedTermsVersion) {
         public RegisterRequest { if (clientType == null) clientType = ClientType.WEB; }
     }
     public record LoginRequest(@Email @NotBlank @Size(max = 254) String email,

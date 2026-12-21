@@ -53,9 +53,11 @@ public class DataExportZipFactory {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream();
                 ZipOutputStream zip = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
             addCsv(zip, "conta.csv", List.of(
-                    List.of("id", "email", "nome", "plano", "fuso_horario", "email_confirmado", "criada_em", "atualizada_em"),
+                    List.of("id", "email", "nome", "plano", "fuso_horario", "email_confirmado", "versao_termos_aceitos",
+                            "termos_aceitos_em", "criada_em", "atualizada_em"),
                     List.of(value(account.getId()), text(account.getEmail()), text(account.getDisplayName()),
                             value(account.getPlan()), value(account.getTimezone()), value(account.isEmailConfirmed()),
+                            value(account.getTermsVersion()), value(account.getTermsAcceptedAt()),
                             value(account.getCreatedAt()), value(account.getUpdatedAt()))));
 
             List<List<String>> subscriptionRows = new ArrayList<>();

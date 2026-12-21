@@ -39,7 +39,12 @@ public class AuthService {
     }
 
     @Transactional
-    public void registerPending(String email, String password, String displayName, String timezone) {
+    public void registerPending(String email, String password, String displayName, String timezone,
+            String acceptedTermsVersion) {
+        if (!TermsOfUse.isCurrent(acceptedTermsVersion)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_NOT_ACCEPTED",
+                    "Aceite os Termos de Uso e a Política de Privacidade para criar a conta.");
+        }
         String normalizedEmail = normalizeEmail(email);
         validatePassword(password);
         if (accountRepository.existsByEmail(normalizedEmail)) {
@@ -47,6 +52,7 @@ public class AuthService {
         }
         UserAccount account = new UserAccount(UUID.randomUUID(), normalizedEmail, passwordEncoder.encode(password),
                 displayName, normalizeTimezone(timezone));
+        account.acceptTerms(TermsOfUse.CURRENT_VERSION, Instant.now());
         accountRepository.save(account);
         emailConfirmationService.sendConfirmation(account);
     }
@@ -61,6 +67,8 @@ public class AuthService {
         UserAccount account = new UserAccount(UUID.randomUUID(), normalizedEmail, passwordEncoder.encode(password),
                 displayName, normalizeTimezone(timezone));
         // This internal session-creation path is retained for trusted application flows and test fixtures.
+        // It has no consent step of its own, so it records the current terms as a registration through the API would.
+        account.acceptTerms(TermsOfUse.CURRENT_VERSION, Instant.now());
         account.confirmEmail();
         accountRepository.save(account);
         return issueSession(account);

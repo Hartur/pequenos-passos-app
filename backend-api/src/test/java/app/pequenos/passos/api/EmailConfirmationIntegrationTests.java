@@ -40,7 +40,7 @@ class EmailConfirmationIntegrationTests {
     @Test
     void registrationRequiresSingleUseEmailConfirmationBeforeLogin() throws Exception {
         mockMvc.perform(post("/api/v1/auth/register").contentType("application/json")
-                        .content("{\"email\":\"confirmation@example.com\",\"password\":\"SufficientPass123\",\"displayName\":\"Pessoa\",\"timezone\":\"UTC\",\"clientType\":\"WEB\"}"))
+                        .content("{\"email\":\"confirmation@example.com\",\"password\":\"SufficientPass123\",\"displayName\":\"Pessoa\",\"timezone\":\"UTC\",\"clientType\":\"WEB\",\"acceptedTermsVersion\":\"2026-12-21\"}"))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/v1/auth/login").contentType("application/json")
@@ -294,7 +294,7 @@ class EmailConfirmationIntegrationTests {
 
     private void register(String email) throws Exception {
         mockMvc.perform(post("/api/v1/auth/register").contentType("application/json")
-                        .content("{\"email\":\"" + email + "\",\"password\":\"SufficientPass123\",\"displayName\":\"Pessoa\",\"timezone\":\"UTC\",\"clientType\":\"WEB\"}"))
+                        .content("{\"email\":\"" + email + "\",\"password\":\"SufficientPass123\",\"displayName\":\"Pessoa\",\"timezone\":\"UTC\",\"clientType\":\"WEB\",\"acceptedTermsVersion\":\"2026-12-21\"}"))
                 .andExpect(status().isCreated());
     }
 

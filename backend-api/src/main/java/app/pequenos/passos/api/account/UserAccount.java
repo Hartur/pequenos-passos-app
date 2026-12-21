@@ -39,6 +39,11 @@ public class UserAccount {
     @Column(name = "active_habit_choice_pending", nullable = false)
     private boolean activeHabitChoicePending;
 
+    @Column(name = "terms_version", length = 32)
+    private String termsVersion;
+
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -86,6 +91,13 @@ public class UserAccount {
         this.updatedAt = Instant.now();
     }
 
+    /** Records which version of the terms the person accepted and when, as proof of consent. */
+    public void acceptTerms(String version, Instant acceptedAt) {
+        this.termsVersion = version;
+        this.termsAcceptedAt = acceptedAt;
+        this.updatedAt = acceptedAt;
+    }
+
     public void finishActiveHabitChoice() {
         this.activeHabitChoicePending = false;
         this.updatedAt = Instant.now();
@@ -99,6 +111,8 @@ public class UserAccount {
     public boolean isEmailConfirmed() { return emailConfirmed; }
     public AccountPlan getPlan() { return plan; }
     public boolean isActiveHabitChoicePending() { return activeHabitChoicePending; }
+    public String getTermsVersion() { return termsVersion; }
+    public Instant getTermsAcceptedAt() { return termsAcceptedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
