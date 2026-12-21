@@ -1,6 +1,6 @@
 # API Pequenos Passos
 
-API REST do MVP web do Pequenos Passos. O contrato OpenAPI é gerado do código pelo SpringDoc e fica em `/api/v1/api-docs`; a interface Swagger fica em `/api/v1/docs`.
+API REST do MVP web do Pequenos Passos. O contrato OpenAPI é gerado do código pelo SpringDoc e fica em `/api/v1/api-docs`; a interface Swagger fica em `/api/v1/docs`. Os dois só abrem para administradores (veja `ADMIN_EMAILS` abaixo).
 
 ## Requisitos
 
@@ -68,6 +68,7 @@ Configurações adicionais:
 | `WEB_BASE_URL` | `http://localhost:4200` | URL base dos links de confirmação de e-mail e de redefinição de senha. |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/pequenos_passos` | JDBC do PostgreSQL. |
 | `DB_USERNAME`, `DB_PASSWORD` | sem valor padrão | Credenciais do banco. |
+| `ADMIN_EMAILS` | vazio | E-mails, separados por vírgula, das contas administradoras: só elas veem a documentação OpenAPI, com o e-mail e a senha da conta, e precisam ter o e-mail confirmado. Vazio: ninguém vê. |
 
 Flyway cria e atualiza o schema `app`. O Hibernate usa `ddl-auto=validate` e não altera tabelas fora das migrações versionadas em `src/main/resources/db/migration`.
 
@@ -81,7 +82,7 @@ cd backend-api
 .\mvnw.cmd spring-boot:run
 ```
 
-O health check público do Actuator fica em `/actuator/health`. O restante da API exige access token Bearer, exceto cadastro, confirmação de e-mail, login, recuperação de senha, refresh/logout e documentação OpenAPI.
+O health check público do Actuator fica em `/actuator/health`. O restante da API exige access token Bearer, exceto cadastro, confirmação de e-mail, login, recuperação de senha, refresh/logout. A documentação OpenAPI pede, pela janela de login do navegador (HTTP Basic), o e-mail e a senha de uma conta administradora; uma conta comum recebe `403`.
 
 Cadastro e login recebem `clientType` (`WEB` ou `ANDROID`; omissão equivale a `WEB`). As respostas entregam o access token no JSON. Navegadores que enviam `Origin` recebem o refresh token somente em cookie `HttpOnly`, `SameSite=Strict` e `Secure` conforme `SECURE_COOKIES`; Android nativo sem `Origin` recebe-o no corpo. Refresh/logout do navegador enviam o cookie e `X-Refresh-Request: true`; Android envia o refresh token no corpo.
 

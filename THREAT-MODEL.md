@@ -55,6 +55,7 @@ Nenhuma exclusão de classes foi definida pelos responsáveis.
   - Tokens de acesso são aceitos somente com assinatura HMAC válida, algoritmo/tipo esperados, emissor esperado e expiração futura. Enforced: `security/AccessTokenService.java` `validateAccessToken`.
   - O filtro de autenticação deriva o principal do token Bearer validado. Enforced: `security/AccessTokenFilter.java` `doFilterInternal`.
   - Refresh tokens são armazenados como hash; a senha usa BCrypt com fator 12. Enforced: `auth/AuthService.java` `issueSession`; `security/SecurityConfiguration.java` `passwordEncoder`.
+  - A documentação OpenAPI só abre com e-mail e senha (HTTP Basic) de conta com e-mail confirmado listada em `ADMIN_EMAILS`; e-mail desconhecido também custa uma verificação BCrypt. Enforced: `security/ApiDocumentationSecurityConfiguration.java`. Cada recurso da página verifica a senha (sem sessão nem limite de tentativas, como o `/auth/login`). `(assumido: aceitável para uso raro por administradores)`
   - Na resposta WEB, o refresh token é enviado em cookie HttpOnly, SameSite Strict e Secure conforme configuração. Enforced: `auth/AuthController.java` `refreshCookie`.
 
 ### S2 Recursos pertencentes à conta
