@@ -39,7 +39,7 @@ A tela Hoje mostra somente os hábitos agendados para o dia em foco, com nome, m
 - Lista os hábitos programados para o dia: um no plano gratuito, vários no premium.
 - Cada item permite reconhecer a categoria por cor e ícone e informa se está concluído, parcial ou ainda sem registro.
 - No premium, quando o hábito admite mais de um registro por dia, o item mostra quantos registros já foram feitos no dia.
-- O seletor de dia não permite escolher dias futuros.
+- O seletor de dia permite ver dias e semanas futuros, com os hábitos programados, mas não permite registrar neles: as ações dos hábitos ficam desabilitadas e a tela avisa que dias futuros não podem ser registrados.
 - Desmarcar um hábito concluído exclui o registro, sem gravar um resultado negativo.
 - "Não fiz" registra o hábito como não realizado, estado distinto de sem registro e apresentado sem tom de culpa.
 - No premium, com vários registros no dia, o item mostra o mais recente, e as ações da tela alteram esse registro.

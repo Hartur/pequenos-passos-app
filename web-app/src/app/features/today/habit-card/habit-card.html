@@ -14,8 +14,8 @@
     }
   </div>
   <div class="actions">
-    <button mat-stroked-button type="button" class="detail" [disabled]="busy()" disabledInteractive [attr.aria-label]="'Detalhar ' + habit().name" (click)="busy() || detail.emit()">Detalhar</button>
-    <button type="button" class="check" [attr.aria-disabled]="busy()" [attr.aria-label]="(state() === 'done' ? 'Desmarcar ' : 'Concluir ') + habit().name" (click)="toggle.emit()">
+    <button mat-stroked-button type="button" class="detail" [disabled]="busy() || locked()" disabledInteractive [attr.aria-label]="'Detalhar ' + habit().name" (click)="busy() || locked() || detail.emit()">Detalhar</button>
+    <button type="button" class="check" [disabled]="locked()" [attr.aria-disabled]="busy()" [attr.aria-label]="(state() === 'done' ? 'Desmarcar ' : 'Concluir ') + habit().name" (click)="toggle.emit()">
       @if (state() !== 'none') { <app-log-status-icon [state]="state()" /> }
     </button>
   </div>

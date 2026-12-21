@@ -69,7 +69,7 @@ Os valores são os mesmos no celular e na web.
 | Principal | `#1F2A22` |
 | Secundário (legendas e metadados) | `#5E6B60` |
 | Etiquetas, legenda e itens do menu | `#3B4A3F` |
-| Desabilitado (dia futuro) | `#6F776F` |
+| Desabilitado | `#6F776F` |
 
 ### Marca e ações
 
@@ -175,7 +175,6 @@ A meta é WCAG 2.2 nível AA. Contrastes calculados a partir dos hex do desenho:
 | Pegada creme sobre o sálvia do ícone | 2,81:1 | Abaixo de 3:1; menos crítico por ser logotipo. |
 | Contorno de foco `#7A9A7E` sobre o fundo `#F6F3EC` | 2,81:1 | Abaixo de 3:1. Sobre a superfície `#FFFDF8`, 3,06:1. |
 | Ícone do check parcial `#B08325` sobre `#FBF3DF` | 3,1:1 | No limite. |
-| Texto de dia futuro `#6F776F` sobre `#F6F3EC` | 4,17:1 | Abaixo de 4,5:1; possivelmente isento por ser inativo. |
 | Texto secundário `#5E6B60` sobre `#F6F3EC` | 5,06:1 | Atende. |
 | Botão principal (`#F6F3EC` sobre `#2F4A3A`) | 8,77:1 | Atende. |
 
@@ -217,6 +216,7 @@ O desenho traz textos e elementos que conflitam com as regras de negócio, o esc
 
 - **Falta "não realizado" e "sem registro" como estados distintos:** o desenho tem completo, parcial e sem registro. Na complementação, "Não fiz" fica marcado em cinza e mostra "Não realizado", mas ao salvar o desenho guarda só a quantidade zero, e o card volta a mostrar "Sem registro". A documentação distingue realizado, parcial, não realizado e sem registro.
 - **Terminologia:** o desenho usa "Concluído/Completo", "Parcial" e "Sem registro"; a documentação usa "realizado", "registrado" e "cumprido".
+- **Dias futuros na tela Hoje:** o desenho os mostra inativos, com texto em `#6F776F`. Pela [documentação](../produto/telas-e-interacoes.md#com-conta), eles podem ser vistos, mas não registrados; como são clicáveis, as telas mantêm a borda tracejada e usam o texto secundário `#5E6B60`, que atende ao contraste.
 - **Sequência de dias:** os cards de Hábitos mostram "12 dias seguidos" com ícone de chama. Não há regra de sequência na documentação, que só cita marcos de consistência como possibilidade futura e pede que interrupções não sejam penalizadas.
 
 ### Navegação e perfil

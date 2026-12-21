@@ -18,6 +18,8 @@ export class HabitCard {
   /** No Premium há mais de um registro por dia, e o card mostra quantos. */
   readonly premium = input(false);
   readonly busy = input(false);
+  /** Dia futuro: o card só mostra, sem permitir registrar. */
+  readonly locked = input(false);
   readonly toggle = output<void>();
   readonly detail = output<void>();
 

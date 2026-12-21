@@ -106,11 +106,10 @@ describe('TodayPage', () => {
     expect(element.querySelector('.notice')).toBeNull();
   });
 
-  it('goes to previous weeks to register, never past today', async () => {
+  it('goes to previous weeks to register', async () => {
     await render([]);
     const nav = (name: string) => element.querySelector<HTMLButtonElement>(`.week-nav .${name}`)!;
     const pressed = () => element.querySelector('.day[aria-pressed="true"] .number')?.textContent?.trim();
-    expect(nav('next').getAttribute('aria-disabled')).toBe('true');
 
     nav('previous').click();
     await answerLoad([]);
@@ -124,14 +123,30 @@ describe('TodayPage', () => {
     request.flush(log({ date: '2026-12-10', status: 'DONE' }));
     await answerLoad([log({ date: '2026-12-10', status: 'DONE' })]);
 
-    element.querySelectorAll<HTMLButtonElement>('.day')[6].click(); // domingo, 13
-    await answerLoad([]);
-    nav('next').click(); // o domingo seguinte é futuro: fica em hoje
+    nav('next').click();
     await answerLoad([]);
     expect(pressed()).toBe('17');
     expect(element.querySelector('.notice')).toBeNull();
-    nav('next').click();
-    http.expectNone('/api/v1/habits');
+  });
+
+  it('shows future days and weeks without letting them be registered', async () => {
+    await render([]);
+    const pressed = () => element.querySelector('.day[aria-pressed="true"] .number')?.textContent?.trim();
+    element.querySelectorAll<HTMLButtonElement>('.day')[5].click(); // sábado, 19
+    await answerLoad([]);
+    expect(pressed()).toBe('19');
+    expect(element.querySelector('.notice')?.textContent).toContain('Dias futuros não podem ser registrados');
+    expect(check().disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('.detail')!.getAttribute('aria-disabled')).toBe('true');
+    check().click();
+    element.querySelector<HTMLButtonElement>('.detail')!.click();
+    http.expectNone((request) => request.method === 'PUT');
+
+    element.querySelector<HTMLButtonElement>('.week-nav .next')!.click();
+    await answerLoad([]);
+    expect(pressed()).toBe('26');
+    expect(element.querySelector('.week-nav p')?.textContent).toContain('21');
+    expect(check().disabled).toBe(true);
   });
 
   it('invites to create a habit when there is none', async () => {

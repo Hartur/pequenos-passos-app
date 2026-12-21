@@ -1,6 +1,6 @@
 <div class="days" role="group" aria-label="Dia da semana">
   @for (day of items(); track day.key) {
-    <button type="button" class="day" [class.selected]="day.key === selected()" [disabled]="day.future"
+    <button type="button" class="day" [class.selected]="day.key === selected()"
       [attr.aria-label]="day.label" [attr.aria-pressed]="day.key === selected()" [attr.data-state]="day.future ? 'future' : day.state"
       (click)="pick.emit(day.key)">
       <span class="short">{{ day.short }}</span>

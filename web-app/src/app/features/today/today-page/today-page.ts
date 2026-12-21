@@ -63,7 +63,8 @@ export class TodayPage implements OnInit {
     const snapshot = this.snapshot();
     return snapshot && this.week().includes(snapshot.date) ? this.source.weekStates(snapshot, this.week()) : [];
   });
-  protected readonly currentWeek = computed(() => this.week().includes(this.today()));
+  /** Dias futuros podem ser vistos, mas não registrados. */
+  protected readonly future = computed(() => this.selected() > this.today());
   protected readonly weekLabel = computed(() => {
     const week = this.week();
     return new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -145,11 +146,9 @@ export class TodayPage implements OnInit {
     this.reload();
   }
 
-  /** Mantém o dia da semana, sem passar de hoje. */
+  /** Mantém o dia da semana. */
   protected changeWeek(direction: -1 | 1): void {
-    if (direction === 1 && this.currentWeek()) return;
-    const day = addDays(this.selected(), direction * 7);
-    this.selectDay(day > this.today() ? this.today() : day);
+    this.selectDay(addDays(this.selected(), direction * 7));
   }
 
   protected isBusy(habit: Habit): boolean {
@@ -159,7 +158,7 @@ export class TodayPage implements OnInit {
   /** Conclui o hábito ou, se já concluído, exclui o registro. */
   protected toggle({ habit, logs }: TodayItem): void {
     const date = this.selected();
-    if (this.isBusy(habit)) return;
+    if (this.future() || this.isBusy(habit)) return;
     this.actionError.set('');
     const last = logs.at(-1);
     if (last?.status === 'DONE') {
@@ -177,6 +176,7 @@ export class TodayPage implements OnInit {
 
   protected openDetail({ habit, logs }: TodayItem): void {
     const date = this.selected();
+    if (this.future()) return;
     const log = logs.at(-1);
     this.actionError.set('');
     this.dialogRef = this.dialog.open<LogDialog, LogDialogData>(LogDialog, {

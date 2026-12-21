@@ -9,14 +9,14 @@
 <nav class="week-nav" aria-label="Semana">
   <button mat-stroked-button type="button" class="previous" aria-label="Semana anterior" (click)="changeWeek(-1)"><span aria-hidden="true">‹</span></button>
   <p aria-live="polite">{{ weekLabel() }}</p>
-  <button mat-stroked-button type="button" class="next" aria-label="Próxima semana" [disabled]="currentWeek()" disabledInteractive (click)="changeWeek(1)"><span aria-hidden="true">›</span></button>
+  <button mat-stroked-button type="button" class="next" aria-label="Próxima semana" (click)="changeWeek(1)"><span aria-hidden="true">›</span></button>
 </nav>
 
 <app-week-strip [days]="week()" [states]="weekStates()" [selected]="selected()" [today]="today()" (pick)="selectDay($event)" />
 
 @if (selected() !== today()) {
   <div class="notice" role="status">
-    <span>Registrando {{ selectedLabel() }}</span>
+    <span>{{ future() ? 'Visualizando ' + selectedLabel() + '. Dias futuros não podem ser registrados.' : 'Registrando ' + selectedLabel() }}</span>
     <button type="button" (click)="selectDay(today())">Voltar para hoje</button>
   </div>
 }
@@ -35,7 +35,7 @@
       <section class="list" aria-labelledby="habits-title">
         <h2 id="habits-title">Hábitos do dia</h2>
         @for (item of view.items; track item.habit.id) {
-          <app-habit-card [item]="item" [premium]="account.premium()" [busy]="isBusy(item.habit)" (toggle)="toggle(item)" (detail)="openDetail(item)" />
+          <app-habit-card [item]="item" [premium]="account.premium()" [busy]="isBusy(item.habit)" [locked]="future()" (toggle)="toggle(item)" (detail)="openDetail(item)" />
         }
       </section>
       <aside class="summary" aria-label="Resumo do dia">

@@ -2,7 +2,6 @@
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .day { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; border: 1.5px solid transparent; border-radius: var(--pp-radius-button); background: transparent; cursor: pointer; }
 .day.selected { border-color: var(--pp-sage); background: var(--pp-background); }
-.day:disabled { color: var(--pp-text-disabled); cursor: default; }
 .short { color: var(--pp-text-secondary); font-size: var(--pp-font-size-meta); font-weight: 500; }
 .number { display: flex; width: 38px; height: 38px; align-items: center; justify-content: center; border: 1.5px solid var(--pp-border-inactive); border-radius: 50%; font-size: .9375rem; font-weight: 700; }
 .mark { display: flex; height: 14px; }
@@ -10,7 +9,6 @@
 [data-state='partial'] .number { border-color: var(--pp-partial); background: var(--pp-partial); color: var(--pp-partial-on); }
 [data-state='not-done'] .number { border-color: var(--pp-not-done); border-width: 2px; }
 [data-state='future'] .number { border-style: dashed; font-weight: 400; }
-[data-state='future'] .short { color: var(--pp-text-disabled); }
 [data-state='done'] .mark, li[data-state='done'] app-log-status-icon { color: var(--pp-done); }
 [data-state='partial'] .mark, li[data-state='partial'] app-log-status-icon { color: var(--pp-partial-text); }
 .mark, li app-log-status-icon { color: var(--pp-text-secondary); }
