@@ -2,3 +2,4 @@ h2[mat-dialog-title] { font: 500 var(--pp-font-size-modal-title)/1.25 var(--pp-f
 mat-dialog-content { display: flex; flex-direction: column; gap: 10px; }
 p { margin: 0 0 4px; }
 mat-dialog-actions { flex-wrap: wrap; gap: 10px; padding: 12px 24px 20px; }
+app-password-toggle { margin-right: 4px; }

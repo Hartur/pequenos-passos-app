@@ -17,8 +17,11 @@
         [attr.aria-invalid]="attempted() && form.controls.email.invalid" [attr.aria-describedby]="attempted() && form.controls.email.invalid ? 'email-error' : null" />
       @if (attempted() && form.controls.email.invalid) { <p id="email-error" role="alert">Informe um e-mail válido.</p> }
       <label for="password">Senha (mínimo de 12 caracteres)</label>
-      <input id="password" type="password" autocomplete="new-password" formControlName="password" required
+      <div class="password-field">
+      <input id="password" [type]="passwordVisible() ? 'text' : 'password'" autocomplete="new-password" formControlName="password" required
         [attr.aria-invalid]="attempted() && form.controls.password.invalid" [attr.aria-describedby]="attempted() && form.controls.password.invalid ? 'password-error' : null" />
+      <app-password-toggle controls="password" [(visible)]="passwordVisible" />
+      </div>
       @if (attempted() && form.controls.password.invalid) { <p id="password-error" role="alert">A senha precisa ter entre 12 e 72 caracteres.</p> }
       <button type="submit" [disabled]="busy()">{{ busy() ? 'Criando…' : 'Criar conta' }}</button>
     </form>

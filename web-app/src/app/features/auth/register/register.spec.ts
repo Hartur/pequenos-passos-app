@@ -14,6 +14,15 @@ describe('Register', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
+  it('shows and hides the password', async () => {
+    const { fixture, element } = await render();
+    const input = element.querySelector<HTMLInputElement>('#password')!;
+    expect(input.type).toBe('password');
+    element.querySelector<HTMLButtonElement>('app-password-toggle button')!.click();
+    await fixture.whenStable();
+    expect(input.type).toBe('text');
+  });
+
   it('explains the invalid fields on submission, without calling the API', async () => {
     const { fixture, element } = await render();
     expect(element.querySelector('[role="alert"]')).toBeNull();

@@ -67,6 +67,21 @@ describe('PasswordReset', () => {
     expect(element.querySelector('.form-error')?.textContent).toContain('Código inválido ou expirado.');
   });
 
+  it('shows and hides the new password and its confirmation together', async () => {
+    const { harness, element } = await render();
+    const types = () => [element.querySelector<HTMLInputElement>('#password')!.type, element.querySelector<HTMLInputElement>('#confirmation')!.type];
+    const toggles = element.querySelectorAll<HTMLButtonElement>('app-password-toggle button');
+    expect(toggles.length).toBe(2);
+    expect(types()).toEqual(['password', 'password']);
+    toggles[1].click();
+    await harness.fixture.whenStable();
+    expect(types()).toEqual(['text', 'text']);
+    expect([...toggles].map(t => t.getAttribute('aria-label'))).toEqual(['Ocultar senhas', 'Ocultar senhas']);
+    toggles[0].click();
+    await harness.fixture.whenStable();
+    expect(types()).toEqual(['password', 'password']);
+  });
+
   it('submits the e-mail, code and new password', async () => {
     const { component, http } = await render();
     component.form.controls.password.setValue('SufficientPass123');

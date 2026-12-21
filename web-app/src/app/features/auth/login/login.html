@@ -10,8 +10,11 @@
         <label for="password">Senha</label>
         <a routerLink="/recuperar-senha">Esqueci minha senha</a>
       </div>
-      <input id="password" type="password" autocomplete="current-password" formControlName="password" required
+      <div class="password-field">
+      <input id="password" [type]="passwordVisible() ? 'text' : 'password'" autocomplete="current-password" formControlName="password" required
         [attr.aria-invalid]="attempted() && form.controls.password.invalid" [attr.aria-describedby]="attempted() && form.controls.password.invalid ? 'password-error' : null" />
+      <app-password-toggle controls="password" [(visible)]="passwordVisible" />
+      </div>
       @if (attempted() && form.controls.password.invalid) { <p id="password-error" role="alert">Informe sua senha.</p> }
     <button type="submit" [disabled]="busy()">{{ busy() ? 'Entrando…' : 'Entrar' }}</button>
   </form>

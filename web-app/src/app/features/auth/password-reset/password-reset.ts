@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FeatureApi } from '../../feature-api.service';
+import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
 import { AccessLayout } from '../access-layout/access-layout';
 import { ResendCode } from '../resend-code/resend-code';
 import { accessCodeValidators, emailValidators, initialAccessCodeValues } from '../access-code';
 
-@Component({ selector: 'app-password-reset', imports: [ReactiveFormsModule, RouterLink, AccessLayout, ResendCode], templateUrl: './password-reset.html', styleUrl: './password-reset.scss' })
+@Component({ selector: 'app-password-reset', imports: [ReactiveFormsModule, RouterLink, AccessLayout, ResendCode, PasswordToggle], templateUrl: './password-reset.html', styleUrl: './password-reset.scss' })
 export class PasswordReset {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(FeatureApi);
@@ -16,6 +17,8 @@ export class PasswordReset {
   readonly busy = signal(false);
   readonly done = signal(false);
   readonly error = signal('');
+  // Um só estado para a nova senha e a confirmação: mostrar ou ocultar vale para os dois campos.
+  readonly passwordsVisible = signal(false);
   readonly form = this.fb.nonNullable.group({
     email: [this.initial.email, emailValidators],
     code: [this.initial.code, accessCodeValidators],

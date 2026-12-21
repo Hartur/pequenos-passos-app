@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 import { HttpErrorResponse } from '@angular/common/http';
+import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
 import { AccessLayout } from '../access-layout/access-layout';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, AccessLayout],
+  imports: [ReactiveFormsModule, RouterLink, AccessLayout, PasswordToggle],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -20,6 +21,7 @@ export class Login {
   readonly attempted = signal(false);
   readonly error = signal('');
   readonly emailNotConfirmed = signal(false);
+  readonly passwordVisible = signal(false);
   readonly form = this.fb.nonNullable.group({ email: ['', [Validators.required, Validators.email]], password: ['', Validators.required] });
 
   submit(): void {

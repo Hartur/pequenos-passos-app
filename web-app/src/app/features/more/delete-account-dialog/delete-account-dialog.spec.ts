@@ -37,6 +37,12 @@ describe('DeleteAccountDialog', () => {
     http.expectNone('/api/v1/me');
   });
 
+  it('shows and hides the password', async () => {
+    element.querySelector<HTMLButtonElement>('app-password-toggle button')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('input')!.type).toBe('text');
+  });
+
   it('deletes the account and closes', async () => {
     await submit('minha-senha');
     const request = http.expectOne({ method: 'DELETE', url: '/api/v1/me' });

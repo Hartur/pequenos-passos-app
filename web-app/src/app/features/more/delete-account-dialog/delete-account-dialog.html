@@ -4,7 +4,8 @@
     <p>Seus dados pessoais, hábitos e registros serão removidos. Não é possível desfazer.</p>
     <mat-form-field appearance="outline">
       <mat-label>Confirme sua senha</mat-label>
-      <input matInput type="password" formControlName="password" autocomplete="current-password" maxlength="72" />
+      <input matInput id="delete-account-password" [type]="passwordVisible() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" maxlength="72" />
+      <app-password-toggle matSuffix controls="delete-account-password" [(visible)]="passwordVisible" />
       <mat-error>Informe sua senha.</mat-error>
     </mat-form-field>
     @if (error()) {

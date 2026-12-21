@@ -7,12 +7,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 import { apiCode } from '../../../shared/log-error';
+import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
 import { FeatureApi } from '../../feature-api.service';
 
 /** Fecha com `true` depois que a API troca a senha, o que encerra as sessões. */
 @Component({
   selector: 'app-password-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, PasswordToggle],
   templateUrl: './password-dialog.html',
   styleUrl: './password-dialog.scss',
 })
@@ -29,6 +30,9 @@ export class PasswordDialog {
     { validators: matching },
   );
   protected readonly saving = signal(false);
+  protected readonly currentVisible = signal(false);
+  // A nova senha e a repetição são mostradas ou ocultadas juntas.
+  protected readonly newVisible = signal(false);
   protected readonly error = signal('');
 
   protected submit(): void {

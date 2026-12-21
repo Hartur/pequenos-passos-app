@@ -7,12 +7,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 import { apiCode } from '../../../shared/log-error';
+import { PasswordToggle } from '../../../shared/password-toggle/password-toggle';
 import { FeatureApi } from '../../feature-api.service';
 
 /** Fecha com `true` depois que a API exclui a conta. */
 @Component({
   selector: 'app-delete-account-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, PasswordToggle],
   templateUrl: './delete-account-dialog.html',
   styleUrl: './delete-account-dialog.scss',
 })
@@ -24,6 +25,7 @@ export class DeleteAccountDialog {
     password: ['', [Validators.required, Validators.maxLength(72)]],
   });
   protected readonly deleting = signal(false);
+  protected readonly passwordVisible = signal(false);
   protected readonly error = signal('');
 
   protected submit(): void {

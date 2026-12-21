@@ -37,6 +37,20 @@ describe('PasswordDialog', () => {
     expect([...element.querySelectorAll('input')].map((input) => input.type)).toEqual(['password', 'password', 'password']);
   });
 
+  it('shows the current password on its own and the new password together with its repetition', async () => {
+    const types = () => [...element.querySelectorAll('input')].map((input) => input.type);
+    const toggles = element.querySelectorAll<HTMLButtonElement>('app-password-toggle button');
+    toggles[0].click();
+    await fixture.whenStable();
+    expect(types()).toEqual(['text', 'password', 'password']);
+    toggles[2].click();
+    await fixture.whenStable();
+    expect(types()).toEqual(['text', 'text', 'text']);
+    toggles[1].click();
+    await fixture.whenStable();
+    expect(types()).toEqual(['text', 'password', 'password']);
+  });
+
   it('does not send a short or unconfirmed password', async () => {
     await submit('atual', 'curta');
     await submit('atual', 'senha-bem-longa', 'outra-senha-longa');
