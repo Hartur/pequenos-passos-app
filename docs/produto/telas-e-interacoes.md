@@ -16,6 +16,8 @@ Na área de acesso da web, a pessoa pode informar o e-mail para solicitar a recu
 
 Depois de criar a conta, a pessoa recebe uma mensagem com um código de 5 números, válido por 30 minutos, e um link para confirmar o e-mail. A conta só permite entrar após a confirmação. O link abre a tela de confirmação com o e-mail e o código preenchidos; a pessoa também pode abrir essa tela e digitar o código. Após concluir, a pessoa pode ir para a tela de entrada. Códigos errados, expirados ou já usados explicam que a confirmação não foi concluída e permitem pedir um novo código. Depois de 5 tentativas erradas, o código deixa de valer. Cada conta recebe no máximo 5 códigos por hora e 10 por dia; acima disso, a tela mostra a mesma mensagem neutra, mas nenhum código novo é enviado.
 
+As telas exibidas depois de criar a conta e de pedir a recuperação de senha, e as telas em que se digita o código, têm um botão para reenviar o e-mail. O novo e-mail só é enviado depois de um intervalo desde o anterior, que cresce a cada envio: 30 segundos, 1 minuto, 5 minutos e 10 minutos (os seguintes também esperam 10 minutos). Se o último envio tiver mais de 5 horas, o intervalo volta a 30 segundos. A contagem é separada para confirmação de e-mail e recuperação de senha, e inclui o e-mail enviado no cadastro. Um pedido antes da hora não envia nada, mantém o código anterior válido e não reinicia a espera; a tela mostra a mesma mensagem neutra e informa que há um intervalo entre os envios.
+
 ## Navegação principal
 
 A navegação principal reúne quatro destinos: **Hoje**, **Hábitos**, **Registros** e **Mais**. Ela destaca o destino atual e preserva o contexto ao trocar de tela. No Android, a navegação é inferior; na web, a forma de navegação depende do tamanho da tela.

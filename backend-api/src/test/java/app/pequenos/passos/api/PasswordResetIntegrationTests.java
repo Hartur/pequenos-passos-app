@@ -79,6 +79,7 @@ class PasswordResetIntegrationTests {
     void newRequestInvalidatesEarlierUnusedResetCodes() throws Exception {
         authService.register("twice@example.com", "SufficientPass123", null, null);
         for (int i = 0; i < 2; i++) {
+            passResendWait("twice@example.com");
             requestReset("twice@example.com");
             verify(mailSender, timeout(5000).times(i + 1)).send(org.mockito.ArgumentMatchers.any(SimpleMailMessage.class));
         }
@@ -92,6 +93,19 @@ class PasswordResetIntegrationTests {
         // A new code can repeat the old value by chance; only then is the old value still accepted.
         if (!secondCode.equals(firstCode)) expectInvalidCode(confirm("twice@example.com", firstCode, "BrandNewPass456"));
         confirm("twice@example.com", secondCode, "BrandNewPass456").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void repeatedRequestOnlySendsAfterThirtySeconds() throws Exception {
+        authService.register("reset-cooldown@example.com", "SufficientPass123", null, null);
+        requestReset("reset-cooldown@example.com");
+
+        requestReset("reset-cooldown@example.com");
+        assertThat(resetCodesIssued("reset-cooldown@example.com")).isEqualTo(1);
+
+        ageResetCodes("reset-cooldown@example.com", "31 seconds");
+        requestReset("reset-cooldown@example.com");
+        assertThat(resetCodesIssued("reset-cooldown@example.com")).isEqualTo(2);
     }
 
     @Test
@@ -163,10 +177,14 @@ class PasswordResetIntegrationTests {
     @Test
     void requestStopsIssuingCodesAfterFivePerHourAndKeepsTheCurrentCodeValid() throws Exception {
         authService.register("reset-hourly@example.com", "SufficientPass123", null, null);
-        for (int i = 0; i < 5; i++) requestReset("reset-hourly@example.com");
+        for (int i = 0; i < 5; i++) {
+            passResendWait("reset-hourly@example.com");
+            requestReset("reset-hourly@example.com");
+        }
         assertThat(resetCodesIssued("reset-hourly@example.com")).isEqualTo(5);
         plantCode("reset-hourly@example.com", "13579");
 
+        passResendWait("reset-hourly@example.com");
         requestReset("reset-hourly@example.com");
 
         assertThat(resetCodesIssued("reset-hourly@example.com")).isEqualTo(5);
@@ -182,6 +200,16 @@ class PasswordResetIntegrationTests {
         requestReset("reset-daily@example.com");
 
         assertThat(resetCodesIssued("reset-daily@example.com")).isEqualTo(15);
+    }
+
+    /** Moves the account's codes to the past, as if the longest resend wait had gone by. */
+    private void passResendWait(String email) {
+        ageResetCodes(email, "11 minutes");
+    }
+
+    private void ageResetCodes(String email, String age) {
+        jdbcTemplate.update("UPDATE app.password_reset_token SET created_at = created_at - CAST(? AS INTERVAL) WHERE account_id = ?",
+                age, accountId(email));
     }
 
     private int resetCodesIssued(String email) {

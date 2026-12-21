@@ -66,6 +66,7 @@ class EmailConfirmationIntegrationTests {
         String firstCode = sentCode();
         clearInvocations(mailSender);
 
+        passResendWait("resend@example.com");
         mockMvc.perform(post("/api/v1/auth/email-confirmations").contentType("application/json")
                         .content("{\"email\":\"Resend@Example.com\"}"))
                 .andExpect(status().isNoContent());
@@ -78,6 +79,26 @@ class EmailConfirmationIntegrationTests {
         mockMvc.perform(post("/api/v1/auth/login").contentType("application/json")
                         .content("{\"email\":\"resend@example.com\",\"password\":\"SufficientPass123\",\"clientType\":\"WEB\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void resendOnlySendsAfterThirtySecondsThenOneMinute() throws Exception {
+        register("cooldown@example.com");
+
+        resend("cooldown@example.com");
+        assertThat(codesIssued("cooldown@example.com")).isEqualTo(1);
+
+        ageCodes("cooldown@example.com", "31 seconds");
+        resend("cooldown@example.com");
+        assertThat(codesIssued("cooldown@example.com")).isEqualTo(2);
+
+        ageCodes("cooldown@example.com", "31 seconds");
+        resend("cooldown@example.com");
+        assertThat(codesIssued("cooldown@example.com")).isEqualTo(2);
+
+        ageCodes("cooldown@example.com", "30 seconds");
+        resend("cooldown@example.com");
+        assertThat(codesIssued("cooldown@example.com")).isEqualTo(3);
     }
 
     @Test
@@ -104,10 +125,12 @@ class EmailConfirmationIntegrationTests {
 
         doThrow(new RuntimeException()).doNothing().when(mailSender).send(any(SimpleMailMessage.class));
         clearInvocations(mailSender);
+        passResendWait("mail-down@example.com");
         mockMvc.perform(post("/api/v1/auth/email-confirmations").contentType("application/json")
                         .content("{\"email\":\"mail-down@example.com\"}"))
                 .andExpect(status().isNoContent());
         verify(mailSender, timeout(5000)).send(any(SimpleMailMessage.class));
+        passResendWait("mail-down@example.com");
         mockMvc.perform(post("/api/v1/auth/email-confirmations").contentType("application/json")
                         .content("{\"email\":\"mail-down@example.com\"}"))
                 .andExpect(status().isNoContent());
@@ -140,6 +163,7 @@ class EmailConfirmationIntegrationTests {
         loginStatus("five-wrong@example.com").andExpect(status().isForbidden());
 
         clearInvocations(mailSender);
+        passResendWait("five-wrong@example.com");
         mockMvc.perform(post("/api/v1/auth/email-confirmations").contentType("application/json")
                         .content("{\"email\":\"five-wrong@example.com\"}"))
                 .andExpect(status().isNoContent());
@@ -176,10 +200,14 @@ class EmailConfirmationIntegrationTests {
     @Test
     void resendStopsIssuingCodesAfterFivePerHourAndKeepsTheCurrentCodeValid() throws Exception {
         register("hourly@example.com");
-        for (int i = 0; i < 4; i++) resend("hourly@example.com");
+        for (int i = 0; i < 4; i++) {
+            passResendWait("hourly@example.com");
+            resend("hourly@example.com");
+        }
         assertThat(codesIssued("hourly@example.com")).isEqualTo(5);
         plantCode("hourly@example.com", "24680");
 
+        passResendWait("hourly@example.com");
         resend("hourly@example.com");
 
         assertThat(codesIssued("hourly@example.com")).isEqualTo(5);
@@ -191,6 +219,7 @@ class EmailConfirmationIntegrationTests {
         register("daily@example.com");
         insertPastCodes("daily@example.com", 9, "2 hours");
 
+        passResendWait("daily@example.com");
         resend("daily@example.com");
 
         assertThat(codesIssued("daily@example.com")).isEqualTo(10);
@@ -201,9 +230,20 @@ class EmailConfirmationIntegrationTests {
         register("old-codes@example.com");
         insertPastCodes("old-codes@example.com", 10, "25 hours");
 
+        passResendWait("old-codes@example.com");
         resend("old-codes@example.com");
 
         assertThat(codesIssued("old-codes@example.com")).isEqualTo(12);
+    }
+
+    /** Moves the account's codes to the past, as if the longest resend wait had gone by. */
+    private void passResendWait(String email) {
+        ageCodes(email, "11 minutes");
+    }
+
+    private void ageCodes(String email, String age) {
+        jdbcTemplate.update("UPDATE app.email_confirmation_token SET created_at = created_at - CAST(? AS INTERVAL) WHERE account_id = ?",
+                age, accountId(email));
     }
 
     private void resend(String email) throws Exception {

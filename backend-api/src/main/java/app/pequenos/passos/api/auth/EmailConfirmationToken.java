@@ -27,6 +27,7 @@ public class EmailConfirmationToken {
         failedAttempts++;
         if (failedAttempts >= VerificationCodes.MAX_FAILED_ATTEMPTS) usedAt = now;
     }
+    public Instant getCreatedAt() { return createdAt; }
     public UUID getId() { return id; }
     public String getTokenHash() { return tokenHash; }
     public UserAccount getAccount() { return account; }

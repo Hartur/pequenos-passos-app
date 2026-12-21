@@ -79,10 +79,12 @@ public class EmailConfirmationService {
         account.confirmEmail();
     }
 
-    /** Over the limit the request still answers 204 but sends nothing, and the current code stays valid. */
+    /** Before the resend wait or over the limit the request still answers 204 but sends nothing, and the current code stays valid. */
     private boolean canIssueCode(UserAccount account) {
         Instant now = Instant.now();
-        return VerificationCodes.canIssue(
+        var latest = tokenRepository.findTop4ByAccountIdOrderByCreatedAtDesc(account.getId()).stream()
+                .map(EmailConfirmationToken::getCreatedAt).toList();
+        return VerificationCodes.resendAllowed(latest, now) && VerificationCodes.canIssue(
                 tokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(3600)),
                 tokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(86_400)));
     }

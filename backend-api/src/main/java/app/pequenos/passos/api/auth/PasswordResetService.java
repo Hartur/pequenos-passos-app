@@ -82,10 +82,12 @@ public class PasswordResetService {
         refreshTokenRepository.revokeAllActiveForAccount(account.getId());
     }
 
-    /** Over the limit the request still answers 204 but sends nothing, and the current code stays valid. */
+    /** Before the resend wait or over the limit the request still answers 204 but sends nothing, and the current code stays valid. */
     private boolean canIssueCode(UserAccount account) {
         Instant now = Instant.now();
-        return VerificationCodes.canIssue(
+        var latest = resetTokenRepository.findTop4ByAccountIdOrderByCreatedAtDesc(account.getId()).stream()
+                .map(PasswordResetToken::getCreatedAt).toList();
+        return VerificationCodes.resendAllowed(latest, now) && VerificationCodes.canIssue(
                 resetTokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(3600)),
                 resetTokenRepository.countByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(86_400)));
     }
