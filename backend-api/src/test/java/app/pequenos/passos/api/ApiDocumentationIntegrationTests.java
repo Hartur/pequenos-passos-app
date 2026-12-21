@@ -3,6 +3,7 @@ package app.pequenos.passos.api;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.pequenos.passos.api.account.UserAccountRepository;
@@ -51,6 +52,13 @@ class ApiDocumentationIntegrationTests {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/api-docs").header("Authorization", basic("DOCS-ADMIN@example.com", PASSWORD)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void contractUsesTheServerOfThePageBehindHttpsProxies() throws Exception {
+        // An absolute http:// URL would make "Try it out" fail as mixed content behind the HTTPS proxy.
+        mockMvc.perform(get("/api/v1/api-docs").header("Authorization", basic("docs-admin@example.com", PASSWORD)))
+                .andExpect(jsonPath("$.servers[0].url").value("/"));
     }
 
     @Test
