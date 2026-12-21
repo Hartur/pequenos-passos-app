@@ -6,11 +6,15 @@ Escolhemos `us-east-1` porque é a região mais barata para testes (a máquina e
 
 ## Forma rápida: o assistente
 
-[setup-aws.sh](setup-aws.sh) faz o caminho abaixo com você. Ele abre cada página da AWS e do serviço de e-mail escolhido, diz o que clicar e guarda o que você copiar em `deploy/.env`, gerando as senhas sozinho. A parte do servidor ele faz por SSH: memória de troca, Docker, envio do último commit, subida da aplicação e backup diário. Rode na raiz do repositório, no seu computador:
+Primeiro crie a máquina com a [pilha CloudFormation](#alternativa-criar-a-máquina-com-cloudformation) e prepare o remetente no [Brevo](#brevo). Depois, com o AWS CLI autenticado (`aws login --region us-east-1`), rode na raiz do repositório, no seu computador:
 
 ```bash
 bash deploy/setup-aws.sh
 ```
+
+O [assistente](setup-aws.sh) lê o Elastic IP da pilha `pequenos-passos-teste`, monta o `deploy/.env` (inclusive as senhas) e pede só a **chave SMTP**. O login SMTP, que não é segredo, é pedido apenas enquanto não estiver no `.env`. Em seguida, por SSH e sem pausas, cria a memória de troca, instala o Docker, envia o último commit, sobe a aplicação e agenda o backup diário.
+
+Valores já gravados no `deploy/.env` são mantidos. Para usar um domínio próprio, outro remetente ou o Amazon SES, edite `SITE_ADDRESS` ou `MAIL_*` nesse arquivo. A região e o nome da pilha podem ser trocados com `AWS_REGION` e `STACK_NAME`.
 
 Depois de novos commits, para enviar a versão nova e reiniciar:
 
@@ -18,7 +22,7 @@ Depois de novos commits, para enviar a versão nova e reiniciar:
 bash deploy/setup-aws.sh atualizar
 ```
 
-O assistente envia só o que está commitado e lembra as respostas anteriores, então pode ser interrompido e rodado de novo. As seções abaixo descrevem os mesmos passos para quem preferir fazer à mão.
+O assistente envia só o que está commitado e pode ser interrompido e rodado de novo. As seções abaixo descrevem os mesmos passos para quem preferir fazer à mão.
 
 ## Como funciona
 
@@ -49,7 +53,7 @@ Antes de criar qualquer coisa, crie um alerta de gastos em *Billing and Cost Man
 aws cloudformation deploy --region us-east-1 --stack-name pequenos-passos-teste --template-file deploy/aws-stack.yaml --parameter-overrides SshPublicKey="$(cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub)" SshCidr="$(curl -s https://checkip.amazonaws.com)/32"
 ```
 
-Apagar a pilha apaga a máquina, **com o banco de dados**, e libera o IP.
+Depois rode o [assistente](#forma-rápida-o-assistente), que lê o Elastic IP da saída `ElasticIp` da pilha. Apagar a pilha apaga a máquina, **com o banco de dados**, e libera o IP.
 
 ## 1. Criar a conta e a máquina
 

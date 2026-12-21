@@ -200,11 +200,14 @@ finish() {
 
 
 # Uso, a partir da raiz do repositório:
-#   bash deploy/setup-aws.sh             configuração completa (9 etapas)
+#   bash deploy/setup-aws.sh             configuração completa (6 etapas)
 #   bash deploy/setup-aws.sh atualizar   só envia o último commit e reinicia
 
-# Região da AWS usada na máquina e no SES. Outra região: AWS_REGION=us-east-1 bash deploy/setup-aws.sh
+# A máquina vem da pilha CloudFormation de deploy/aws-stack.yaml, lida com o AWS CLI.
 AWS_REGION="${AWS_REGION:-us-east-1}"
+STACK_NAME="${STACK_NAME:-pequenos-passos-teste}"
+# Remetente usado quando o .env ainda não tem MAIL_FROM.
+DEFAULT_MAIL_FROM="nao-responda@apppequenospassos.com.br"
 
 REMOTE_DIR="pequenos-passos-app"
 
@@ -258,43 +261,38 @@ ask_plain() {
   done
 }
 
-SES_SMTP_HOST="email-smtp.$AWS_REGION.amazonaws.com"
-
-setup_mail_brevo() {
-  say "Os e-mails saem pelo Brevo (300 por dia grátis)."
-  open_url "https://app.brevo.com/"
-  step "Crie a conta ou entre."
-  step "Menu do usuário → Senders, Domains & Dedicated IPs → Senders → Add a sender."
-  step "Cadastre o endereço remetente e confirme pelo e-mail que o Brevo mandar."
-  ask_plain MAIL_FROM "Endereço remetente verificado:"
-  step "Agora vá em SMTP & API → SMTP → Generate a new SMTP key."
-  step "Copie o Login exibido na página."
-  ask_plain MAIL_USERNAME "Login SMTP:"
-  step "Copie a chave SMTP gerada (ela só aparece uma vez)."
-  ask_plain MAIL_PASSWORD "Chave SMTP:" secret
-  write_env MAIL_HOST "smtp-relay.brevo.com"
+# Lê o Elastic IP da pilha e grava o endereço do servidor e do site.
+load_aws() {
+  if ! command -v aws >/dev/null 2>&1; then
+    warn "AWS CLI não encontrado. Instale-o e rode de novo."
+    exit 1
+  fi
+  local ip site
+  if ! ip=$(aws cloudformation describe-stacks --region "$AWS_REGION" --stack-name "$STACK_NAME" \
+      --query "Stacks[0].Outputs[?OutputKey=='ElasticIp'].OutputValue" --output text); then
+    warn "Não consegui ler a pilha $STACK_NAME em $AWS_REGION."
+    note "Se a sessão expirou: aws login --region $AWS_REGION"
+    note "Se a pilha não existe, crie-a (veja deploy/README.md)."
+    exit 1
+  fi
+  if ! [[ "$ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+    warn "A pilha $STACK_NAME não tem a saída ElasticIp."
+    exit 1
+  fi
+  write_env SERVER_IP "$ip"
+  # Um domínio próprio gravado no .env é mantido; o sslip.io acompanha o IP.
+  site=$(_existing SITE_ADDRESS || true)
+  [[ -n "$site" && "$site" != *.sslip.io ]] || site="${ip//./-}.sslip.io"
+  write_env SITE_ADDRESS "$site"
 }
 
-setup_mail_ses() {
-  say "Os e-mails saem pelo Amazon SES, na sua conta da AWS (pago por envio)."
-  say "Um domínio próprio é recomendado para o remetente."
-  open_url "https://$AWS_REGION.console.aws.amazon.com/ses/home?region=$AWS_REGION#/identities"
-  note "Os nomes no console podem variar um pouco. Confira a região $AWS_REGION."
-  step "Create identity → Domain: digite o seu domínio (ex.: exemplo.com.br)."
-  step "Publique no DNS os registros CNAME de DKIM exibidos e um SPF com amazonses.com."
-  note "  Sem domínio, dá para escolher Email address, mas a entrega piora."
-  ask_plain MAIL_FROM "Endereço remetente (do domínio verificado):"
-  step "Account dashboard → Request production access: descreva o uso (e-mails de"
-  note "  confirmação e de nova senha para poucos testadores) e envie."
-  warn "Até a AWS aprovar, o SES só envia para endereços verificados em Identities."
-  note "  Cadastre ali o e-mail de cada testador enquanto isso."
-  step "SMTP settings → Create SMTP credentials."
-  step "Copie o SMTP user name."
-  ask_plain MAIL_USERNAME "SMTP user name:"
-  step "Copie a SMTP password (ela só aparece uma vez)."
-  ask_plain MAIL_PASSWORD "SMTP password:" secret
-  write_env MAIL_HOST "$SES_SMTP_HOST"
-  note "Um remetente recém-verificado pode levar alguns minutos para funcionar."
+# write_default KEY VALUE grava o valor só se o .env ainda não tiver a chave.
+write_default() {
+  if [[ -n "$(_existing "$1" || true)" ]]; then
+    printf -v "$1" '%s' "$(_existing "$1")"
+  else
+    write_env "$1" "$2"
+  fi
 }
 
 run_update() {
@@ -315,125 +313,62 @@ if [[ "${1:-}" == "atualizar" ]]; then
   exit
 fi
 
-TOTAL_STAGES=9
+TOTAL_STAGES=6
 
-banner "Pequenos Passos · ambiente de testes na AWS"
-
-EC2_CONSOLE="https://$AWS_REGION.console.aws.amazon.com/ec2/home?region=$AWS_REGION"
+printf '\n%s%sPequenos Passos · ambiente de testes na AWS%s\n' "$BOLD" "$BLUE" "$RESET"
 
 # ── 1 ─────────────────────────────────────────────────────────────────────
-stage "AWS: criar a conta e o alerta de gastos"
-say "Crie a conta da AWS. Se já tiver uma, só confira a região."
-open_url "https://portal.aws.amazon.com/billing/signup"
-step "Preencha os dados e o cartão. Os créditos e o plano grátis têm prazo;"
-note "  confira as regras atuais em https://aws.amazon.com/free/."
-step "No console, troque a região (canto superior direito) para $AWS_REGION."
-open_url "https://console.aws.amazon.com/billing/home#/budgets"
-step "Create budget → Monthly cost budget: defina um valor e o e-mail do aviso."
-pause "Conta criada e alerta definido? Enter para continuar"
+stage "Ler a infraestrutura na AWS"
+load_aws
+write_default MAIL_HOST "smtp-relay.brevo.com"
+write_default MAIL_PORT "587"
+write_default MAIL_FROM "$DEFAULT_MAIL_FROM"
 
 # ── 2 ─────────────────────────────────────────────────────────────────────
-stage "AWS: criar a máquina"
-if [[ ! -f "$HOME/.ssh/id_ed25519.pub" ]]; then
-  warn "Não encontrei ~/.ssh/id_ed25519.pub."
-  if confirm "Criar uma chave SSH nova agora?"; then
-    ssh-keygen -t ed25519 -f "$HOME/.ssh/id_ed25519"
-  else
-    say "Crie a chave com ssh-keygen e rode o assistente de novo."; exit 1
-  fi
-fi
-open_url "$EC2_CONSOLE#ImportKeyPair:"
-step "Import key pair → Name: pequenos-passos → cole esta chave pública:"
-printf '\n%s\n\n' "$(cat "$HOME/.ssh/id_ed25519.pub")"
-pause "Chave importada? Enter para continuar"
-open_url "$EC2_CONSOLE#LaunchInstances:"
-note "Os nomes no console podem variar um pouco."
-step "Name: pequenos-passos."
-step "AMI: Ubuntu Server 24.04 LTS."
-step "Instance type: t4g.small (ARM, 2 GB) ou t3.small (x86, 2 GB). Com 1 GB a"
-note "  compilação das imagens costuma ficar sem memória."
-step "Key pair: pequenos-passos."
-step "Network settings → Edit → Create security group, com estas regras de entrada:"
-note "  SSH, TCP 22, origem My IP"
-note "  HTTP, TCP 80, origem 0.0.0.0/0"
-note "  HTTPS, TCP 443, origem 0.0.0.0/0"
-note "  Custom UDP 443, origem 0.0.0.0/0 (HTTP/3, opcional)"
-step "Configure storage: 30 GiB, gp3."
-step "Clique em Launch instance e espere o estado Running."
-pause "Máquina em execução? Enter para continuar"
-
-# ── 3 ─────────────────────────────────────────────────────────────────────
-stage "AWS: fixar o IP público"
-say "O IP comum muda quando a máquina é parada e ligada, o que quebraria o site."
-open_url "$EC2_CONSOLE#Addresses:"
-step "Allocate Elastic IP address → Allocate."
-step "Actions → Associate Elastic IP address → escolha a máquina pequenos-passos."
-note "Um Elastic IP é cobrado por hora, inclusive sem máquina associada: libere-o"
-note "se encerrar a máquina."
-step "Copie o Elastic IP."
-ask SERVER_IP "Elastic IP da máquina:"
-until [[ "$SERVER_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; do
-  warn "Isso não parece um IPv4."
-  ask SERVER_IP "Elastic IP da máquina:"
-done
-write_env SERVER_IP "$SERVER_IP"
-
-# ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Testar o acesso por SSH"
 say "Conectando em ubuntu@$SERVER_IP…"
-until ssh_quiet true; do
-  warn "Não consegui conectar. A máquina pode ainda estar iniciando, ou a regra"
-  note "  SSH do security group não inclui o seu IP atual."
-  confirm "Tentar de novo?" || exit 1
+local ok=0 _
+for _ in $(seq 1 6); do
+  if ssh_quiet true; then ok=1; break; fi
+  sleep 5
 done
+if (( ! ok )); then
+  warn "Não consegui conectar. A máquina pode estar parada, ou o seu IP mudou e a"
+  note "  regra SSH (SshCidr da pilha) precisa ser atualizada."
+  exit 1
+fi
 printf '  %s✓ SSH funcionando%s\n' "$GREEN" "$RESET"
-pause
 
-# ── 5 ─────────────────────────────────────────────────────────────────────
-stage "E-mail de envio"
-say "Os e-mails de confirmação e de nova senha saem por SMTP. Escolha o serviço:"
-say "  1) Brevo: 300 por dia grátis; aceita remetente sem domínio próprio."
-say "  2) Amazon SES: pago por envio, na conta da AWS; pede um domínio próprio e"
-say "     a saída do sandbox para enviar a qualquer destinatário."
-mail_choice=1
-[[ "$(_existing MAIL_HOST || true)" == "$SES_SMTP_HOST" ]] && mail_choice=2
-reply=""
-read -r -p "  Serviço [1 ou 2, Enter para $mail_choice]: " reply || true
-until [[ -z "$reply" || "$reply" == 1 || "$reply" == 2 ]]; do
-  warn "Digite 1 ou 2."
-  read -r -p "  Serviço [1 ou 2, Enter para $mail_choice]: " reply || true
+# ── 3 ─────────────────────────────────────────────────────────────────────
+stage "Chave SMTP"
+# O login SMTP não é segredo e não vem da AWS: só é pedido se faltar no .env.
+if [[ -z "$(_existing MAIL_USERNAME || true)" ]]; then
+  say "Falta o login SMTP (Brevo → SMTP e API → SMTP, algo@smtp-brevo.com)."
+  note "É pedido só desta vez. Não cole a chave aqui: este campo é visível."
+  while true; do
+    ask_plain MAIL_USERNAME "Login SMTP:"
+    [[ "$MAIL_USERNAME" == *@* ]] && break
+    warn "O login tem o formato algo@dominio. Digite de novo."
+  done
+  write_env MAIL_USERNAME "$MAIL_USERNAME"
+fi
+while true; do
+  ask_plain MAIL_PASSWORD "Chave SMTP:" secret
+  [[ -n "$MAIL_PASSWORD" ]] && break
+  warn "A chave não pode ficar vazia."
 done
-[[ -n "$reply" ]] && mail_choice="$reply"
-if [[ "$mail_choice" == 2 ]]; then setup_mail_ses; else setup_mail_brevo; fi
-write_env MAIL_PORT "587"
-write_env MAIL_FROM "$MAIL_FROM"
-write_env MAIL_USERNAME "$MAIL_USERNAME"
 write_env MAIL_PASSWORD "$MAIL_PASSWORD"
-
-# ── 6 ─────────────────────────────────────────────────────────────────────
-stage "Gerar as configurações"
-SITE_ADDRESS=$(_existing SITE_ADDRESS || true)
-[[ -n "$SITE_ADDRESS" ]] || SITE_ADDRESS="${SERVER_IP//./-}.sslip.io"
-say "Sem domínio próprio, o endereço sugerido é $SITE_ADDRESS."
-say "Para usar um domínio, aponte um registro A para $SERVER_IP e digite-o aqui."
-ask SITE_ADDRESS "Endereço do site (Enter para $SITE_ADDRESS):" || true
-[[ -n "${SITE_ADDRESS:-}" ]] || SITE_ADDRESS="${SERVER_IP//./-}.sslip.io"
-write_env SITE_ADDRESS "$SITE_ADDRESS"
 # As senhas só são geradas uma vez: trocar a do banco depois que ele existe
 # impediria a API de entrar.
 [[ -n "$(_existing POSTGRES_PASSWORD || true)" ]] || write_env POSTGRES_PASSWORD "$(openssl rand -hex 32)"
 [[ -n "$(_existing SECURITY_JWT_SECRET || true)" ]] || write_env SECURITY_JWT_SECRET "$(openssl rand -base64 32)"
-[[ -n "$(_existing SUBSCRIPTION_PERIOD || true)" ]] || write_env SUBSCRIPTION_PERIOD "30d"
-note "Tudo fica em deploy/.env, que não vai para o Git."
-pause
+write_default SUBSCRIPTION_PERIOD "30d"
+SITE_ADDRESS=$(_existing SITE_ADDRESS)
 
-# ── 7 ─────────────────────────────────────────────────────────────────────
+# ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Preparar o servidor"
-say "Vou, por SSH: criar 2 GB de memória de troca, para a compilação das imagens"
-say "não faltar memória, e instalar o Docker pelo repositório oficial"
-say "(docs.docker.com/engine/install/ubuntu)."
-if confirm "Preparar o servidor agora?"; then
-  ssh_server 'bash -s' <<'REMOTE'
+say "Criando memória de troca e instalando o Docker, se ainda faltarem…"
+ssh_server 'bash -s' <<'REMOTE'
 set -euo pipefail
 if [[ ! -f /swapfile ]]; then
   sudo fallocate -l 2G /swapfile
@@ -456,23 +391,13 @@ fi
 sudo docker --version
 sudo docker compose version
 REMOTE
-  printf '  %s✓ servidor pronto%s\n' "$GREEN" "$RESET"
-else
-  SKIPPED+=("preparar o servidor: rode o assistente de novo")
-fi
-pause
+printf '  %s✓ servidor pronto%s\n' "$GREEN" "$RESET"
 
-# ── 8 ─────────────────────────────────────────────────────────────────────
+# ── 5 ─────────────────────────────────────────────────────────────────────
 stage "Enviar o código e subir a aplicação"
-say "Vou enviar o último commit e o deploy/.env e rodar docker compose no servidor."
-if confirm "Subir a aplicação agora?"; then
-  deploy_code || SKIPPED+=("conferir os logs da API")
-else
-  SKIPPED+=("subir a aplicação: bash deploy/setup-aws.sh atualizar")
-fi
-pause
+deploy_code || SKIPPED+=("conferir os logs da API")
 
-# ── 9 ─────────────────────────────────────────────────────────────────────
+# ── 6 ─────────────────────────────────────────────────────────────────────
 stage "Conferir o site e agendar o backup"
 say "Testando https://$SITE_ADDRESS (o certificado pode levar um minuto)…"
 ok=0
@@ -482,26 +407,19 @@ for _ in $(seq 1 12); do
 done
 if (( ok )); then
   printf '  %s✓ site no ar%s\n' "$GREEN" "$RESET"
-  open_url "https://$SITE_ADDRESS/"
 else
-  warn "O site ainda não respondeu. Confira o security group da etapa 2 e os logs do serviço web."
+  warn "O site ainda não respondeu. Confira os logs do serviço web."
   SKIPPED+=("conferir https://$SITE_ADDRESS")
 fi
-say "Backup diário às 3h em ~/backups no servidor, guardando os últimos 14 dias."
-if confirm "Agendar o backup?"; then
-  ssh_server 'bash -s' <<'REMOTE'
+say "Agendando o backup diário às 3h em ~/backups no servidor (últimos 14 dias)…"
+ssh_server 'bash -s' <<'REMOTE'
 set -euo pipefail
 mkdir -p ~/backups
 job='0 3 * * * cd ~/pequenos-passos-app/deploy && sudo docker compose exec -T database pg_dump -U pequenos_passos pequenos_passos | gzip > ~/backups/pp-$(date +\%F).sql.gz && find ~/backups -name "pp-*.sql.gz" -mtime +14 -delete # pp-backup'
 { crontab -l 2>/dev/null | grep -v '# pp-backup' || true; echo "$job"; } | crontab -
 REMOTE
-  printf '  %s✓ backup agendado%s\n' "$GREEN" "$RESET"
-  note "Os backups ficam no disco da máquina e somem se ela for encerrada;"
-  note "copie-os para fora se os dados importarem."
-else
-  SKIPPED+=("agendar o backup (veja deploy/README.md)")
-fi
-pause
+printf '  %s✓ backup agendado%s\n' "$GREEN" "$RESET"
+pause "Enter para ver o resumo"
 
 finish
 note "Site: https://$SITE_ADDRESS"
