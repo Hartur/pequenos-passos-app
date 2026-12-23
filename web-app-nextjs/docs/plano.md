@@ -89,8 +89,9 @@ As regras ficam em `domain/` e `server/services/`, nunca em route handlers nem e
 | F7 | concluída: [migracao-infraestrutura.md](migracao-infraestrutura.md) |
 | F1 | concluída |
 | F5a | concluída |
-| F2 | em andamento |
-| F3, F4, F5b, F6 | pendente |
+| F2 | concluída |
+| F3, F5b | em andamento |
+| F4, F6 | pendente |
 
 | Fase | Entrega | Depende de | Paralela a |
 |---|---|---|---|
