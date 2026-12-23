@@ -179,7 +179,7 @@ Lista conferida com `src/server/env.ts` e o [README](../README.md#variáveis-de-
 
 | Variável | Secreta | Valor |
 |---|---|---|
-| `DATABASE_URL` | sim | Pooler em modo transação (4.2), porta 6543, `sslmode=require` |
+| `DATABASE_URL` | sim | Pooler em modo transação (4.2), porta 6543. Host remoto usa TLS sempre: sem `sslmode`, o servidor acrescenta `sslmode=require`; `disable`, `allow` e `prefer` são recusados (veja o README) |
 | `DATABASE_POOL_MAX` | não | `2` (padrão 5; cada instância de função abre o próprio pool, e o pooler do Free tem poucas conexões) |
 | `SECURITY_JWT_SECRET` | sim | `openssl rand -base64 32` (32 bytes ou mais). Novo, diferente do da AWS; só invalida os access tokens, que duram 15 minutos. |
 | `CRON_SECRET` | sim | `openssl rand -hex 32`. Só letras e números, porque vai num cabeçalho HTTP ([doc](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)). |
@@ -188,9 +188,9 @@ Lista conferida com `src/server/env.ts` e o [README](../README.md#variáveis-de-
 | `MAIL_USERNAME` | não | Login SMTP do Brevo |
 | `MAIL_PASSWORD` | sim | Chave SMTP do Brevo; gere uma nova para a Vercel e revogue a da AWS no desprovisionamento **[autorização]** |
 | `MAIL_SMTP_AUTH` | não | `true` |
-| `MAIL_SMTP_STARTTLS` | não | `true` |
+| `MAIL_SMTP_STARTTLS` | não | `true` (obrigatório com `MAIL_SMTP_AUTH=true`, salvo na porta 465) |
 | `MAIL_FROM` | não | Remetente verificado no Brevo |
-| `WEB_BASE_URL` | não | `https://<DOMINIO>` ou o domínio de produção `*.vercel.app` (seção 6) |
+| `WEB_BASE_URL` | não | **Obrigatória na Vercel** (sem ela, o servidor recusa o ambiente) e com `https://`: `https://<DOMINIO>` ou o domínio de produção `*.vercel.app` (seção 6) |
 | `SUBSCRIPTION_PERIOD` | não | `30d` (encurte só para testar o fim do premium) |
 | `SYNC_TOMBSTONE_RETENTION` | não | Não defina: o padrão `P90D` é o do Spring |
 | `DATA_EXPORT_RECOVERY_STALE_AFTER`, `DATA_EXPORT_RECOVERY_FAIL_AFTER` | não | Não defina: os padrões `10m` e `1h` são os do Spring |
