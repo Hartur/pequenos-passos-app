@@ -232,6 +232,7 @@ describe("ConfirmDialog focus", () => {
       fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(open);
+    // Radix gives the focus back in a timer after closing.
+    await waitFor(() => expect(document.activeElement).toBe(open));
   });
 });
