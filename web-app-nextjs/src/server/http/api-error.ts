@@ -30,3 +30,19 @@ export class ApiError extends Error {
     });
   }
 }
+
+/**
+ * Error answered with a fixed response instead of Problem Details, for the
+ * few cases where Spring does not send a body (the 401 of its authentication
+ * entry point, for example).
+ */
+export class ResponseError extends Error {
+  constructor(private readonly build: () => Response) {
+    super("Request answered with a fixed response");
+    this.name = "ResponseError";
+  }
+
+  toResponse(): Response {
+    return this.build();
+  }
+}

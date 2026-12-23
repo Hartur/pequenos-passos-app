@@ -136,4 +136,33 @@ describe("apiRoute", () => {
 
     expect(response.status).toBe(200);
   });
+
+  it("answers HTTP_400 for JSON that cannot be bound and VALIDATION_FAILED for broken rules", async () => {
+    const typed = apiRoute(async ({ readJson }) =>
+      Response.json(await readJson(z.object({ name: z.string().min(1), kind: z.enum(["A", "B"]).nullish() }))),
+    );
+    for (const body of ['{"name":{}}', '{"name":["x"]}', '{"name":"x","kind":"C"}', "[]", '"text"', "null"]) {
+      const response = await typed(post(body), routeContext);
+      expect(await response.json(), body).toMatchObject({ code: "HTTP_400" });
+    }
+    for (const body of ["{}", '{"name":null}', '{"name":""}']) {
+      const response = await typed(post(body), routeContext);
+      expect(await response.json(), body).toMatchObject({ code: "VALIDATION_FAILED", fields: ["name"] });
+    }
+    const ok = await typed(post('{"name":"x","kind":null,"unknown":1}'), routeContext);
+    expect(await ok.json()).toEqual({ name: "x", kind: null });
+  });
+
+  it("reads an optional body as null when it is missing or empty", async () => {
+    const optional = apiRoute(async ({ readOptionalJson }) =>
+      Response.json({ body: await readOptionalJson(z.object({ token: z.string().max(3).nullish() })) }),
+    );
+
+    expect(await (await optional(post(null, {}), routeContext)).json()).toEqual({ body: null });
+    expect(await (await optional(post("", { "content-type": "application/json" }), routeContext)).json()).toEqual({ body: null });
+    expect(await (await optional(post("null"), routeContext)).json()).toEqual({ body: null });
+    expect(await (await optional(post('{"token":"abc"}'), routeContext)).json()).toEqual({ body: { token: "abc" } });
+    expect((await optional(post('{"token":"abcd"}'), routeContext)).status).toBe(400);
+    expect((await optional(post('{"token":"a"}', { "content-type": "text/plain" }), routeContext)).status).toBe(415);
+  });
 });

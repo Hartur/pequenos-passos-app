@@ -2,9 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
 import type { z } from "zod";
-import { ApiError } from "./api-error";
+import { ApiError, ResponseError } from "./api-error";
 import { internalErrorProblem, problemResponse, validationProblem } from "./problem-details";
-import { ProblemError, readJsonBody } from "./request-body";
+import { ProblemError, readJsonBody, readOptionalJsonBody } from "./request-body";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
@@ -18,6 +18,8 @@ export interface ApiContext<Params> {
   path: string;
   /** Reads the JSON body (64 KB limit) and validates it; invalid bodies become Problem Details. */
   readJson<T>(schema: z.ZodType<T>): Promise<T>;
+  /** Like `readJson` for an optional body (`@RequestBody(required = false)`): no body yields `null`. */
+  readOptionalJson<T>(schema: z.ZodType<T>): Promise<T | null>;
   /** Validates a value (query, route parameters...) and fails with `VALIDATION_FAILED`. */
   parse<T>(schema: z.ZodType<T>, value: unknown): T;
 }
@@ -44,6 +46,7 @@ export function apiRoute<Params = unknown>(
       requestId,
       path,
       readJson: (schema) => readJsonBody(request, schema, path),
+      readOptionalJson: (schema) => readOptionalJsonBody(request, schema, path),
       parse: (schema, value) => {
         const result = schema.safeParse(value);
         if (!result.success) {
@@ -69,6 +72,9 @@ function errorResponse(error: unknown, path: string, requestId: string): Respons
   }
   if (error instanceof ProblemError) {
     return problemResponse(error.problem);
+  }
+  if (error instanceof ResponseError) {
+    return error.toResponse();
   }
   logUnexpected(error, requestId);
   return problemResponse(internalErrorProblem(path));
