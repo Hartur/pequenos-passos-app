@@ -97,7 +97,24 @@ export function jsonInstant() {
   });
 }
 
-const DECIMAL_TEXT = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+/**
+ * Plain or scientific decimal text. Each alternative consumes a distinct
+ * prefix (digits, then an optional fraction), so matching is linear; the
+ * earlier `\d+\.?\d*` let two quantifiers share the same digits and
+ * backtracked quadratically on long digit runs.
+ */
+const DECIMAL_TEXT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/**
+ * Jackson's `StreamReadConstraints.DEFAULT_MAX_NUM_LEN`: longer numeric text
+ * fails to bind (`HTTP_400` in Spring). Checked before any pattern runs.
+ */
+export const MAX_DECIMAL_TEXT_LENGTH = 1000;
+
+/** Whether the text has the shape of a decimal number (no length limit; see `parseDecimal`). */
+export function isDecimalText(text: string): boolean {
+  return DECIMAL_TEXT.test(text);
+}
 
 /**
  * A decimal number. `text` is plain notation without trailing zeros, for a
@@ -117,7 +134,7 @@ export interface Decimal {
 
 /** Parses decimal text (plain or scientific) exactly, without going through a binary float. */
 export function parseDecimal(text: string): Decimal | null {
-  if (!DECIMAL_TEXT.test(text)) {
+  if (text.length > MAX_DECIMAL_TEXT_LENGTH || !isDecimalText(text)) {
     return null;
   }
   const negative = text.startsWith("-");
