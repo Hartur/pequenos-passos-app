@@ -1,0 +1,52 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--pp-scrim);
+}
+
+.content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 51;
+  display: flex;
+  width: calc(100vw - 32px);
+  max-width: 460px;
+  max-height: calc(100dvh - 32px);
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-dialog);
+  background: var(--pp-surface);
+  color: var(--pp-text);
+  transform: translate(-50%, -50%);
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 500 var(--pp-font-size-modal-title) / 1.25 var(--pp-font-title);
+  color: var(--pp-primary);
+}
+
+.description {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

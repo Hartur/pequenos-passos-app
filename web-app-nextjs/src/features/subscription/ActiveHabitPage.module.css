@@ -1,0 +1,86 @@
+.page {
+  display: flex;
+  max-width: 640px;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pp-primary);
+  font: 500 1.2rem var(--pp-font-title);
+}
+
+.header h1 {
+  margin: 0;
+}
+
+.header p {
+  margin: 8px 0 0;
+}
+
+.candidates {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-card);
+  background: var(--pp-surface);
+  cursor: pointer;
+}
+
+.candidate.selected {
+  padding: 15px;
+  border: 2px solid var(--pp-sage);
+}
+
+.candidate:has(input:focus-visible) {
+  outline: 2px solid var(--pp-focus);
+  outline-offset: 2px;
+}
+
+.candidate input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--pp-primary);
+  cursor: pointer;
+}
+
+.text {
+  min-width: 0;
+  flex: 1;
+}
+
+.name,
+.meta {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.meta {
+  color: var(--pp-text-secondary);
+  font-size: var(--pp-font-size-meta);
+}
+
+.confirm {
+  min-height: 52px;
+}

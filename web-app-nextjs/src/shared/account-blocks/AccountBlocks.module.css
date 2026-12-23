@@ -1,0 +1,190 @@
+/*
+ * Blocos das telas de conta (Mais, Assinatura e escolha do hábito), porte das classes globais
+ * `pp-panel`, `pp-notice`, `pp-status`, `pp-error` e `pp-actions` do Angular, e os botões dessas telas.
+ */
+.muted {
+  color: var(--pp-text-secondary);
+}
+
+.panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-card);
+  background: var(--pp-surface);
+}
+
+.panel h2 {
+  margin: 0;
+  font: 700 var(--pp-font-size-body) / 1.4 var(--pp-font-body);
+  color: var(--pp-text);
+}
+
+.panel p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.notice,
+.status,
+.error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--pp-radius-field);
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  background: var(--pp-notice);
+  color: var(--pp-notice-text);
+}
+
+.notice a {
+  font-weight: 700;
+}
+
+.status {
+  background: var(--pp-sage-light);
+  color: var(--pp-primary);
+}
+
+/* A região de status fica na página, vazia, para que as mensagens novas sejam anunciadas. */
+.status:empty {
+  position: absolute;
+  padding: 0;
+}
+
+.error {
+  border: 1px solid var(--pp-danger);
+  background: var(--pp-surface);
+  color: var(--pp-danger);
+}
+
+/* Botões: preenchido (ação principal), contornado (secundária) e de texto. */
+.button,
+.stroked,
+.text {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--pp-radius-button);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button {
+  background: var(--pp-primary);
+  color: var(--pp-on-primary);
+}
+
+.button:hover:enabled,
+a.button:hover {
+  background: var(--pp-primary-hover);
+}
+
+.stroked {
+  border-color: var(--pp-primary);
+  background: transparent;
+  color: var(--pp-primary);
+}
+
+.text {
+  background: transparent;
+  color: var(--pp-primary);
+}
+
+.stroked:hover:enabled,
+a.stroked:hover,
+.text:hover:enabled {
+  background: var(--pp-sage-light);
+}
+
+.danger.button {
+  background: var(--pp-danger);
+  color: var(--pp-on-danger);
+}
+
+.danger.text {
+  color: var(--pp-danger);
+}
+
+.button:disabled,
+.stroked:disabled,
+.text:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Campos de formulário das telas de conta. */
+.field {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.field label {
+  font-size: var(--pp-font-size-label);
+  font-weight: 500;
+  color: var(--pp-primary);
+}
+
+.input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--pp-border-control);
+  border-radius: var(--pp-radius-field);
+  background: var(--pp-surface);
+  color: var(--pp-text);
+  font: inherit;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--pp-danger);
+}
+
+.hint,
+.fieldError {
+  margin: 0;
+  font-size: var(--pp-font-size-meta);
+}
+
+.hint {
+  color: var(--pp-text-secondary);
+}
+
+.fieldError {
+  color: var(--pp-danger);
+}
+
+.passwordField {
+  position: relative;
+}
+
+.passwordField .input {
+  padding-right: 92px;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  bottom: 2px;
+}
