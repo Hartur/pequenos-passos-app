@@ -42,6 +42,15 @@ describe("parseServerEnv", () => {
     ]);
   });
 
+  it("requires TLS for a remote DATABASE_URL, without echoing it", () => {
+    const remote = "postgres://user:secret-password@db.abc.supabase.co:6543/postgres";
+    expect(parseServerEnv({ ...required, DATABASE_URL: remote }).DATABASE_URL).toBe(remote);
+    expect(parseServerEnv({ ...required, DATABASE_URL: `${remote}?sslmode=verify-full` }).DATABASE_URL).toContain("verify-full");
+    const error = captureError(() => parseServerEnv({ ...required, DATABASE_URL: `${remote}?sslmode=disable` }));
+    expect(error.variables).toEqual(["DATABASE_URL"]);
+    expect(error.message).not.toContain("secret-password");
+  });
+
   it("coerces the pool size", () => {
     expect(parseServerEnv({ ...required, DATABASE_POOL_MAX: "2" }).DATABASE_POOL_MAX).toBe(2);
   });
@@ -91,6 +100,34 @@ describe("parseServerEnv", () => {
     for (const value of ["javascript:alert(1)", "https://app.example.com/?next=x", "ftp://example.com"]) {
       expect(captureError(() => parseServerEnv({ ...required, WEB_BASE_URL: value })).variables).toEqual(["WEB_BASE_URL"]);
     }
+  });
+
+  it("refuses SMTP authentication without TLS, except on port 465", () => {
+    const error = captureError(() => parseServerEnv({ ...required, MAIL_PORT: "587", MAIL_SMTP_AUTH: "true" }));
+    expect(error.variables).toEqual(["MAIL_SMTP_STARTTLS"]);
+    expect(error.message).toContain("MAIL_SMTP_AUTH=true");
+    expect(parseServerEnv({ ...required, MAIL_PORT: "465", MAIL_SMTP_AUTH: "true" }).MAIL_SMTP_AUTH).toBe(true);
+    expect(parseServerEnv({ ...required, MAIL_SMTP_STARTTLS: "false" }).MAIL_SMTP_AUTH).toBe(false);
+  });
+
+  it("requires an https WEB_BASE_URL on Vercel and defaults to localhost elsewhere", () => {
+    for (const vercel of [{ VERCEL_ENV: "production" }, { VERCEL_ENV: "preview" }]) {
+      const missing = captureError(() => parseServerEnv({ ...required, ...vercel }));
+      expect(missing.variables).toEqual(["WEB_BASE_URL"]);
+      expect(missing.message).toContain("obrigatória na Vercel");
+      expect(captureError(() => parseServerEnv({ ...required, ...vercel, WEB_BASE_URL: "http://app.example.com" })).variables).toEqual([
+        "WEB_BASE_URL",
+      ]);
+      expect(parseServerEnv({ ...required, ...vercel, WEB_BASE_URL: "https://app.example.com/" }).WEB_BASE_URL).toBe(
+        "https://app.example.com",
+      );
+    }
+    expect(parseServerEnv(required).WEB_BASE_URL).toBe("http://localhost:3000");
+    // `vercel dev` and `vercel env pull` set VERCEL_ENV=development on a local machine.
+    expect(captureError(() => parseServerEnv({ ...required, VERCEL_ENV: "development" })).variables).toEqual(["WEB_BASE_URL"]);
+    expect(parseServerEnv({ ...required, VERCEL_ENV: "development", WEB_BASE_URL: "http://localhost:3000" }).WEB_BASE_URL).toBe(
+      "http://localhost:3000",
+    );
   });
 
   it("parses the mail settings and rejects line breaks in the sender", () => {

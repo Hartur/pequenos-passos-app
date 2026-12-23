@@ -2,6 +2,7 @@ import "server-only";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { getServerEnv } from "@/server/env";
+import { enforceDatabaseTls } from "./tls";
 import * as relations from "./relations";
 import * as schema from "./schema";
 
@@ -19,9 +20,17 @@ export interface DatabaseOptions {
  * `prepare: false` keeps the client compatible with the Supabase pooler in
  * transaction mode, which does not support prepared statements. Values are
  * still sent as bind parameters, so queries stay parameterized.
+ *
+ * A remote host always uses TLS (`enforceDatabaseTls`): `sslmode=require` is
+ * added when the URL has no `sslmode`, and a mode that may fall back to plain
+ * text is refused. Local hosts (tests, compose.yaml) are left as they are.
  */
 export function createDatabase(url: string, options: DatabaseOptions = {}) {
-  const client = postgres(url, {
+  const tls = enforceDatabaseTls(url);
+  if (!tls.ok) {
+    throw new Error(`Conexão com o banco recusada: ${tls.reason}.`);
+  }
+  const client = postgres(tls.url, {
     prepare: false,
     max: options.max ?? 5,
     connection: { application_name: "pequenos-passos-next" },

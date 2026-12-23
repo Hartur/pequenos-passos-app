@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { DEFAULT_SUBSCRIPTION_PERIOD, parseSubscriptionPeriod } from "@/domain/subscription/subscription-period-policy";
 import { parseDuration } from "@/domain/time/duration";
+import { enforceDatabaseTls } from "@/server/db/tls";
 
 const postgresUrl = z
   .string()
@@ -13,7 +14,8 @@ const postgresUrl = z
     } catch {
       return false;
     }
-  }, "deve ser uma URL postgres:// ou postgresql://");
+  }, "deve ser uma URL postgres:// ou postgresql://")
+  .refine((value) => enforceDatabaseTls(value).ok, "um host remoto exige TLS (sslmode ausente, require ou verify-full)");
 
 const STANDARD_BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}(?:==)?|[A-Za-z0-9+/]{3}=?)?$/;
 
@@ -91,13 +93,27 @@ const springDuration = (defaultValue: string) =>
       return millis;
     });
 
+/** Default of WEB_BASE_URL outside Vercel: the local `next dev` server. */
+const LOCAL_WEB_BASE_URL = "http://localhost:3000";
+
+/** Vercel deployments; `development` is `vercel dev` or `vercel env pull` on a local machine. */
+function isDeployedVercelEnv(value: string | undefined): boolean {
+  return value === "production" || value === "preview";
+}
+
+/** SMTP over implicit TLS (SMTPS): the connection is encrypted from the start. */
+export const SMTPS_PORT = 465;
+
 const serverEnvSchema = z.object({
   DATABASE_URL: postgresUrl,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
   SECURITY_JWT_SECRET: jwtSecret,
   /** `false` only for local HTTP without a secure context; production always uses `true`. */
   SECURE_COOKIES: booleanFlag(true),
-  WEB_BASE_URL: webBaseUrl.default("http://localhost:3000"),
+  /** Required on Vercel; the localhost default is only for local development and tests. */
+  WEB_BASE_URL: webBaseUrl.optional(),
+  /** Set by Vercel (`production`, `preview`, `development`) in its builds and functions. */
+  VERCEL_ENV: z.string().optional(),
   MAIL_HOST: singleLine.default("localhost"),
   MAIL_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
   MAIL_USERNAME: singleLine.optional(),
@@ -117,7 +133,18 @@ const serverEnvSchema = z.object({
 }).refine((env) => env.DATA_EXPORT_RECOVERY_FAIL_AFTER > env.DATA_EXPORT_RECOVERY_STALE_AFTER, {
   path: ["DATA_EXPORT_RECOVERY_FAIL_AFTER"],
   message: "deve ser maior que DATA_EXPORT_RECOVERY_STALE_AFTER",
-});
+}).refine((env) => !env.MAIL_SMTP_AUTH || env.MAIL_SMTP_STARTTLS || env.MAIL_PORT === SMTPS_PORT, {
+  // Credentials never travel in plain text: STARTTLS required, or implicit TLS on port 465.
+  path: ["MAIL_SMTP_STARTTLS"],
+  message: "deve ser true quando MAIL_SMTP_AUTH=true, salvo na porta 465 (TLS implícito)",
+}).refine((env) => env.VERCEL_ENV === undefined || env.WEB_BASE_URL !== undefined, {
+  // On Vercel, e-mail links must point to the deployed domain, never to the local default.
+  path: ["WEB_BASE_URL"],
+  message: "é obrigatória na Vercel (VERCEL_ENV definida)",
+}).refine((env) => !isDeployedVercelEnv(env.VERCEL_ENV) || env.WEB_BASE_URL === undefined || env.WEB_BASE_URL.startsWith("https://"), {
+  path: ["WEB_BASE_URL"],
+  message: "deve usar https:// nos deploys da Vercel (production e preview)",
+}).transform((env) => ({ ...env, WEB_BASE_URL: env.WEB_BASE_URL ?? LOCAL_WEB_BASE_URL }));
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
@@ -143,7 +170,9 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
   const variables = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
   const details = result.error.issues.map((issue) => {
     const name = String(issue.path[0]);
-    return source[name] === undefined || source[name] === "" ? `${name} (ausente)` : `${name} (${issue.message})`;
+    // Cross-variable rules (custom issues) explain themselves even when the variable is absent.
+    const missing = (source[name] === undefined || source[name] === "") && issue.code !== "custom";
+    return missing ? `${name} (ausente)` : `${name} (${issue.message})`;
   });
   throw new InvalidEnvironmentError(variables, details);
 }
