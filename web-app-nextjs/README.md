@@ -60,7 +60,7 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 | `WEB_BASE_URL` | base dos links dos e-mails (`/confirmar-email` e `/redefinir-senha`), URL `http(s)` sem query nem fragmento; padrão `http://localhost:3000`. No deploy, o domínio público da aplicação. |
 | `MAIL_HOST`, `MAIL_PORT` | servidor SMTP; padrão `localhost:1025` (o MailHog do `compose.yaml`, com a interface em http://localhost:8025). |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH` | credenciais SMTP, usadas só com `MAIL_SMTP_AUTH=true` (padrão `false`). |
-| `MAIL_SMTP_STARTTLS` | `true` exige STARTTLS (padrão `false`, para o MailHog). No deploy, use `true` com a porta 587. |
+| `MAIL_SMTP_STARTTLS` | `true` exige STARTTLS (padrão `false`, para o MailHog). No deploy, use `true` com a porta 587. Diferente do Spring, em que `starttls.enable` só tenta o STARTTLS, aqui um servidor sem STARTTLS faz o envio falhar. Com `MAIL_SMTP_AUTH=true`, é obrigatória, salvo com `MAIL_PORT=465`, que usa TLS implícito; sem nenhum dos dois, a validação do ambiente recusa a configuração, para que as credenciais nunca trafeguem em texto puro. |
 | `MAIL_FROM` | remetente dos e-mails; padrão `no-reply@pequenos-passos.app`. |
 | `DATA_EXPORT_RECOVERY_STALE_AFTER` | exportações de dados pendentes há mais que isso são geradas de novo pela recuperação; padrão `10m` (como `data-export.recovery.stale-after` do Spring; aceita `30s`, `10m`, `1h`, `PT10M`). |
 | `DATA_EXPORT_RECOVERY_FAIL_AFTER` | exportações pendentes há mais que isso são marcadas como `FAILED`; padrão `1h`. Deve ser maior que `DATA_EXPORT_RECOVERY_STALE_AFTER`. |

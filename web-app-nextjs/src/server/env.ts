@@ -93,6 +93,9 @@ const springDuration = (defaultValue: string) =>
       return millis;
     });
 
+/** SMTP over implicit TLS (SMTPS): the connection is encrypted from the start. */
+export const SMTPS_PORT = 465;
+
 const serverEnvSchema = z.object({
   DATABASE_URL: postgresUrl,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
@@ -119,6 +122,10 @@ const serverEnvSchema = z.object({
 }).refine((env) => env.DATA_EXPORT_RECOVERY_FAIL_AFTER > env.DATA_EXPORT_RECOVERY_STALE_AFTER, {
   path: ["DATA_EXPORT_RECOVERY_FAIL_AFTER"],
   message: "deve ser maior que DATA_EXPORT_RECOVERY_STALE_AFTER",
+}).refine((env) => !env.MAIL_SMTP_AUTH || env.MAIL_SMTP_STARTTLS || env.MAIL_PORT === SMTPS_PORT, {
+  // Credentials never travel in plain text: STARTTLS required, or implicit TLS on port 465.
+  path: ["MAIL_SMTP_STARTTLS"],
+  message: "deve ser true quando MAIL_SMTP_AUTH=true, salvo na porta 465 (TLS implícito)",
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -145,7 +152,9 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
   const variables = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
   const details = result.error.issues.map((issue) => {
     const name = String(issue.path[0]);
-    return source[name] === undefined || source[name] === "" ? `${name} (ausente)` : `${name} (${issue.message})`;
+    // Cross-variable rules (custom issues) explain themselves even when the variable is absent.
+    const missing = (source[name] === undefined || source[name] === "") && issue.code !== "custom";
+    return missing ? `${name} (ausente)` : `${name} (${issue.message})`;
   });
   throw new InvalidEnvironmentError(variables, details);
 }

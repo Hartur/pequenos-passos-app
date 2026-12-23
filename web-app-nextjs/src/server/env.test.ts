@@ -102,6 +102,14 @@ describe("parseServerEnv", () => {
     }
   });
 
+  it("refuses SMTP authentication without TLS, except on port 465", () => {
+    const error = captureError(() => parseServerEnv({ ...required, MAIL_PORT: "587", MAIL_SMTP_AUTH: "true" }));
+    expect(error.variables).toEqual(["MAIL_SMTP_STARTTLS"]);
+    expect(error.message).toContain("MAIL_SMTP_AUTH=true");
+    expect(parseServerEnv({ ...required, MAIL_PORT: "465", MAIL_SMTP_AUTH: "true" }).MAIL_SMTP_AUTH).toBe(true);
+    expect(parseServerEnv({ ...required, MAIL_SMTP_STARTTLS: "false" }).MAIL_SMTP_AUTH).toBe(false);
+  });
+
   it("parses the mail settings and rejects line breaks in the sender", () => {
     const env = parseServerEnv({ ...required, MAIL_PORT: "587", MAIL_SMTP_AUTH: "true", MAIL_SMTP_STARTTLS: "true" });
 
