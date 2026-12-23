@@ -1,0 +1,126 @@
+.chart {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.plot {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+}
+
+.plot text {
+  fill: var(--pp-text-secondary);
+  font-size: 12px;
+}
+
+.baseline {
+  stroke: var(--pp-border-control);
+}
+
+.nothing {
+  fill: var(--pp-border-inactive);
+}
+
+/* O contorno escuro dá 3:1 sobre a superfície onde o preenchimento não dá. */
+.segment {
+  stroke-width: 1;
+}
+
+.done {
+  fill: var(--pp-done);
+}
+
+.partial {
+  stroke: var(--pp-partial-text);
+}
+
+.not-done {
+  stroke: var(--pp-not-done);
+}
+
+.none {
+  fill: var(--pp-surface);
+  stroke: var(--pp-not-done);
+  stroke-dasharray: 3 2;
+}
+
+.partialBase {
+  fill: var(--pp-partial);
+}
+
+.partialMark {
+  fill: var(--pp-partial-text);
+}
+
+.notDoneBase {
+  fill: var(--pp-surface-secondary);
+}
+
+.notDoneMark {
+  fill: var(--pp-text-secondary);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--pp-text-label);
+  font-size: var(--pp-font-size-meta);
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  flex-shrink: 0;
+}
+
+.details summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--pp-primary);
+  font-size: var(--pp-font-size-label);
+  cursor: pointer;
+}
+
+.tableScroll {
+  max-height: 320px;
+  overflow: auto;
+  padding-right: 12px;
+}
+
+.tableScroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pp-font-size-meta);
+}
+
+.tableScroll th,
+.tableScroll td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--pp-surface-secondary);
+  text-align: right;
+}
+
+.tableScroll th:first-child {
+  text-align: left;
+}
+
+@media (max-width: 599.98px) {
+  .tableScroll th,
+  .tableScroll td {
+    font-size: 0.75rem;
+  }
+}

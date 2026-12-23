@@ -1,0 +1,12 @@
+.notice {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--pp-radius-field);
+  background: var(--pp-notice);
+  color: var(--pp-notice-text);
+  font-size: var(--pp-font-size-label);
+}
+
+.notice[hidden] {
+  display: none;
+}
