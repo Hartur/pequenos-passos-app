@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/client/api/api-error";
 import { useApi } from "@/client/auth/AppProviders";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { RedirectIfSignedIn } from "@/client/auth/RedirectIfSignedIn";
 import { BackToLogin } from "./BackToLogin";
 import { setHandoffEmail } from "./email-handoff";
@@ -20,6 +21,13 @@ export function PasswordResetRequestForm() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  // A tela fica guardada oculta ao sair dela: ao voltar, o pedido pode ser feito de novo.
+  useResetOnHide(() => {
+    setTouched(false);
+    setBusy(false);
+    setSent(false);
+    setError("");
+  });
 
   const emailInvalid = !isValidEmail(email);
   const showEmailError = touched && emailInvalid;

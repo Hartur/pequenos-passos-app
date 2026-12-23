@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/client/api/api-error";
 import { useApi } from "@/client/auth/AppProviders";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { BackToLogin } from "./BackToLogin";
 import { fieldErrorProps } from "./field";
 import { useInitialAccessCodeValues } from "./initial-values";
@@ -26,6 +27,16 @@ export function EmailConfirmationForm() {
   const [attempted, setAttempted] = useState(false);
   // O reenvio só depende do e-mail, então só ele é validado nesse caso.
   const [resendAttempted, setResendAttempted] = useState(false);
+  // A tela fica guardada oculta ao sair dela: ao voltar, não traz um envio preso nem o resultado anterior.
+  useResetOnHide(() => {
+    setBusy(false);
+    setResending(false);
+    setDone(false);
+    setError("");
+    setResendMessage("");
+    setAttempted(false);
+    setResendAttempted(false);
+  });
 
   const emailInvalid = !isValidEmail(email);
   const codeInvalid = !isValidAccessCode(code);

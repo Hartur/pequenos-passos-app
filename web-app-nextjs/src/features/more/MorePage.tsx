@@ -122,7 +122,7 @@ export function MorePage() {
   }
 
   async function logout(): Promise<void> {
-    // `logout` encerra a sessão mesmo quando a API falha; a guarda leva ao login.
+    // `logout` encerra a sessão mesmo quando a API falha; a guarda leva ao login com uma carga completa.
     try {
       await api.logout();
     } catch {

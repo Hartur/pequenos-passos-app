@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Hideable, leaveAndReturn } from "@/client/testing/activity";
 import { jsonResponse, renderWithApi, type RecordedRequest } from "@/client/testing/fake-api";
 import { navigation } from "@/client/testing/navigation-mock";
 import { TERMS_VERSION } from "@/features/legal/terms-version";
@@ -15,7 +16,7 @@ vi.mock("next/navigation", async () => (await import("@/client/testing/navigatio
 vi.mock("next/link", async () => (await import("@/client/testing/navigation-mock")).linkModule);
 
 /** Sem sessão: o refresh do cookie falha; os demais pedidos seguem `respond`. */
-function withoutSession(respond: (request: RecordedRequest) => Response = () => jsonResponse(204)) {
+function withoutSession(respond: (request: RecordedRequest) => Response | Promise<Response> = () => jsonResponse(204)) {
   return (request: RecordedRequest) => (request.url.endsWith("/auth/refresh") ? jsonResponse(401, { code: "UNAUTHORIZED" }) : respond(request));
 }
 
@@ -310,5 +311,111 @@ describe("PasswordResetForm", () => {
     await submit("Redefinir senha");
     expect(screen.getByRole("alert").textContent).toContain("Solicite uma nova recuperação");
     expect(screen.getByRole("link", { name: "Solicitar novo código" }).getAttribute("href")).toBe("/recuperar-senha");
+  });
+});
+
+/**
+ * Com o `cacheComponents`, o App Router oculta as rotas visitadas num `<Activity>` em vez de desmontá-las:
+ * ao voltar, a tela reaparece com o estado de antes. Nas telas de acesso, isso não pode deixar o botão
+ * preso em "enviando", a senha nos campos nem o resultado de um envio anterior (B9).
+ */
+describe("access screens when the route is hidden and shown again", () => {
+  const pending = () => new Promise<Response>(() => {});
+  const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+
+  it("Entrar does not stay stuck in 'Entrando…' nor keep the password, but keeps the e-mail", async () => {
+    navigation.reset("/entrar");
+    renderWithApi(
+      <Hideable>
+        <LoginForm />
+      </Hideable>,
+      withoutSession(pending),
+    );
+    type("E-mail", "pessoa@example.com");
+    type("Senha", "SufficientPass123");
+    await submit("Entrar");
+    expect((screen.getByRole("button", { name: "Entrando…" }) as HTMLButtonElement).disabled).toBe(true);
+
+    leaveAndReturn();
+
+    expect((screen.getByRole("button", { name: "Entrar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(value("Senha")).toBe("");
+    expect(value("E-mail")).toBe("pessoa@example.com");
+  });
+
+  it("Cadastro forgets the password and the previous submission", async () => {
+    navigation.reset("/cadastro");
+    renderWithApi(
+      <Hideable>
+        <RegisterForm />
+      </Hideable>,
+      withoutSession(),
+    );
+    type("Como podemos chamar você?", "Pessoa");
+    type("E-mail", "pessoa@example.com");
+    type("Senha (mínimo de 12 caracteres)", "SufficientPass123");
+    fireEvent.click(screen.getByRole("checkbox"));
+    await submit("Criar conta");
+    expect(screen.getByRole("link", { name: "Confirmar e-mail" })).toBeTruthy();
+
+    leaveAndReturn();
+
+    expect(screen.queryByRole("link", { name: "Confirmar e-mail" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Criar conta" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(value("Senha (mínimo de 12 caracteres)")).toBe("");
+    expect(value("E-mail")).toBe("pessoa@example.com");
+  });
+
+  it("Recuperar senha offers the form again instead of the previous confirmation", async () => {
+    navigation.reset("/recuperar-senha");
+    renderWithApi(
+      <Hideable>
+        <PasswordResetRequestForm />
+      </Hideable>,
+      withoutSession(),
+    );
+    type("E-mail", "pessoa@example.com");
+    await submit("Enviar código");
+    expect(screen.getByRole("link", { name: "Já tenho o código" })).toBeTruthy();
+
+    leaveAndReturn();
+
+    expect((screen.getByRole("button", { name: "Enviar código" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(value("E-mail")).toBe("pessoa@example.com");
+  });
+
+  it("Confirmar e-mail does not stay stuck while confirming", async () => {
+    navigation.reset("/confirmar-email", "?email=pessoa%40example.com&code=01234");
+    renderWithApi(
+      <Hideable>
+        <EmailConfirmationForm />
+      </Hideable>,
+      pending,
+    );
+    await submit("Confirmar e-mail");
+    expect(screen.queryByRole("button", { name: "Confirmar e-mail" })).toBeNull();
+
+    leaveAndReturn();
+
+    expect((screen.getByRole("button", { name: "Confirmar e-mail" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("Redefinir senha forgets the new password and the previous result", async () => {
+    navigation.reset("/redefinir-senha", "?email=pessoa%40example.com&code=01234");
+    renderWithApi(
+      <Hideable>
+        <PasswordResetForm />
+      </Hideable>,
+    );
+    type("Nova senha (mínimo de 12 caracteres)", "SufficientPass123");
+    type("Confirme a nova senha", "SufficientPass123");
+    await submit("Redefinir senha");
+    expect(screen.queryByRole("button", { name: "Redefinir senha" })).toBeNull();
+
+    leaveAndReturn();
+
+    expect((screen.getByRole("button", { name: "Redefinir senha" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(value("Nova senha (mínimo de 12 caracteres)")).toBe("");
+    expect(value("Confirme a nova senha")).toBe("");
   });
 });

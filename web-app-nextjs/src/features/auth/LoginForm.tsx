@@ -6,6 +6,7 @@ import { errorMessage, isApiError } from "@/client/api/api-error";
 import { useApi } from "@/client/auth/AppProviders";
 import { RedirectIfSignedIn } from "@/client/auth/RedirectIfSignedIn";
 import { PasswordToggle } from "@/shared/password-toggle/PasswordToggle";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { setHandoffEmail } from "./email-handoff";
 import { fieldErrorProps } from "./field";
 import { isValidEmail } from "./validation";
@@ -22,6 +23,15 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [emailNotConfirmed, setEmailNotConfirmed] = useState(false);
+  // Ao sair da tela (inclusive depois de entrar), o App Router a guarda oculta: nada de senha nem envio preso.
+  useResetOnHide(() => {
+    setPassword("");
+    setPasswordVisible(false);
+    setAttempted(false);
+    setBusy(false);
+    setError("");
+    setEmailNotConfirmed(false);
+  });
 
   const emailInvalid = !isValidEmail(email);
   const passwordInvalid = password.length === 0;
