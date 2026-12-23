@@ -115,7 +115,7 @@ export function SubscriptionPage() {
     }
   }
 
-  // Valores lidos no clique de "Assinar", antes da confirmação, como no Angular.
+  // Estado anterior à assinatura, guardado ao confirmar (antes do pedido), para decidir o que mostrar depois.
   const beforeSubscribe = useRef({ wasPending: false, hadHidden: false });
 
   function subscribed(): void {
