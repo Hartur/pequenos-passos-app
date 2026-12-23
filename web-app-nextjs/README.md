@@ -123,6 +123,16 @@ Cada item (assinatura ou conta) roda na própria transação; uma falha vai para
 curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/maintenance
 ```
 
+## Diferenças em relação ao Spring
+
+A coleção Bruno de [requests/](../requests/README.md) roda contra os dois servidores com o mesmo resultado (status, `code` e corpo, ignorando ids e horários), exceto nos pontos abaixo, que são deliberados ou ainda não portados:
+
+- **Sincronização:** `GET` e `POST /api/v1/sync/changes` ainda não existem (fase F6, decisão D2 do plano) e respondem `404` `HTTP_404`.
+- **Saúde:** `/actuator/health` responde só `{"status":"UP"}`, sem a lista `groups` (`liveness`, `readiness`) do Spring, e não há `/actuator/health/liveness` nem `/readiness`. Outros métodos nessa rota recebem o `405` sem corpo do próprio Next.js, e outros caminhos em `/actuator/` recebem a página 404; no Spring, ambos respondem `401`, porque exigem autenticação.
+- **`OPTIONS`:** o Next.js responde `204` com `Allow` listando todos os métodos, inclusive para rotas protegidas; o Spring responde `200` com os métodos reais nas rotas públicas e `401` nas protegidas. Como web e API ficam na mesma origem, não há CORS: o Next.js não lê `CORS_ALLOWED_ORIGINS`.
+- **Horários:** o Spring devolve, na resposta de `POST /me/subscription`, os instantes com nanossegundos (`.876030390Z`) e, nas consultas seguintes, com microssegundos, a precisão do banco. O Next.js usa microssegundos sempre.
+- **Documentação OpenAPI:** `/api/v1/docs` e `/api/v1/api-docs` (springdoc) não foram portados; a referência continua sendo a do Spring.
+
 ## Segurança
 
 Os cabeçalhos de segurança ficam no `next.config.ts`: CSP restritiva (estática, com `'unsafe-inline'` em `script-src`, porque nonces não funcionam com o pré-renderizado do Cache Components), `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`, `X-Frame-Options`, HSTS e `Permissions-Policy`. O cabeçalho `X-Powered-By` é desativado. As demais regras estão na [seção 7 do plano](docs/plano.md#7-segurança-vale-para-todas-as-fases).
