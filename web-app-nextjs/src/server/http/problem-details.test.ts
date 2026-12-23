@@ -23,11 +23,10 @@ describe("problemDetails", () => {
 
     expect(JSON.stringify(problem)).toBe(
       JSON.stringify({
-        type: "about:blank",
-        title: "Não foi possível concluir a solicitação.",
-        status: 409,
         detail: "Limite atingido.",
         instance: "/api/v1/habits",
+        status: 409,
+        title: "Não foi possível concluir a solicitação.",
         code: "PLAN_LIMIT_ACTIVE_HABITS",
         limit: 1,
       }),
@@ -44,7 +43,8 @@ describe("problemDetails", () => {
       properties: { status: 200, code: "OTHER", type: "https://evil.example" },
     });
 
-    expect(problem).toMatchObject({ status: 400, code: "C", type: "about:blank" });
+    expect(problem).toMatchObject({ status: 400, code: "C" });
+    expect(problem).not.toHaveProperty("type");
   });
 });
 
@@ -53,7 +53,6 @@ describe("ApiError", () => {
     const error = new ApiError(409, "PLAN_LIMIT_DAILY_LOGS", "Limite diário atingido.", { limit: 3 });
 
     expect(error.toProblem("/api/v1/habits/1/logs/2")).toEqual({
-      type: "about:blank",
       title: "Não foi possível concluir a solicitação.",
       status: 409,
       detail: "Limite diário atingido.",
@@ -67,7 +66,6 @@ describe("ApiError", () => {
 describe("internalErrorProblem", () => {
   it("uses INTERNAL_ERROR with the fixed Spring message", () => {
     expect(internalErrorProblem("/api/v1/me")).toEqual({
-      type: "about:blank",
       title: "Erro interno.",
       status: 500,
       detail: "Ocorreu um erro interno. Tente novamente mais tarde.",
@@ -106,7 +104,6 @@ describe("validationProblem", () => {
     const problem = validationProblem(result.error, "/api/v1/auth/register");
 
     expect(problem).toEqual({
-      type: "about:blank",
       title: "Não foi possível concluir a solicitação.",
       status: 400,
       detail: "Os dados enviados são inválidos.",

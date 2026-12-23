@@ -1,16 +1,16 @@
 import type { z } from "zod";
 
 /**
- * Problem Details (RFC 9457) in the same shape the Spring API emits:
- * `type`, `title`, `status`, `detail`, `instance` (the request path), plus a
- * stable `code` and any extra properties at the top level.
+ * Problem Details (RFC 9457) in the same shape and field order the Spring API
+ * emits: `detail`, `instance` (the request path), `status`, `title`, then a
+ * stable `code` and any extra properties at the top level. Like Spring, `type`
+ * is omitted: RFC 9457 reads a missing `type` as `about:blank`.
  */
 export interface ProblemDetails {
-  type: string;
-  title: string;
-  status: number;
   detail: string;
   instance: string;
+  status: number;
+  title: string;
   code: string;
   [property: string]: unknown;
 }
@@ -44,11 +44,10 @@ export interface ProblemInit {
 
 export function problemDetails(init: ProblemInit): ProblemDetails {
   const problem: ProblemDetails = {
-    type: "about:blank",
-    title: init.title,
-    status: init.status,
     detail: init.detail,
     instance: init.instance,
+    status: init.status,
+    title: init.title,
     code: init.code,
   };
   for (const [key, value] of Object.entries(init.properties ?? {})) {
