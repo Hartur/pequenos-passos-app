@@ -1,0 +1,103 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { connection } from "next/server";
+import type { z } from "zod";
+import { ApiError } from "./api-error";
+import { internalErrorProblem, problemResponse, validationProblem } from "./problem-details";
+import { ProblemError, readJsonBody } from "./request-body";
+
+export const REQUEST_ID_HEADER = "X-Request-Id";
+
+export interface ApiContext<Params> {
+  request: Request;
+  /** Route parameters, still unvalidated: validate them with `parse`. */
+  params: Promise<Params>;
+  /** Identifier returned in `X-Request-Id` and written in the error logs. */
+  requestId: string;
+  /** Request path, used as the Problem Details `instance`. */
+  path: string;
+  /** Reads the JSON body (64 KB limit) and validates it; invalid bodies become Problem Details. */
+  readJson<T>(schema: z.ZodType<T>): Promise<T>;
+  /** Validates a value (query, route parameters...) and fails with `VALIDATION_FAILED`. */
+  parse<T>(schema: z.ZodType<T>, value: unknown): T;
+}
+
+type RouteContext<Params> = { params: Promise<Params> };
+
+/**
+ * Wraps a route handler: every response gets a fresh `X-Request-Id`, expected
+ * errors become Problem Details like the Spring API, and unexpected errors
+ * become `INTERNAL_ERROR` without stack traces or SQL in the response.
+ */
+export function apiRoute<Params = unknown>(
+  handler: (context: ApiContext<Params>) => Promise<Response>,
+) {
+  return async (request: Request, routeContext: RouteContext<Params>): Promise<Response> => {
+    // Route handlers depend on the request: never prerender them at build time.
+    await connection();
+
+    const requestId = randomUUID();
+    const path = new URL(request.url).pathname;
+    const context: ApiContext<Params> = {
+      request,
+      params: routeContext.params,
+      requestId,
+      path,
+      readJson: (schema) => readJsonBody(request, schema, path),
+      parse: (schema, value) => {
+        const result = schema.safeParse(value);
+        if (!result.success) {
+          throw new ProblemError(validationProblem(result.error, path));
+        }
+        return result.data;
+      },
+    };
+
+    let response: Response;
+    try {
+      response = await handler(context);
+    } catch (error) {
+      response = errorResponse(error, path, requestId);
+    }
+    return withRequestId(response, requestId);
+  };
+}
+
+function errorResponse(error: unknown, path: string, requestId: string): Response {
+  if (error instanceof ApiError) {
+    return problemResponse(error.toProblem(path));
+  }
+  if (error instanceof ProblemError) {
+    return problemResponse(error.problem);
+  }
+  logUnexpected(error, requestId);
+  return problemResponse(internalErrorProblem(path));
+}
+
+/**
+ * Logs the error without request bodies, headers or tokens. Database errors are
+ * reduced to their SQLSTATE and stack frames: their `message` and `detail` may
+ * quote the offending values (e-mails, for example).
+ */
+function logUnexpected(error: unknown, requestId: string): void {
+  const prefix = `[requestId=${requestId}] Unexpected error while handling request`;
+  if (!(error instanceof Error)) {
+    console.error(`${prefix}: non-error value thrown`);
+    return;
+  }
+  const sqlState = (error as { code?: unknown }).code;
+  if (typeof sqlState === "string" && "severity" in error) {
+    // PostgreSQL messages can quote input values ("invalid input syntax ... \"x\""):
+    // keep only the SQLSTATE and the stack frames.
+    const frames = (error.stack ?? "").split("\n").slice(1).join("\n");
+    console.error(`${prefix}: ${error.name} (SQLSTATE ${sqlState})\n${frames}`);
+    return;
+  }
+  console.error(`${prefix}: ${error.stack ?? `${error.name}: ${error.message}`}`);
+}
+
+function withRequestId(response: Response, requestId: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set(REQUEST_ID_HEADER, requestId);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
