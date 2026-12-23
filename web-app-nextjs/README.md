@@ -77,7 +77,7 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 
 ## Testes de integração
 
-`npm run test:integration` sobe um único contêiner `postgres:18`, aplica as migrações em ordem numérica num banco modelo e cria um banco novo por arquivo de teste a partir dele. Em hosts com SELinux (Fedora, RHEL), o Ryuk, contêiner do Testcontainers que remove os demais, precisa ser privilegiado para acessar o socket do Docker; por isso o padrão aqui é `TESTCONTAINERS_RYUK_PRIVILEGED=true`, como no Testcontainers para Java. Defina a variável como `false` para mudar.
+`npm run test:integration` sobe um único contêiner `postgres:18`, aplica as migrações em ordem numérica num banco modelo e cria um banco novo por arquivo de teste a partir dele. Em hosts com SELinux (Fedora, RHEL), o Ryuk, contêiner do Testcontainers que remove os demais, precisa ser privilegiado para acessar o socket do Docker; por isso o padrão aqui é `TESTCONTAINERS_RYUK_PRIVILEGED=true`, como no Testcontainers para Java. Defina a variável como `false` para mudar. Para testar outra versão do PostgreSQL, defina `TEST_POSTGRES_IMAGE` (por exemplo, `TEST_POSTGRES_IMAGE=postgres:17 npm run test:integration`, a versão usada pelo Supabase); as migrações e os 117 testes de integração passaram no 17 em 23/12/2026.
 
 ## Autenticação
 

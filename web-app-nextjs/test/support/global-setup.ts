@@ -23,7 +23,7 @@ export default async function setup(project: TestProject) {
   process.env.TESTCONTAINERS_RYUK_PRIVILEGED ??= "true";
   const { PostgreSqlContainer } = await import("@testcontainers/postgresql");
 
-  const container = await new PostgreSqlContainer("postgres:18").start();
+  const container = await new PostgreSqlContainer(process.env.TEST_POSTGRES_IMAGE ?? "postgres:18").start();
   const adminUrl = container.getConnectionUri();
 
   const admin = postgres(adminUrl, { prepare: false, max: 1, onnotice: () => {} });
