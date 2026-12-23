@@ -8,7 +8,7 @@ import { useApi } from "@/client/auth/AppProviders";
 import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { dateKey } from "@/shared/records/record-state";
 import { useReloadTriggers } from "@/shared/reload-triggers";
-import { buildRecords, reportStart, type Period } from "./records-data";
+import { buildRecords, chartSummary, reportStart, type Period } from "./records-data";
 import { RecordsChart } from "./RecordsChart";
 import styles from "./RecordsPage.module.css";
 import { RecordsRecent } from "./RecordsRecent";
@@ -95,9 +95,7 @@ export function RecordsPage() {
     const view = buildRecords(snapshot.habits, snapshot.report, snapshot.period, snapshot.today, selected);
     const name = habits.find((habit) => habit.id === selected)?.name ?? "Todos os hábitos";
     const unit = snapshot.period === "year" ? "Mês" : "Dia";
-    const summary =
-      `${name}, ${view.range}: ${view.counts.done} concluídos, ${view.counts.partial} parciais, ` +
-      `${view.counts["not-done"]} não realizados, ${view.counts.none} sem registro`;
+    const summary = chartSummary(name, view.range, view.counts);
     content = { ...view, unit, summary, title: `${name} · por ${unit.toLowerCase()}`, period: snapshot.period };
   }
 
