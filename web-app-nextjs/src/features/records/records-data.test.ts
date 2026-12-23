@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Habit, HabitReport } from "@/client/api/habit-models";
 import { dateKey } from "@/shared/records/record-state";
-import { buildRecords, reportStart } from "./records-data";
+import { buildRecords, chartSummary, reportStart } from "./records-data";
 
 type Statuses = HabitReport["days"][number]["statuses"];
 
@@ -91,5 +91,14 @@ describe("records data", () => {
     expect(reportStart("month", TODAY)).toBe("2026-12-01");
     expect(reportStart("year", TODAY)).toBe("2026-01-01");
     expect(reportStart("year", "2026-01-02")).toBe("2025-12-27");
+  });
+
+  it("writes the chart summary in singular when a count is one", () => {
+    expect(chartSummary("Ler livro", "Dezembro de 2026", { done: 1, partial: 1, "not-done": 1, none: 1 })).toBe(
+      "Ler livro, Dezembro de 2026: 1 concluído, 1 parcial, 1 não realizado, 1 sem registro",
+    );
+    expect(chartSummary("Todos os hábitos", "Dezembro de 2026", { done: 4, partial: 0, "not-done": 2, none: 11 })).toBe(
+      "Todos os hábitos, Dezembro de 2026: 4 concluídos, 0 parciais, 2 não realizados, 11 sem registro",
+    );
   });
 });

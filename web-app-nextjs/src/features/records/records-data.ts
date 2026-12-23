@@ -139,6 +139,17 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** Texto do gráfico para leitores de tela, com singular quando o total é 1. */
+export function chartSummary(name: string, range: string, counts: Counts): string {
+  const parts = [
+    plural(counts.done, "concluído", "concluídos"),
+    plural(counts.partial, "parcial", "parciais"),
+    plural(counts["not-done"], "não realizado", "não realizados"),
+    `${counts.none} sem registro`,
+  ];
+  return `${name}, ${range}: ${parts.join(", ")}`;
+}
+
 function recentDay(date: string, index: number, habits: Map<string, Entry>[], single: boolean): RecentDay {
   const label = index === 0 ? "Hoje" : index === 1 ? "Ontem" : capitalize(format(date, { weekday: "long", day: "numeric", month: "numeric" }));
   const entries = habits.flatMap((habit) => habit.get(date) ?? []);
