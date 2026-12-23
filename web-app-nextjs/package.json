@@ -10,7 +10,8 @@
     "test": "vitest run --project unit",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
     "db:pull": "drizzle-kit pull && node scripts/db-pull-copy.mjs",
-    "test:integration": "vitest run --project integration"
+    "test:integration": "vitest run --project integration",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

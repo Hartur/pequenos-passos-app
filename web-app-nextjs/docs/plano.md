@@ -87,8 +87,9 @@ As regras ficam em `domain/` e `server/services/`, nunca em route handlers nem e
 |---|---|
 | F0 | concluída (mesclada em `main`) |
 | F7 | concluída: [migracao-infraestrutura.md](migracao-infraestrutura.md) |
-| F1, F2 | em andamento |
-| F3, F4, F5, F6 | pendente |
+| F1 | concluída |
+| F2, F5a | em andamento |
+| F3, F4, F5b, F6 | pendente |
 
 | Fase | Entrega | Depende de | Paralela a |
 |---|---|---|---|
@@ -120,7 +121,7 @@ Resultado: `web-app-nextjs/docs/migracao-infraestrutura.md`, com o passo a passo
 
 - **Banco:** toda consulta passa pelo Drizzle ou pelo template `sql` do postgres.js, que parametrizam os valores. É proibido montar SQL concatenando texto vindo da requisição; `sql.raw`, `sql.unsafe` e afins só com textos fixos do código (por exemplo, os arquivos de migração nos testes). Ordenação e filtros dinâmicos usam listas fechadas de colunas.
 - **Paridade de erros:** como o Spring, um campo com tipo JSON errado (texto no lugar de número, por exemplo) responde `400` `HTTP_400`; só a quebra de uma regra (tamanho, formato, faixa) responde `VALIDATION_FAILED`. Métodos não suportados respondem Problem Details `HTTP_405`.
-- **Entrada:** todo corpo, query string, parâmetro de rota e cabeçalho usado é validado com Zod antes de chegar ao serviço: UUIDs, datas, fusos (contra a lista do `Intl`), tamanhos de texto da especificação da API e enums. O limite de 64 KB do corpo é aplicado antes de interpretar o JSON.
+- **Entrada:** todo corpo, query string, parâmetro de rota e cabeçalho usado é validado com Zod antes de chegar ao serviço: UUIDs, datas, fusos (com `parseZoneId` de `src/domain/time`, que reproduz os ids aceitos pelo Java), tamanhos de texto da especificação da API e enums. O limite de 64 KB do corpo é aplicado antes de interpretar o JSON.
 - **Autorização:** toda consulta é filtrada pela conta autenticada; nenhum endpoint aceita o dono como parâmetro. Testes de integração provam o isolamento entre contas.
 - **Redirecionamentos e URLs:** o retorno após o login só aceita caminhos internos (começam com `/` e não com `//` nem `/\`). Links de e-mail são montados só a partir de `WEB_BASE_URL`, com `URLSearchParams`.
 - **Interface:** nada de `dangerouslySetInnerHTML`; textos do usuário são sempre renderizados como texto. CSP restritiva, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'` e HSTS no `next.config`.
