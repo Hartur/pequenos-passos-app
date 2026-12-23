@@ -65,7 +65,9 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 | `DATA_EXPORT_RECOVERY_STALE_AFTER` | exportações de dados pendentes há mais que isso são geradas de novo pela recuperação; padrão `10m` (como `data-export.recovery.stale-after` do Spring; aceita `30s`, `10m`, `1h`, `PT10M`). |
 | `DATA_EXPORT_RECOVERY_FAIL_AFTER` | exportações pendentes há mais que isso são marcadas como `FAILED`; padrão `1h`. Deve ser maior que `DATA_EXPORT_RECOVERY_STALE_AFTER`. |
 
-As demais variáveis previstas (seção 8 do plano: `CRON_SECRET`, `SUBSCRIPTION_PERIOD` e outras) entram junto com as fases que as usam.
+| `SUBSCRIPTION_PERIOD` | duração de um período do premium; padrão `30d` (como `subscription.period` do Spring; aceita `5m`, `1h`, `PT5M`). Encurte só para testar o fim do premium. |
+| `SYNC_TOMBSTONE_RETENTION` | por quanto tempo as marcações de remoção da sincronização são guardadas; padrão `P90D`. |
+| `CRON_SECRET` | segredo das rotas `/api/cron/*`, que a Vercel envia em `Authorization: Bearer ...`; só letras e números, 32 ou mais (`openssl rand -hex 32`). Sem ele, as rotas recusam toda chamada com `401`. |
 
 ## Banco e pooler do Supabase
 
@@ -102,6 +104,25 @@ Sem threads em segundo plano, a solicitação responde `202` e gera o arquivo em
 - `cleanupExpiredExports(now)`: remove as solicitações expiradas (7 dias) e os arquivos.
 
 A geração cabe com folga na duração máxima de função da Vercel (300 s no Hobby) para o volume de testes.
+
+## Assinatura, escolha do hábito e tarefas agendadas
+
+`/me/subscription` (assinar, `/cancel`, `/resume`) e `/me/active-habit` seguem o contrato do Spring (seções 7 e 8 da especificação da API). O pagamento passa pela interface `PaymentGateway` (`src/server/payment/`), cuja única implementação, `SimulatedPaymentGateway`, aprova tudo com o provedor `simulated` sem contatar nenhum serviço. As transições de hábitos no fim e na volta do premium ficam em `src/server/services/plan-downgrade.ts`; ao contrário dos endpoints de hábitos, essas consultas incluem os hábitos ocultados.
+
+A Vercel não roda tarefas em segundo plano: as tarefas agendadas do Spring viraram duas rotas chamadas pelo cron da Vercel com `GET`, ambas protegidas por `CRON_SECRET` (comparação em tempo constante) e idempotentes, porque a Vercel pode pular ou repetir uma chamada:
+
+| Rota | Tarefas (em `src/server/cron/cron-tasks.ts`) |
+|---|---|
+| `/api/cron/subscriptions` | renova as assinaturas vencidas não canceladas e expira as canceladas, mudando a conta para o gratuito |
+| `/api/cron/maintenance` | remove os hábitos ocultados com a data de remoção vencida, apaga as marcações de sincronização antigas, recupera e limpa as exportações de dados |
+
+Cada item (assinatura ou conta) roda na própria transação; uma falha vai para o log só com o id técnico e não impede os demais. Cada tarefa da manutenção também roda mesmo que a anterior falhe, e a resposta traz só os nomes e as contagens (`500` se alguma falhou). Nova tarefa de manutenção entra na lista `MAINTENANCE_TASKS`.
+
+**Frequência:** fica só no [vercel.json](vercel.json) (`crons[].schedule`, em UTC), que a Vercel lê no deploy; não há variável de ambiente para isso. Hoje as duas rotas rodam uma vez por dia (6h e 7h UTC). No plano Hobby, o mínimo é uma execução por dia, com o minuto aproximado; intervalos maiores (`0 6 */2 * *`, semanal) também são aceitos. Assim, uma assinatura vencida pode demorar até o próximo ciclo para mudar de plano. O `vercel.json` também fixa as funções em `gru1` (São Paulo), perto do banco. Para rodar uma tarefa localmente:
+
+```sh
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/maintenance
+```
 
 ## Segurança
 
