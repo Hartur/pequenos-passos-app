@@ -7,7 +7,7 @@ Cada item marcado com **[autorização]** é uma ação externa (cria, altera, a
 Convenções deste documento:
 
 - `<REF>` é a referência do projeto Supabase; `<REGIAO_POOLER>` é o host do pooler mostrado no painel (por exemplo `aws-0-sa-east-1`); `<DOMINIO>` é o domínio próprio, se houver. Nenhum IP, ID de conta, e-mail ou segredo aparece aqui.
-- Os nomes `db:migrate`, `/api/cron/subscriptions`, `/api/cron/maintenance` e as variáveis de ambiente são os **previstos** no [plano](plano.md#8-variáveis-de-ambiente-previstas); a F0 ainda não estava em `main` quando este documento foi escrito. Antes de executar, confira-os com o `README.md`, o `.env.example` e o `vercel.json` da pasta.
+- Os nomes `db:migrate`, `/api/cron/subscriptions`, `/api/cron/maintenance`, `/actuator/health` e as variáveis de ambiente foram conferidos com o que foi construído (`package.json`, `src/server/env.ts`, `.env.example` e `vercel.json` da pasta) na fase de paridade. Se o código mudar, o [README](../README.md) é a referência.
 - As instruções do repositório pedem consultar as skills da AWS pelo servidor MCP da AWS; ele não carregou nesta sessão, então os fatos da AWS abaixo vêm da documentação oficial citada.
 
 ## 1. Inventário atual
@@ -92,7 +92,7 @@ As migrações não usam extensões (só `CREATE SCHEMA IF NOT EXISTS app` e tab
    ```
 
    A senha é pedida no terminal; não a coloque na linha de comando nem no histórico.
-6. Rode `npm run db:migrate -- info` (ou o equivalente da F0) e confirme que o Flyway mostra `V1` a `V14` como `Success` e nada pendente; depois `validate`.
+6. Rode `npm run db:migrate -- info` com `MIGRATION_DATABASE_URL` apontando para o Supabase (veja 4.3) e confirme que o Flyway mostra `V1` a `V14` como `Success` e nada pendente; depois `validate`.
 7. Confira contagens: `select count(*) from app.user_account; select count(*) from app.habit;` nos dois lados.
 
 Compatibilidade de versão: o dump vem do PostgreSQL 18; projetos novos do Supabase parecem usar o 17 por padrão ([changelog](https://supabase.com/changelog/46080-self-hosted-supabase-upgrading-from-pg-15-to-17-breaking-change)), o que **não confirmei numa página oficial do serviço hospedado**. Veja a versão no painel do projeto. O `pg_restore` 18 restaurando num servidor 17 costuma funcionar para um schema simples como este; se falhar por algum `SET` desconhecido, gere um dump em texto (`-Fp`), remova a linha e restaure com `psql` da imagem `postgres:18`.
@@ -145,10 +145,14 @@ Só no caminho B (ou depois do restore do caminho A, apenas para conferir):
 
 ```bash
 cd web-app-nextjs
-DATABASE_MIGRATION_URL='jdbc:postgresql://<REGIAO_POOLER>.pooler.supabase.com:5432/postgres?user=postgres.<REF>&sslmode=require' npm run db:migrate
+read -rs DB_PASSWORD   # senha do banco, digitada sem eco e fora do histórico
+MIGRATION_DATABASE_URL="postgres://postgres.<REF>:${DB_PASSWORD}@<REGIAO_POOLER>.pooler.supabase.com:5432/postgres?sslmode=require" \
+  npm run db:migrate
+npm run db:migrate -- info   # com a mesma variável
+unset DB_PASSWORD
 ```
 
-O nome da variável e a forma de passar a senha dependem do script da F0; o importante é usar a imagem `flyway/flyway` com `-schemas=app -defaultSchema=app` e as migrações de `backend-api/src/main/resources/db/migration`, para o histórico continuar compatível com o Spring. Depois, `info` deve mostrar `V1` a `V14` aplicadas. Se o plano adotar RLS sem políticas nas tabelas de `app`, aplique e teste aqui.
+`MIGRATION_DATABASE_URL` é uma URL `postgres://` (não JDBC), lida só pelo `scripts/db-migrate.mjs`; sem ela, o script usa `DATABASE_URL`, que no deploy é o pooler em modo transação, onde o Flyway não funciona. Se a senha tiver caracteres especiais (`@`, `:`, `/`, `%`), codifique-a para URL. O script converte a URL para JDBC, aceita só o parâmetro `sslmode` e passa usuário e senha ao contêiner `flyway/flyway:12.4.0` por variáveis de ambiente, nunca pela linha de comando; as migrações são as de `backend-api/src/main/resources/db/migration`, no schema `app`, e o histórico continua compatível com o Spring. Depois, `info` deve mostrar `V1` a `V14` aplicadas. Se o plano adotar RLS sem políticas nas tabelas de `app`, aplique e teste aqui.
 
 ### 4.4 Pausa e backups
 
@@ -171,24 +175,28 @@ O nome da variável e a forma de passar a senha dependem do script da F0; o impo
 
 ### 5.2 Variáveis de ambiente (Production)
 
-Lista prevista no [plano](plano.md#8-variáveis-de-ambiente-previstas). Marque as secretas como *Sensitive*. **A Vercel lê os valores no build:** mudar uma variável só vale depois de um novo deploy ([doc](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#which-cron_secret-value-vercel-sends)).
+Lista conferida com `src/server/env.ts` e o [README](../README.md#variáveis-de-ambiente). Marque as secretas como *Sensitive*. **A Vercel lê os valores no build:** mudar uma variável só vale depois de um novo deploy ([doc](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#which-cron_secret-value-vercel-sends)).
 
 | Variável | Secreta | Valor |
 |---|---|---|
 | `DATABASE_URL` | sim | Pooler em modo transação (4.2), porta 6543, `sslmode=require` |
+| `DATABASE_POOL_MAX` | não | `2` (padrão 5; cada instância de função abre o próprio pool, e o pooler do Free tem poucas conexões) |
 | `SECURITY_JWT_SECRET` | sim | `openssl rand -base64 32` (32 bytes ou mais). Novo, diferente do da AWS; só invalida os access tokens, que duram 15 minutos. |
 | `CRON_SECRET` | sim | `openssl rand -hex 32`. Só letras e números, porque vai num cabeçalho HTTP ([doc](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)). |
 | `MAIL_HOST` | não | `smtp-relay.brevo.com` |
 | `MAIL_PORT` | não | `587` |
 | `MAIL_USERNAME` | não | Login SMTP do Brevo |
 | `MAIL_PASSWORD` | sim | Chave SMTP do Brevo; gere uma nova para a Vercel e revogue a da AWS no desprovisionamento **[autorização]** |
+| `MAIL_SMTP_AUTH` | não | `true` |
+| `MAIL_SMTP_STARTTLS` | não | `true` |
 | `MAIL_FROM` | não | Remetente verificado no Brevo |
 | `WEB_BASE_URL` | não | `https://<DOMINIO>` ou o domínio de produção `*.vercel.app` (seção 6) |
 | `SUBSCRIPTION_PERIOD` | não | `30d` (encurte só para testar o fim do premium) |
-| `SYNC_TOMBSTONE_RETENTION` | não | Valor padrão do Spring, a confirmar na F6 |
-| `ADMIN_EMAILS` | não | Só se a F2 portar a documentação OpenAPI |
+| `SYNC_TOMBSTONE_RETENTION` | não | Não defina: o padrão `P90D` é o do Spring |
+| `DATA_EXPORT_RECOVERY_STALE_AFTER`, `DATA_EXPORT_RECOVERY_FAIL_AFTER` | não | Não defina: os padrões `10m` e `1h` são os do Spring |
+| `SECURE_COOKIES` | não | Não defina: o padrão `true` é o exigido no deploy |
 
-Se a F0/F2 trouxer `MAIL_SMTP_AUTH`/`MAIL_SMTP_STARTTLS` como no Spring, use `true`/`true`.
+`MIGRATION_DATABASE_URL` não entra na Vercel: só o `db:migrate`, rodado do seu computador, a usa (4.3). `ADMIN_EMAILS` não existe no Next.js, porque a documentação OpenAPI não foi portada.
 
 ### 5.3 Crons
 
@@ -209,7 +217,7 @@ Fatos ([limites](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing),
 - Hobby: **no mínimo uma vez por dia**; uma expressão mais frequente **falha o deploy**. O horário é em UTC e o disparo ocorre em qualquer minuto da hora marcada.
 - A Vercel chama com `GET` e envia `Authorization: Bearer <CRON_SECRET>`. A rota compara em tempo constante e responde 401 sem o cabeçalho certo.
 - Crons rodam só no deployment de produção, não seguem redirecionamentos (cuidado com `trailingSlash`) e não são repetidos se falharem; podem também ser perdidos ou duplicados, então as rotas precisam ser idempotentes (o `FOR UPDATE SKIP LOCKED` do plano atende).
-- Use `export const dynamic = 'force-dynamic'` nas rotas, para não servirem resposta em cache.
+- As rotas não precisam de configuração de cache: o projeto usa Cache Components (`cacheComponents: true`), com o qual `export const dynamic = 'force-dynamic'` não deve ser usado (o guia *Migrating to Cache Components* do Next.js manda removê-lo), e todo route handler passa por `apiRoute()`, que chama `connection()` (nunca é pré-renderizado) e responde com `Cache-Control: no-cache, no-store, max-age=0, must-revalidate`.
 - A Vercel marca Cron Jobs como recurso *legacy*, a ser migrado para *Schedules*. Por ora funciona; fica como risco (seção 9).
 
 ### 5.4 E-mail pelo Brevo
@@ -248,8 +256,8 @@ Cada passo só começa com o anterior conferido.
 2. **Supabase** (4.1 a 4.3). *Checkpoint:* `info` do Flyway com `V1` a `V14`.
 3. **Vercel sem domínio** (5.1 a 5.3), com `WEB_BASE_URL` provisório no domínio `*.vercel.app` de produção. *Checkpoint:* deploy verde, região `gru1` no resumo do deployment.
 4. **Testes de fumaça na URL de produção `*.vercel.app`** (não na URL de preview, que a *Deployment Protection* do Hobby pode bloquear, [plano Hobby](https://vercel.com/docs/plans/hobby)):
-   - Saúde: o Spring expõe `/actuator/health` (usado por `requests/Health.bru`), mas o plano não prevê essa rota no Next.js. Ou a F0 cria uma rota de saúde equivalente (decisão pendente, seção 9), ou o teste usa uma rota pública da API que toque o banco.
-   - Bruno: crie `requests/environments/Vercel.bru` com `baseUrl: https://<projeto>.vercel.app` e `apiPrefix: /api/v1` (sem tokens versionados) e rode a coleção: cadastro com aceite dos termos, e-mail recebido pelo Brevo, confirmação, login, refresh pelo cookie, hábitos, registros, assinatura simulada, exportação LGPD e exclusão da conta de teste.
+   - Saúde: `GET /actuator/health` (o mesmo caminho do Spring, usado por `requests/Health.bru`) responde `{"status":"UP"}` quando o banco responde e `503` com `{"status":"DOWN"}` quando não.
+   - Bruno: crie `requests/environments/Vercel.bru` como o `Next.js.bru`, com `baseUrl: https://<projeto>.vercel.app` (sem tokens versionados), e rode a coleção como descrito em [requests/README.md](../../requests/README.md): cadastro com aceite dos termos, e-mail recebido pelo Brevo, confirmação, login, refresh pelo cookie, hábitos, registros, assinatura simulada, exportação LGPD e exclusão da conta de teste.
    - Cron: chame `/api/cron/subscriptions` sem cabeçalho (espera 401) e com `Authorization: Bearer` (espera 2xx); no dia seguinte, confira em *Observability → Schedules → Cron Jobs → View Logs* a primeira execução agendada. Os logs do Hobby duram 1 hora: olhe logo após o horário.
 5. **Janela de virada** (avise os testadores):
    1. Caminho A: pare a API da EC2 e faça o dump final (2.A.2 a 2.A.4); restaure (2.A.5 a 2.A.7). Para isso, o projeto Supabase precisa estar vazio: se já rodou testes no passo 4, apague o schema pelo pooler em modo sessão, `docker run --rm -it postgres:18 psql "postgresql://postgres.<REF>@<REGIAO_POOLER>.pooler.supabase.com:5432/postgres" -c 'drop schema app cascade'` **[autorização]**. Recriar o projeto também serve, mas muda `<REF>`, o `DATABASE_URL` e exige novo deploy.
@@ -287,8 +295,7 @@ Depois de excluída a pilha, não há volta para a AWS: o Elastic IP liberado n�
 1. O `SITE_ADDRESS` atual é um domínio próprio ou `sslip.io`? Se for domínio, onde está o DNS (registrador, Cloudflare, Route 53)?
 2. Os dados de teste da AWS devem ser mantidos (caminho A) ou descartados (caminho B)?
 3. A janela de volta atrás de 7 dias com a instância parada está boa?
-4. O Next.js deve ter uma rota de saúde (por exemplo `/api/health`) para os testes de fumaça e para a coleção Bruno? Se sim, cabe na F0 ou F2.
-5. Usar o SES ou só o Brevo? Se o SES foi usado, as identidades e o usuário IAM de SMTP entram no desprovisionamento.
+4. Usar o SES ou só o Brevo? Se o SES foi usado, as identidades e o usuário IAM de SMTP entram no desprovisionamento.
 
 **Riscos:**
 
@@ -300,6 +307,6 @@ Depois de excluída a pilha, não há volta para a AWS: o Elastic IP liberado n�
 - **Precisão do cron:** no Hobby, a execução é diária e em qualquer minuto da hora marcada; uma assinatura vencida pode levar até um dia para mudar de plano (aceito no [plano](plano.md#5-restrições-do-ambiente-gratuito-e-como-lidar)).
 - **Limites de tamanho:** respostas de função até 4,5 MB; uma exportação LGPD maior que isso falharia, a não ser com streaming. Para o volume de testes, improvável.
 - **Banco de 500 MB:** os ZIPs da LGPD ficam em `bytea`; a limpeza de exportações expiradas (cron de manutenção) precisa funcionar.
-- **Sessões:** no caminho B, ou com troca de domínio para `*.vercel.app`, todos precisam entrar de novo. No caminho A com o mesmo domínio, os cookies de refresh continuam válidos se a F2 mantiver o formato do hash em `app.refresh_token`; vale conferir no teste de fumaça.
+- **Sessões:** no caminho B, ou com troca de domínio para `*.vercel.app`, todos precisam entrar de novo. No caminho A com o mesmo domínio, os cookies de refresh continuam válidos, porque o Next.js guarda o mesmo hash (SHA-256 em hexadecimal) em `app.refresh_token`; vale conferir no teste de fumaça.
 - **Limitação de requisições:** continua fora do escopo, como no [plano](plano.md#5-restrições-do-ambiente-gratuito-e-como-lidar); o WAF do Hobby permite até 3 regras próprias ([plano Hobby](https://vercel.com/docs/plans/hobby)), se for preciso.
 - **Versão do PostgreSQL:** dump do 18 para o Supabase (provavelmente 17), não verificado no serviço hospedado.
