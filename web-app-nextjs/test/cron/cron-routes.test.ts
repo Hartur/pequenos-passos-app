@@ -21,7 +21,7 @@ describe("cron routes", () => {
     ["maintenance", maintenanceCron],
   ])("/api/cron/%s answers 401 without the exact bearer secret", async (name, route) => {
     const path = `/api/cron/${name}`;
-    for (const headers of [{}, { authorization: `Bearer ${CRON_SECRET}x` }, { authorization: CRON_SECRET }, { authorization: "Bearer " }]) {
+    for (const headers of [{} as Record<string, string>, { authorization: `Bearer ${CRON_SECRET}x` }, { authorization: CRON_SECRET }, { authorization: "Bearer " }]) {
       const response = await call(route.GET, "GET", path, { headers });
       expect(response.status).toBe(401);
       expect(await response.text()).toBe("");
