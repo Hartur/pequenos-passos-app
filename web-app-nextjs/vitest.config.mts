@@ -15,7 +15,8 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["src/**/*.test.ts"],
+          // Testes de componentes (.test.tsx) declaram `// @vitest-environment jsdom` no próprio arquivo.
+          include: ["src/**/*.test.{ts,tsx}"],
         },
       },
       {

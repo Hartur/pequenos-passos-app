@@ -26,6 +26,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return <ApiContext.Provider value={api}>{children}</ApiContext.Provider>;
 }
 
+/** Fornece um cliente específico; usado pelos testes de componentes. */
+export function ApiProvider({ client, children }: { client: ApiClient; children: ReactNode }) {
+  return <ApiContext.Provider value={client}>{children}</ApiContext.Provider>;
+}
+
 /** Cliente da API (`/api/v1`) com o token em memória. Só para componentes cliente. */
 export function useApi(): ApiClient {
   const api = useContext(ApiContext);
