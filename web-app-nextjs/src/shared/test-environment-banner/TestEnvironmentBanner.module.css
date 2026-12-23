@@ -1,0 +1,61 @@
+/* Notificação flutuante: a única exceção à regra sem sombras, como na web Angular. */
+.notice {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  width: min(520px, calc(100vw - 32px));
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 16px 16px 20px;
+  border: 1px solid var(--pp-partial-icon);
+  border-radius: var(--pp-radius-card);
+  color: var(--pp-notice-text);
+  background: var(--pp-notice);
+  box-shadow: 0 8px 24px rgba(31, 42, 34, 0.18);
+  transform: translateX(-50%);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice p {
+  margin: 0;
+  font-size: var(--pp-font-size-body);
+  line-height: 1.4;
+}
+
+.notice .title {
+  margin-bottom: 4px;
+  font: 600 1.25rem/1.3 var(--pp-font-title);
+}
+
+.close {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--pp-notice-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgba(92, 67, 11, 0.08);
+}
+
+.close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
