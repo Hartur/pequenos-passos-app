@@ -80,27 +80,29 @@ function errorResponse(error: unknown, path: string, requestId: string): Respons
   return problemResponse(internalErrorProblem(path));
 }
 
-/**
- * Logs the error without request bodies, headers or tokens. Database errors are
- * reduced to their class, SQLSTATE and stack frames: Drizzle wraps driver
- * errors in `DrizzleQueryError`, whose message carries the SQL and its
- * parameters (e-mails, hashes), and PostgreSQL messages can quote input values.
- */
 function logUnexpected(error: unknown, requestId: string): void {
-  const prefix = `[requestId=${requestId}] Unexpected error while handling request`;
+  console.error(`[requestId=${requestId}] Unexpected error while handling request: ${describeErrorForLog(error)}`);
+}
+
+/**
+ * Describes an error for the logs without request bodies, headers or tokens.
+ * Database errors are reduced to their class, SQLSTATE and stack frames:
+ * Drizzle wraps driver errors in `DrizzleQueryError`, whose message carries
+ * the SQL and its parameters (e-mails, hashes), and PostgreSQL messages can
+ * quote input values. Also used by the scheduled jobs.
+ */
+export function describeErrorForLog(error: unknown): string {
   if (!(error instanceof Error)) {
-    console.error(`${prefix}: non-error value thrown`);
-    return;
+    return "non-error value thrown";
   }
   const chain = causeChain(error);
   const databaseError = chain.find(isPostgresError);
   if (databaseError !== undefined || chain.some(isDrizzleQueryError)) {
     const names = chain.map((item) => (item.name === "Error" ? item.constructor.name : item.name)).join(" <- ");
     const sqlState = databaseError === undefined ? "unknown" : String((databaseError as Error & { code?: unknown }).code);
-    console.error(`${prefix}: ${names} (SQLSTATE ${sqlState})\n${stackFrames(error)}`);
-    return;
+    return `${names} (SQLSTATE ${sqlState})\n${stackFrames(error)}`;
   }
-  console.error(`${prefix}: ${error.stack ?? `${error.name}: ${error.message}`}`);
+  return error.stack ?? `${error.name}: ${error.message}`;
 }
 
 function causeChain(error: Error): Error[] {
