@@ -150,6 +150,14 @@ describe("login and sessions", () => {
     }
   });
 
+  it("answers INVALID_CREDENTIALS, not a server error, for a login password over 72 bytes", async () => {
+    // Within @Size(max = 72) (UTF-16 units) but 108 UTF-8 bytes: Spring's checkpw compares it truncated.
+    await insertConfirmedAccount(harness.database, "long@example.com");
+    const response = await loginAs("long@example.com", "é".repeat(54));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ code: "INVALID_CREDENTIALS" });
+  });
+
   it("checks the password against a hash of the same cost for an unknown e-mail", async () => {
     // Port of AuthServiceLoginTimingTests: the response time must not reveal whether the account exists.
     const compare = vi.spyOn(bcrypt, "compare");
