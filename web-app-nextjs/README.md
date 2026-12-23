@@ -64,7 +64,6 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 | `MAIL_FROM` | remetente dos e-mails; padrão `no-reply@pequenos-passos.app`. |
 | `DATA_EXPORT_RECOVERY_STALE_AFTER` | exportações de dados pendentes há mais que isso são geradas de novo pela recuperação; padrão `10m` (como `data-export.recovery.stale-after` do Spring; aceita `30s`, `10m`, `1h`, `PT10M`). |
 | `DATA_EXPORT_RECOVERY_FAIL_AFTER` | exportações pendentes há mais que isso são marcadas como `FAILED`; padrão `1h`. Deve ser maior que `DATA_EXPORT_RECOVERY_STALE_AFTER`. |
-
 | `SUBSCRIPTION_PERIOD` | duração de um período do premium; padrão `30d` (como `subscription.period` do Spring; aceita `5m`, `1h`, `PT5M`). Encurte só para testar o fim do premium. |
 | `SYNC_TOMBSTONE_RETENTION` | por quanto tempo as marcações de remoção da sincronização são guardadas; padrão `P90D`. |
 | `CRON_SECRET` | segredo das rotas `/api/cron/*`, que a Vercel envia em `Authorization: Bearer ...`; só letras e números, 32 ou mais (`openssl rand -hex 32`). Sem ele, as rotas recusam toda chamada com `401`. |
