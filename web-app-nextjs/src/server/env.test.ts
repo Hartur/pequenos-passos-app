@@ -42,6 +42,15 @@ describe("parseServerEnv", () => {
     ]);
   });
 
+  it("requires TLS for a remote DATABASE_URL, without echoing it", () => {
+    const remote = "postgres://user:secret-password@db.abc.supabase.co:6543/postgres";
+    expect(parseServerEnv({ ...required, DATABASE_URL: remote }).DATABASE_URL).toBe(remote);
+    expect(parseServerEnv({ ...required, DATABASE_URL: `${remote}?sslmode=verify-full` }).DATABASE_URL).toContain("verify-full");
+    const error = captureError(() => parseServerEnv({ ...required, DATABASE_URL: `${remote}?sslmode=disable` }));
+    expect(error.variables).toEqual(["DATABASE_URL"]);
+    expect(error.message).not.toContain("secret-password");
+  });
+
   it("coerces the pool size", () => {
     expect(parseServerEnv({ ...required, DATABASE_POOL_MAX: "2" }).DATABASE_POOL_MAX).toBe(2);
   });

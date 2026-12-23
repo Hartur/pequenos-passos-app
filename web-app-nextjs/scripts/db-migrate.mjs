@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { platform } from "node:os";
 import { fileURLToPath } from "node:url";
+import { enforceDatabaseTls } from "../src/server/db/tls.ts";
 
 const FLYWAY_IMAGE = "flyway/flyway:12.4.0"; // same Flyway version as backend-api (Spring Boot 4.1)
 const ALLOWED_COMMANDS = new Set(["migrate", "info", "validate"]);
@@ -23,9 +24,15 @@ if (!rawUrl) {
   fail("Defina MIGRATION_DATABASE_URL ou DATABASE_URL (veja .env.example).");
 }
 
+// A remote host must use TLS: sslmode=require is added when absent, and modes
+// that may fall back to plain text (pgjdbc defaults to `prefer`) are refused.
+const tls = enforceDatabaseTls(rawUrl);
+if (!tls.ok) {
+  fail(`URL do banco recusada: ${tls.reason}.`);
+}
 let url;
 try {
-  url = new URL(rawUrl);
+  url = new URL(tls.url);
 } catch {
   fail("A URL do banco é inválida.");
 }

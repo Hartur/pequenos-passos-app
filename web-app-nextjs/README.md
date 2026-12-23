@@ -52,9 +52,9 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 
 | Variável | Uso |
 |---|---|
-| `DATABASE_URL` | conexão com o PostgreSQL (`postgres://usuario:senha@host:porta/banco`). No deploy, a string do pooler do Supabase em modo transação (porta 6543). |
+| `DATABASE_URL` | conexão com o PostgreSQL (`postgres://usuario:senha@host:porta/banco`). No deploy, a string do pooler do Supabase em modo transação (porta 6543). Host remoto exige TLS (veja abaixo). |
 | `DATABASE_POOL_MAX` | máximo de conexões por instância; padrão 5. Na Vercel, prefira 1 a 3. |
-| `MIGRATION_DATABASE_URL` | só para `db:migrate`; se ausente, usa `DATABASE_URL`. No Supabase, use a conexão direta ou o pooler em modo sessão (porta 5432), porque o Flyway precisa de sessão. Aceita `?sslmode=require`. |
+| `MIGRATION_DATABASE_URL` | só para `db:migrate`; se ausente, usa `DATABASE_URL`. No Supabase, use a conexão direta ou o pooler em modo sessão (porta 5432), porque o Flyway precisa de sessão. Mesma regra de TLS de `DATABASE_URL`. |
 | `SECURITY_JWT_SECRET` | obrigatória. Segredo dos access tokens (JWT HS256), em Base64 padrão com pelo menos 32 bytes, lido como no Spring: com o mesmo valor, os dois aceitam os tokens um do outro. Gere com `openssl rand -base64 32`. |
 | `SECURE_COOKIES` | atributo `Secure` do cookie `refresh_token`; padrão `true`. Navegadores aceitam cookies `Secure` em `http://localhost`, então só desative em último caso, e nunca no deploy. |
 | `WEB_BASE_URL` | base dos links dos e-mails (`/confirmar-email` e `/redefinir-senha`), URL `http(s)` sem query nem fragmento; padrão `http://localhost:3000`. No deploy, o domínio público da aplicação. |
@@ -68,6 +68,8 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 | `SUBSCRIPTION_PERIOD` | duração de um período do premium; padrão `30d` (como `subscription.period` do Spring; aceita `5m`, `1h`, `PT5M`). Encurte só para testar o fim do premium. |
 | `SYNC_TOMBSTONE_RETENTION` | por quanto tempo as marcações de remoção da sincronização são guardadas; padrão `P90D`. |
 | `CRON_SECRET` | segredo das rotas `/api/cron/*`, que a Vercel envia em `Authorization: Bearer ...`; só letras e números, 32 ou mais (`openssl rand -hex 32`). Sem ele, as rotas recusam toda chamada com `401`. |
+
+**TLS do banco.** Quando o host de `DATABASE_URL` ou `MIGRATION_DATABASE_URL` não é local, a conexão usa TLS sempre: sem `sslmode` na URL, o servidor, o `db:migrate` e o `db:pull` acrescentam `sslmode=require` (conexão cifrada, sem verificar o certificado, porque o Supabase usa uma CA própria); `sslmode=verify-full` ou `verify-ca` são respeitados (instale a CA, por exemplo com `NODE_EXTRA_CA_CERTS` ou `sslrootcert`); `disable`, `allow` e `prefer` são recusados, porque podem cair para texto puro. São locais `localhost`, `*.localhost`, `127.x.x.x`, `[::1]` e nomes sem ponto, como o serviço `database` do `compose.yaml` (só resolvem numa rede de contêineres); neles a URL é usada como está, o que mantém o PostgreSQL local e o Testcontainers sem TLS.
 
 ## Banco e pooler do Supabase
 

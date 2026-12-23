@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { DEFAULT_SUBSCRIPTION_PERIOD, parseSubscriptionPeriod } from "@/domain/subscription/subscription-period-policy";
 import { parseDuration } from "@/domain/time/duration";
+import { enforceDatabaseTls } from "@/server/db/tls";
 
 const postgresUrl = z
   .string()
@@ -13,7 +14,8 @@ const postgresUrl = z
     } catch {
       return false;
     }
-  }, "deve ser uma URL postgres:// ou postgresql://");
+  }, "deve ser uma URL postgres:// ou postgresql://")
+  .refine((value) => enforceDatabaseTls(value).ok, "um host remoto exige TLS (sslmode ausente, require ou verify-full)");
 
 const STANDARD_BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}(?:==)?|[A-Za-z0-9+/]{3}=?)?$/;
 
