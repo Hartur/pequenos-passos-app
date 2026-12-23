@@ -1,0 +1,24 @@
+.bar {
+  display: block;
+  height: 8px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--pp-radius-bar);
+  background: var(--pp-surface-secondary);
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--pp-radius-bar);
+  background: var(--pp-partial);
+}
+
+/* O contorno dá à barra parcial o contraste que o mostarda sozinho não tem. */
+.fill[data-empty="false"] {
+  box-shadow: inset 0 0 0 1px var(--pp-partial-text);
+}
+
+.fill.complete {
+  background: var(--pp-done);
+  box-shadow: none;
+}
