@@ -1,0 +1,12 @@
+.content {
+  width: 100%;
+  max-width: calc(var(--pp-content-max-width) + 2 * var(--pp-page-padding-inline));
+  margin-inline: auto;
+  padding: var(--pp-page-padding-top) var(--pp-page-padding-inline) var(--pp-page-padding-bottom);
+}
+
+@media (max-width: 599.98px) {
+  .content {
+    padding: var(--pp-page-padding-compact);
+  }
+}

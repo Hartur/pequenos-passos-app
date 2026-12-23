@@ -1,0 +1,16 @@
+.logo {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.background {
+  fill: var(--pp-sage);
+}
+
+.step {
+  fill: var(--pp-background);
+}
+
+.nextStep {
+  fill: var(--pp-terracotta);
+}

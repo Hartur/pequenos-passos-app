@@ -1,8 +1,6 @@
+import { redirect } from "next/navigation";
+
+/** A raiz leva a Hoje, como na web Angular. */
 export default function Home() {
-  return (
-    <main>
-      <h1>Pequenos Passos</h1>
-      <p>Em construção.</p>
-    </main>
-  );
+  redirect("/hoje");
 }
