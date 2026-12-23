@@ -96,7 +96,7 @@ function logUnexpected(error: unknown, requestId: string): void {
   const databaseError = chain.find(isPostgresError);
   if (databaseError !== undefined || chain.some(isDrizzleQueryError)) {
     const names = chain.map((item) => (item.name === "Error" ? item.constructor.name : item.name)).join(" <- ");
-    const sqlState = databaseError === undefined ? "unknown" : String((databaseError as { code: unknown }).code);
+    const sqlState = databaseError === undefined ? "unknown" : String((databaseError as Error & { code?: unknown }).code);
     console.error(`${prefix}: ${names} (SQLSTATE ${sqlState})\n${stackFrames(error)}`);
     return;
   }
