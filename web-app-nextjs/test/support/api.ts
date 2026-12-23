@@ -9,7 +9,8 @@ export const TEST_JWT_SECRET = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 export const PASSWORD = "SufficientPass123";
 export const WEB_BASE_URL = "http://localhost:4200";
 
-type Handler = (request: Request, context: { params: Promise<unknown> }) => Promise<Response>;
+// `never` lets handlers of any route (with or without dynamic segments) be passed.
+type Handler = (request: Request, context: { params: Promise<never> }) => Promise<Response>;
 
 /**
  * Integration test harness for the API route handlers: one migrated database
@@ -47,6 +48,8 @@ export interface CallOptions {
   rawBody?: string;
   token?: string;
   headers?: Record<string, string>;
+  /** Route parameters of dynamic segments (`[habitId]`), as Next passes them. */
+  params?: Record<string, string>;
 }
 
 export async function call(handler: Handler, method: string, path: string, options: CallOptions = {}): Promise<Response> {
@@ -63,7 +66,9 @@ export async function call(handler: Handler, method: string, path: string, optio
   if (options.token) {
     headers.set("authorization", `Bearer ${options.token}`);
   }
-  return handler(new Request(`http://localhost${path}`, { method, headers, body }), { params: Promise.resolve({}) });
+  return handler(new Request(`http://localhost${path}`, { method, headers, body }), {
+    params: Promise.resolve(options.params ?? {}) as Promise<never>,
+  });
 }
 
 /** Waits for the e-mails sent after the response and returns the last one sent to the address. */
