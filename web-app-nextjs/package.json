@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run --project unit",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
-    "db:pull": "drizzle-kit pull && node scripts/db-pull-copy.mjs"
+    "db:pull": "drizzle-kit pull && node scripts/db-pull-copy.mjs",
+    "test:integration": "vitest run --project integration"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -21,6 +22,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
