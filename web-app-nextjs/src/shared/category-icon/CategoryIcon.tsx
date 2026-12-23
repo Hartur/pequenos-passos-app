@@ -12,7 +12,7 @@ const PATHS = {
 export function CategoryIcon({ category }: { category: string | null | undefined }) {
   const kind = categoryKind(category);
   return (
-    <span className={`${styles.icon} ${styles[kind]}`} aria-hidden="true">
+    <span className={[styles.icon, styles[kind]].filter(Boolean).join(" ")} aria-hidden="true">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d={PATHS[kind]} />
       </svg>
