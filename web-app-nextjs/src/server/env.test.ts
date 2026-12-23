@@ -110,6 +110,21 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv({ ...required, MAIL_SMTP_STARTTLS: "false" }).MAIL_SMTP_AUTH).toBe(false);
   });
 
+  it("requires an https WEB_BASE_URL on Vercel and defaults to localhost elsewhere", () => {
+    for (const vercel of [{ VERCEL_ENV: "production" }, { VERCEL_ENV: "preview" }]) {
+      const missing = captureError(() => parseServerEnv({ ...required, ...vercel }));
+      expect(missing.variables).toEqual(["WEB_BASE_URL"]);
+      expect(missing.message).toContain("obrigatória na Vercel");
+      expect(captureError(() => parseServerEnv({ ...required, ...vercel, WEB_BASE_URL: "http://app.example.com" })).variables).toEqual([
+        "WEB_BASE_URL",
+      ]);
+      expect(parseServerEnv({ ...required, ...vercel, WEB_BASE_URL: "https://app.example.com/" }).WEB_BASE_URL).toBe(
+        "https://app.example.com",
+      );
+    }
+    expect(parseServerEnv(required).WEB_BASE_URL).toBe("http://localhost:3000");
+  });
+
   it("parses the mail settings and rejects line breaks in the sender", () => {
     const env = parseServerEnv({ ...required, MAIL_PORT: "587", MAIL_SMTP_AUTH: "true", MAIL_SMTP_STARTTLS: "true" });
 
