@@ -7,6 +7,7 @@ import { useApi } from "@/client/auth/AppProviders";
 import { RedirectIfSignedIn } from "@/client/auth/RedirectIfSignedIn";
 import { TERMS_VERSION } from "@/features/legal/terms-version";
 import { PasswordToggle } from "@/shared/password-toggle/PasswordToggle";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { setHandoffEmail } from "./email-handoff";
 import { fieldErrorProps } from "./field";
 import { ResendCode } from "./ResendCode";
@@ -26,6 +27,15 @@ export function RegisterForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  // A tela fica guardada oculta ao sair dela: ao voltar, o formulário reaparece sem a senha.
+  useResetOnHide(() => {
+    setPassword("");
+    setPasswordVisible(false);
+    setAttempted(false);
+    setBusy(false);
+    setError("");
+    setSubmitted(false);
+  });
 
   const invalid = {
     displayName: !isValidDisplayName(displayName),

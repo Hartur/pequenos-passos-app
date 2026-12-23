@@ -12,6 +12,7 @@ import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { ConfirmDialog } from "@/shared/dialog/ConfirmDialog";
 import { OfflineNotice } from "@/shared/online/OfflineNotice";
 import { useReloadTriggers } from "@/shared/reload-triggers";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { CategoryIcon } from "@/shared/category-icon/CategoryIcon";
 import { HabitEditor } from "./HabitEditor";
 import { activeDays, habitErrorMessage, limitMessage, scheduleOf, toHabitWrite, toggledDays, withGoal } from "./habit-form";
@@ -177,6 +178,8 @@ export function HabitsPage() {
     return () => controllerRef.current?.abort();
   }, [load]);
   useReloadTriggers(load);
+  // A tela fica guardada oculta ao sair dela; avisos e confirmações de ações anteriores não devem reaparecer.
+  useResetOnHide(clearMessages);
 
   function retry(): void {
     setLoadError("");

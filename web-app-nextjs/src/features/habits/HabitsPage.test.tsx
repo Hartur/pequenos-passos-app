@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Habit } from "@/client/api/habit-models";
+import { Hideable, leaveAndReturn } from "@/client/testing/activity";
 import { jsonResponse, renderWithApi, type RecordedRequest } from "@/client/testing/fake-api";
 import { navigation } from "@/client/testing/navigation-mock";
 import { HabitsPage } from "./HabitsPage";
@@ -109,6 +110,26 @@ describe("HabitsPage", () => {
     expect(`${post.method} ${post.url}`).toBe("POST /api/v1/habits");
     expect(post.body).toMatchObject({ name: "Ler", frequency: "DAILY", daysOfWeek: [] });
     await screen.findByText("Hábito “Ler” salvo.");
+  });
+
+  it("does not announce the old confirmation again after leaving the screen and coming back (E1)", async () => {
+    const result = renderWithApi(
+      <Hideable>
+        <HabitsPage />
+      </Hideable>,
+      serve({ habits: [] }),
+    );
+    act(() => result.session.signIn("token"));
+    await screen.findByText(/^\d+ hábitos? ativos?/);
+    fireEvent.click(button("Novo hábito"));
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ler" } });
+    fireEvent.click(button("Salvar hábito"));
+    await screen.findByText("Hábito “Ler” salvo.");
+
+    leaveAndReturn();
+
+    expect(screen.queryByText("Hábito “Ler” salvo.")).toBeNull();
+    expect(screen.getByText("Ler")).toBeTruthy();
   });
 
   it("saves a quick day change with the whole habit", async () => {

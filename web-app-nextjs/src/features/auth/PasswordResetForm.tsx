@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/client/api/api-error";
 import { useApi } from "@/client/auth/AppProviders";
 import { PasswordToggle } from "@/shared/password-toggle/PasswordToggle";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { BackToLogin } from "./BackToLogin";
 import { fieldErrorProps } from "./field";
 import { useInitialAccessCodeValues } from "./initial-values";
@@ -27,6 +28,15 @@ export function PasswordResetForm() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  // A tela fica guardada oculta ao sair dela: ao voltar, as senhas digitadas e o resultado anterior somem.
+  useResetOnHide(() => {
+    setValues((current) => ({ ...current, password: "", confirmation: "" }));
+    setTouched({ email: false, code: false, password: false, confirmation: false });
+    setPasswordsVisible(false);
+    setBusy(false);
+    setDone(false);
+    setError("");
+  });
 
   const invalid: Record<Field, boolean> = {
     email: !isValidEmail(values.email),

@@ -10,6 +10,7 @@ import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { formatLongDate } from "@/shared/dates/pt-br-dates";
 import { ConfirmDialog, type ConfirmDialogData } from "@/shared/dialog/ConfirmDialog";
 import { useReloadTriggers } from "@/shared/reload-triggers";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { SIMULATED_PAYMENT_NOTICE, SimulatedCheckout } from "./SimulatedCheckout";
 import { subscriptionError } from "./subscription-errors";
 import styles from "./SubscriptionPage.module.css";
@@ -74,6 +75,11 @@ export function SubscriptionPage() {
     return () => loading.current?.abort();
   }, [reload]);
   useReloadTriggers(reload);
+  // A tela fica guardada oculta ao sair dela; a confirmação de uma ação anterior não deve reaparecer.
+  useResetOnHide(() => {
+    setStatus("");
+    setRestored(false);
+  });
 
   const premium = state?.plan.plan === "PREMIUM";
   const choicePending = !!state?.choice?.pending;

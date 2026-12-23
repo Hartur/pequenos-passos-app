@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Hideable, leaveAndReturn } from "@/client/testing/activity";
 import { jsonResponse, renderWithApi, type RecordedRequest } from "@/client/testing/fake-api";
 import { navigation } from "@/client/testing/navigation-mock";
 import { DataExport } from "./DataExport";
@@ -81,6 +82,24 @@ describe("MorePage", () => {
     expect(sent(requests, "PUT", "/api/v1/me")[0].body).toEqual({ displayName: "Ana", timezone: "America/Sao_Paulo" });
     await screen.findByText("Perfil atualizado.");
     expect(changed).toHaveBeenCalled();
+  });
+
+  it("does not show the old confirmation again after leaving the screen and coming back (E1)", async () => {
+    renderWithApi(
+      <Hideable>
+        <MorePage />
+      </Hideable>,
+      moreApi({}, (request) => (request.method === "PUT" ? jsonResponse(200, PROFILE) : undefined)),
+    );
+    await screen.findByText("ana@exemplo.com");
+    await click("Editar perfil");
+    await click("Salvar perfil");
+    await screen.findByText("Perfil atualizado.");
+
+    leaveAndReturn();
+
+    expect(screen.queryByText("Perfil atualizado.")).toBeNull();
+    expect(screen.getByText("ana@exemplo.com")).toBeTruthy();
   });
 
   it("explains an invalid time zone", async () => {
@@ -238,6 +257,23 @@ describe("DeleteAccountDialog", () => {
 });
 
 describe("DataExport", () => {
+  it("does not show the old confirmation again after leaving the screen and coming back (E1)", async () => {
+    renderWithApi(
+      <Hideable>
+        <DataExport />
+      </Hideable>,
+      (request) => (request.method === "POST" ? jsonResponse(202, { id: EXPORT_ID, status: "PENDING" }) : jsonResponse(200, { id: EXPORT_ID, status: "PENDING" })),
+    );
+    await click("Solicitar meus dados");
+    expect(screen.getByRole("status").textContent).toContain("Pedido recebido.");
+
+    leaveAndReturn();
+
+    // Ao voltar com o pedido em preparação, a tela consulta o andamento e troca a confirmação antiga.
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("O arquivo ainda está sendo preparado."));
+    expect(text()).toContain("Arquivo em preparação.");
+  });
+
   it("asks, follows and downloads the file with a fixed name", async () => {
     const clicked: Array<{ download: string; href: string }> = [];
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
