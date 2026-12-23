@@ -22,6 +22,12 @@ describe("access validation", () => {
     expect(isValidNewPassword("a".repeat(73))).toBe(false);
   });
 
+  it("counts the 72 limit in UTF-8 bytes, as the API does", () => {
+    expect(isValidNewPassword("é".repeat(36))).toBe(true);
+    expect(isValidNewPassword("é".repeat(37))).toBe(false);
+    expect(isValidNewPassword("senha-forte-" + "😀".repeat(16))).toBe(false);
+  });
+
   it("requires a name with up to 80 characters", () => {
     expect(isValidDisplayName("")).toBe(false);
     expect(isValidDisplayName("Ana")).toBe(true);

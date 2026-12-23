@@ -7,6 +7,7 @@ import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { AppDialog, DialogClose, dialogStyles } from "@/shared/dialog/AppDialog";
 import { PasswordToggle } from "@/shared/password-toggle/PasswordToggle";
 import { passwordChangeError } from "./account-errors";
+import { isValidNewPassword } from "@/features/auth/validation";
 
 /** Alterar senha (porte do `PasswordDialog` do Angular). `onDone` roda depois que a API troca a senha, o que encerra as sessões. */
 export function PasswordDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
@@ -37,7 +38,7 @@ function PasswordForm({ saving, setSaving, onDone }: { saving: boolean; setSavin
   const [error, setError] = useState("");
 
   const currentInvalid = current.length === 0;
-  const nextInvalid = next.length < 12 || next.length > 72;
+  const nextInvalid = !isValidNewPassword(next);
   const confirmationMissing = confirmation.length === 0;
   const mismatch = next !== confirmation;
   const showMismatch = mismatch && (attempted || confirmationTouched) && !confirmationMissing;
@@ -114,7 +115,7 @@ function PasswordForm({ saving, setSaving, onDone }: { saving: boolean; setSavin
         </div>
         {attempted && nextInvalid ? (
           <p id="new-password-error" className={blocks.fieldError}>
-            Use de 12 a 72 caracteres.
+            Use de 12 a 72 caracteres (letras acentuadas e símbolos contam como mais de um).
           </p>
         ) : (
           <p id="new-password-hint" className={blocks.hint}>

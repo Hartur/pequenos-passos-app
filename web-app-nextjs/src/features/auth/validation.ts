@@ -11,6 +11,8 @@ export const EMAIL_MAX_LENGTH = 254;
 export const DISPLAY_NAME_MAX_LENGTH = 80;
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 72;
+/** Limite da API (e do BCrypt) medido em bytes UTF-8: letras acentuadas e emojis ocupam mais de um. */
+export const PASSWORD_MAX_BYTES = 72;
 
 /** E-mail obrigatório, no formato aceito e com até 254 caracteres. */
 export function isValidEmail(value: string): boolean {
@@ -22,9 +24,9 @@ export function isValidAccessCode(value: string): boolean {
   return /^\d{5}$/.test(value);
 }
 
-/** Nova senha com 12 a 72 caracteres. */
+/** Nova senha com pelo menos 12 caracteres e no máximo 72 bytes UTF-8, como exige a API. */
 export function isValidNewPassword(value: string): boolean {
-  return value.length >= PASSWORD_MIN_LENGTH && value.length <= PASSWORD_MAX_LENGTH;
+  return value.length >= PASSWORD_MIN_LENGTH && new TextEncoder().encode(value).byteLength <= PASSWORD_MAX_BYTES;
 }
 
 export function isValidDisplayName(value: string): boolean {

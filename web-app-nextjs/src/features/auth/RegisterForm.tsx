@@ -127,7 +127,7 @@ export function RegisterForm() {
           </div>
           {show("password") && (
             <p id="password-error" className={styles.alert} role="alert">
-              A senha precisa ter entre 12 e 72 caracteres.
+              A senha precisa ter entre 12 e 72 caracteres (letras acentuadas e símbolos contam como mais de um).
             </p>
           )}
           <div className={styles.terms}>

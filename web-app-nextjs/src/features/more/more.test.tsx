@@ -181,8 +181,19 @@ describe("PasswordDialog", () => {
     type("Repita a nova senha", "outra");
     await click("Alterar senha");
     expect(requests).toEqual([]);
-    expect(screen.getByText("Use de 12 a 72 caracteres.")).toBeTruthy();
+    expect(screen.getByText("Use de 12 a 72 caracteres (letras acentuadas e símbolos contam como mais de um).")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toBe("As senhas não são iguais.");
+  });
+
+  it("does not send a new password over 72 UTF-8 bytes, which the API refuses", async () => {
+    const { requests } = renderDialog();
+    const accented = "é".repeat(37);
+    type("Senha atual", "SenhaAtual123");
+    type("Nova senha", accented);
+    type("Repita a nova senha", accented);
+    await click("Alterar senha");
+    expect(requests).toEqual([]);
+    expect(screen.getByText("Use de 12 a 72 caracteres (letras acentuadas e símbolos contam como mais de um).")).toBeTruthy();
   });
 
   it("keeps the dialog open when the current password is wrong", async () => {
