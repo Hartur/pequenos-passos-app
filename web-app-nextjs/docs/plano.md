@@ -94,7 +94,7 @@ As regras ficam em `domain/` e `server/services/`, nunca em route handlers nem e
 | F3 | concluída |
 | F4 | concluída (assinatura, escolha, remoção, LGPD, tarefas agendadas) |
 | Paridade e revisão de segurança | concluídas: coleção Bruno comparada com o Spring, teste de ponta a ponta no navegador, achados de segurança corrigidos; diferenças restantes no README |
-| Limite de tentativas de login e cadastro | aguardando decisão |
+| Limite de tentativas de login e cadastro | risco aceito em 23/12/2026 na fase de testes (igual ao Spring); reavaliar antes de abrir ao público (opção: regra de limite do firewall da Vercel) |
 | F6 | pendente (após o deploy) |
 
 | Fase | Entrega | Depende de | Paralela a |
