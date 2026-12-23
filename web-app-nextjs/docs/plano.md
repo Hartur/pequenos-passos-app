@@ -93,7 +93,8 @@ As regras ficam em `domain/` e `server/services/`, nunca em route handlers nem e
 | F5b | concluída (partes 1 e 2) |
 | F3 | concluída |
 | F4 | concluída (assinatura, escolha, remoção, LGPD, tarefas agendadas) |
-| Paridade e revisão de segurança | em andamento |
+| Paridade e revisão de segurança | concluídas: coleção Bruno comparada com o Spring, teste de ponta a ponta no navegador, achados de segurança corrigidos; diferenças restantes no README |
+| Limite de tentativas de login e cadastro | aguardando decisão |
 | F6 | pendente (após o deploy) |
 
 | Fase | Entrega | Depende de | Paralela a |
