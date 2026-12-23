@@ -42,6 +42,12 @@ export function toInstantJson(value: string): string {
   return `${base}${javaFraction(micros)}Z`;
 }
 
+/** A database timestamp with time zone as microseconds since the epoch, without losing precision. */
+export function dbTimestampToEpochMicros(value: string): bigint {
+  const { epochMillis, micros } = parse(value);
+  return BigInt(epochMillis) * BigInt(1000) + BigInt(micros);
+}
+
 /** A `Date` in the JSON form of a Java `Instant`. */
 export function dateToInstantJson(date: Date): string {
   const base = date.toISOString().slice(0, 19);
