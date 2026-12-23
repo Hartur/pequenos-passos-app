@@ -1,6 +1,6 @@
 # Pequenos Passos em Next.js — plano de desenvolvimento
 
-**Situação:** decisões D1 a D4 confirmadas em 22/12/2026 (todas pela recomendação); revisado com a frequência configurável do cron, um agente por fase e a F7 como planejamento da migração; em execução a partir de 22/12/2026. Nada além deste documento foi criado em `web-app-nextjs/`.
+**Situação:** em execução desde 22/12/2026; andamento no quadro da seção 6.
 
 ## 1. Objetivo
 
@@ -85,7 +85,10 @@ As regras ficam em `domain/` e `server/services/`, nunca em route handlers nem e
 
 | Fase | Situação |
 |---|---|
-| F0 a F7 | pendente |
+| F0 | concluída (mesclada em `main`) |
+| F7 | concluída: [migracao-infraestrutura.md](migracao-infraestrutura.md) |
+| F1, F2 | em andamento |
+| F3, F4, F5, F6 | pendente |
 
 | Fase | Entrega | Depende de | Paralela a |
 |---|---|---|---|
@@ -116,6 +119,7 @@ Resultado: `web-app-nextjs/docs/migracao-infraestrutura.md`, com o passo a passo
 ## 7. Segurança (vale para todas as fases)
 
 - **Banco:** toda consulta passa pelo Drizzle ou pelo template `sql` do postgres.js, que parametrizam os valores. É proibido montar SQL concatenando texto vindo da requisição; `sql.raw`, `sql.unsafe` e afins só com textos fixos do código (por exemplo, os arquivos de migração nos testes). Ordenação e filtros dinâmicos usam listas fechadas de colunas.
+- **Paridade de erros:** como o Spring, um campo com tipo JSON errado (texto no lugar de número, por exemplo) responde `400` `HTTP_400`; só a quebra de uma regra (tamanho, formato, faixa) responde `VALIDATION_FAILED`. Métodos não suportados respondem Problem Details `HTTP_405`.
 - **Entrada:** todo corpo, query string, parâmetro de rota e cabeçalho usado é validado com Zod antes de chegar ao serviço: UUIDs, datas, fusos (contra a lista do `Intl`), tamanhos de texto da especificação da API e enums. O limite de 64 KB do corpo é aplicado antes de interpretar o JSON.
 - **Autorização:** toda consulta é filtrada pela conta autenticada; nenhum endpoint aceita o dono como parâmetro. Testes de integração provam o isolamento entre contas.
 - **Redirecionamentos e URLs:** o retorno após o login só aceita caminhos internos (começam com `/` e não com `//` nem `/\`). Links de e-mail são montados só a partir de `WEB_BASE_URL`, com `URLSearchParams`.
@@ -128,7 +132,7 @@ Resultado: `web-app-nextjs/docs/migracao-infraestrutura.md`, com o passo a passo
 
 ## 8. Variáveis de ambiente previstas
 
-`DATABASE_URL` (pooler do Supabase no deploy), `SECURITY_JWT_SECRET`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `WEB_BASE_URL`, `SUBSCRIPTION_PERIOD`, `SYNC_TOMBSTONE_RETENTION`, `CRON_SECRET` e `ADMIN_EMAILS`, se a documentação OpenAPI for portada. Nenhum valor entra no repositório; o README traz só um `.env.example` sem segredos.
+`DATABASE_URL` (pooler do Supabase em modo transação no deploy), `DATABASE_POOL_MAX`, `MIGRATION_DATABASE_URL` (conexão de sessão para o Flyway: direta ou pooler de sessão, porta 5432), `SECURITY_JWT_SECRET`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `WEB_BASE_URL`, `SUBSCRIPTION_PERIOD`, `SYNC_TOMBSTONE_RETENTION`, `CRON_SECRET` e `ADMIN_EMAILS`, se a documentação OpenAPI for portada. Nenhum valor entra no repositório; o README traz só um `.env.example` sem segredos.
 
 ## 9. Pontos abertos (não bloqueiam o início)
 
