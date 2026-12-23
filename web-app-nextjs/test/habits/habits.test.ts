@@ -85,6 +85,17 @@ describe("habit endpoints", () => {
     expect((await list.json()).map((item: { id: string }) => item.id)).toEqual([id]);
   });
 
+  it("accepts the web client's bodies: id and unknown fields on PUT, {} on archive and unarchive", async () => {
+    const account = await createAccount(harness.database);
+    const id = await createHabit(account);
+    const updated = await habitCall(habit.PUT, "PUT", account, id, "", { id, name: "Ler", unknownField: true });
+    expect(updated.status).toBe(200);
+    expect((await habitCall(archive.POST, "POST", account, id, "/archive", {})).status).toBe(200);
+    expect((await habitCall(unarchive.POST, "POST", account, id, "/unarchive", {})).status).toBe(200);
+    const rounded = await habitCall(habit.PUT, "PUT", account, id, "", { name: "Ler", goal: "1.5000" });
+    expect(await rounded.json()).toMatchObject({ code: "VALIDATION_FAILED", fields: ["goal"] });
+  });
+
   it("keeps the goal history when the goal or the unit changes", async () => {
     const account = await createAccount(harness.database);
     const id = await createHabit(account, "Leitura", { goal: 10, unit: "páginas" });
