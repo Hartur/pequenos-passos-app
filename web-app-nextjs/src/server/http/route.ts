@@ -8,6 +8,17 @@ import { ProblemError, readJsonBody, readOptionalJsonBody } from "./request-body
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
+/**
+ * The cache headers Spring Security writes on every response, so that no
+ * browser or proxy keeps personal data. Like its `CacheControlHeadersWriter`,
+ * they are skipped when the handler already set one of them.
+ */
+const NO_CACHE_HEADERS: Readonly<Record<string, string>> = {
+  "Cache-Control": "no-cache, no-store, max-age=0, must-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
+
 export interface ApiContext<Params> {
   request: Request;
   /** Route parameters, still unvalidated: validate them with `parse`. */
@@ -27,7 +38,8 @@ export interface ApiContext<Params> {
 type RouteContext<Params> = { params: Promise<Params> };
 
 /**
- * Wraps a route handler: every response gets a fresh `X-Request-Id`, expected
+ * Wraps a route handler: every response gets a fresh `X-Request-Id` and the
+ * no-cache headers of Spring Security (`401`, `405` and errors included), expected
  * errors become Problem Details like the Spring API, and unexpected errors
  * become `INTERNAL_ERROR` without stack traces or SQL in the response.
  */
@@ -62,7 +74,7 @@ export function apiRoute<Params = unknown>(
     } catch (error) {
       response = errorResponse(error, path, requestId);
     }
-    return withRequestId(response, requestId);
+    return withApiHeaders(response, requestId);
   };
 }
 
@@ -129,8 +141,13 @@ function stackFrames(error: Error): string {
     .join("\n");
 }
 
-function withRequestId(response: Response, requestId: string): Response {
+function withApiHeaders(response: Response, requestId: string): Response {
   const headers = new Headers(response.headers);
   headers.set(REQUEST_ID_HEADER, requestId);
+  if (!Object.keys(NO_CACHE_HEADERS).some((name) => headers.has(name))) {
+    for (const [name, value] of Object.entries(NO_CACHE_HEADERS)) {
+      headers.set(name, value);
+    }
+  }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }

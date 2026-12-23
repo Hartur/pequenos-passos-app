@@ -7,8 +7,5 @@ import { apiRoute } from "@/server/http/route";
  */
 export const GET = apiRoute(async () => {
   const up = await isDatabaseUp();
-  return Response.json(
-    { status: up ? "UP" : "DOWN" },
-    { status: up ? 200 : 503, headers: { "Cache-Control": "no-store" } },
-  );
+  return Response.json({ status: up ? "UP" : "DOWN" }, { status: up ? 200 : 503 });
 });

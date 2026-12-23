@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { z } from "zod";
-import { ApiError } from "./api-error";
+import { ApiError, ResponseError } from "./api-error";
 import { MAX_BODY_BYTES } from "./request-body";
 import { apiRoute } from "./route";
 
@@ -30,6 +30,33 @@ describe("apiRoute", () => {
     expect(await first.json()).toEqual({ name: "Ler" });
     expect(first.headers.get("x-request-id")).toMatch(UUID_PATTERN);
     expect(second.headers.get("x-request-id")).not.toBe(first.headers.get("x-request-id"));
+  });
+
+  it("adds Spring Security's no-cache headers to success, error and bodiless responses", async () => {
+    const responses = [
+      await echo(post(JSON.stringify({ name: "Ler" })), routeContext),
+      await echo(post("{not json"), routeContext),
+      await apiRoute(async () => {
+        throw new ResponseError(() => new Response(null, { status: 401 }));
+      })(post(null), routeContext),
+      await apiRoute(async () => new Response(null, { status: 204 }))(post(null), routeContext),
+    ];
+
+    for (const response of responses) {
+      expect(response.headers.get("cache-control"), String(response.status)).toBe("no-cache, no-store, max-age=0, must-revalidate");
+      expect(response.headers.get("pragma")).toBe("no-cache");
+      expect(response.headers.get("expires")).toBe("0");
+    }
+  });
+
+  it("keeps cache headers chosen by the handler, as Spring Security does", async () => {
+    const handler = apiRoute(async () => new Response("x", { headers: { "Cache-Control": "private, max-age=60" } }));
+
+    const response = await handler(post(null), routeContext);
+
+    expect(response.headers.get("cache-control")).toBe("private, max-age=60");
+    expect(response.headers.get("pragma")).toBeNull();
+    expect(response.headers.get("expires")).toBeNull();
   });
 
   it("renders ApiError as Problem Details with the request path as instance", async () => {
