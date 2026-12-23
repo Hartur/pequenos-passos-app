@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { z } from "zod";
 import { ApiError } from "./api-error";
 import { MAX_BODY_BYTES } from "./request-body";
@@ -71,6 +72,33 @@ describe("apiRoute", () => {
     expect(logged).toContain("SQLSTATE 22P02");
     expect(logged).toContain(response.headers.get("x-request-id"));
     expect(logged).not.toContain("secret@example.com");
+  });
+
+  it("never logs the SQL parameters of a Drizzle-wrapped database error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const driverError = Object.assign(new Error("duplicate key value violates unique constraint"), {
+      name: "PostgresError",
+      code: "23505",
+      severity: "ERROR",
+    });
+    const wrapped = new DrizzleQueryError(
+      'insert into "app"."user_account" ("email", "password_hash") values ($1, $2)',
+      ["ana@example.com", "$2a$12$hash"],
+      driverError,
+    );
+    const handler = apiRoute(async () => {
+      throw wrapped;
+    });
+
+    const response = await handler(post(null), routeContext);
+
+    expect(response.status).toBe(500);
+    const logged = log.mock.calls.flat().join(" ");
+    expect(logged).toContain("SQLSTATE 23505");
+    expect(logged).toContain("DrizzleQueryError <- PostgresError");
+    expect(logged).not.toContain("ana@example.com");
+    expect(logged).not.toContain("$2a$12$hash");
+    expect(logged).not.toContain("user_account");
   });
 
   it("maps schema failures to VALIDATION_FAILED with field names only", async () => {

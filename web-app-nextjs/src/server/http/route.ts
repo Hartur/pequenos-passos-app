@@ -82,8 +82,9 @@ function errorResponse(error: unknown, path: string, requestId: string): Respons
 
 /**
  * Logs the error without request bodies, headers or tokens. Database errors are
- * reduced to their SQLSTATE and stack frames: their `message` and `detail` may
- * quote the offending values (e-mails, for example).
+ * reduced to their class, SQLSTATE and stack frames: Drizzle wraps driver
+ * errors in `DrizzleQueryError`, whose message carries the SQL and its
+ * parameters (e-mails, hashes), and PostgreSQL messages can quote input values.
  */
 function logUnexpected(error: unknown, requestId: string): void {
   const prefix = `[requestId=${requestId}] Unexpected error while handling request`;
@@ -91,15 +92,39 @@ function logUnexpected(error: unknown, requestId: string): void {
     console.error(`${prefix}: non-error value thrown`);
     return;
   }
-  const sqlState = (error as { code?: unknown }).code;
-  if (typeof sqlState === "string" && "severity" in error) {
-    // PostgreSQL messages can quote input values ("invalid input syntax ... \"x\""):
-    // keep only the SQLSTATE and the stack frames.
-    const frames = (error.stack ?? "").split("\n").slice(1).join("\n");
-    console.error(`${prefix}: ${error.name} (SQLSTATE ${sqlState})\n${frames}`);
+  const chain = causeChain(error);
+  const databaseError = chain.find(isPostgresError);
+  if (databaseError !== undefined || chain.some(isDrizzleQueryError)) {
+    const names = chain.map((item) => (item.name === "Error" ? item.constructor.name : item.name)).join(" <- ");
+    const sqlState = databaseError === undefined ? "unknown" : String((databaseError as { code: unknown }).code);
+    console.error(`${prefix}: ${names} (SQLSTATE ${sqlState})\n${stackFrames(error)}`);
     return;
   }
   console.error(`${prefix}: ${error.stack ?? `${error.name}: ${error.message}`}`);
+}
+
+function causeChain(error: Error): Error[] {
+  const chain: Error[] = [];
+  for (let current: unknown = error; current instanceof Error && chain.length < 10; current = current.cause) {
+    chain.push(current);
+  }
+  return chain;
+}
+
+function isPostgresError(error: Error): boolean {
+  return typeof (error as { code?: unknown }).code === "string" && "severity" in error;
+}
+
+function isDrizzleQueryError(error: Error): boolean {
+  return "query" in error && "params" in error;
+}
+
+/** Only the `at ...` lines: the first lines of a stack repeat the message, which may span several lines. */
+function stackFrames(error: Error): string {
+  return (error.stack ?? "")
+    .split("\n")
+    .filter((line) => /^\s+at /.test(line))
+    .join("\n");
 }
 
 function withRequestId(response: Response, requestId: string): Response {
