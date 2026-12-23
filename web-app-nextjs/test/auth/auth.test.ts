@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { describe, expect, it, vi } from "vitest";
 import * as catchAll from "@/app/api/v1/[...path]/route";
 import * as login from "@/app/api/v1/auth/login/route";
@@ -146,6 +147,21 @@ describe("login and sessions", () => {
     for (const response of [await loginAs("unknown@example.com"), await loginAs("known@example.com", "WrongPassword123")]) {
       expect(response.status).toBe(401);
       expect(await response.json()).toMatchObject({ code: "INVALID_CREDENTIALS", detail: "As credenciais informadas são inválidas." });
+    }
+  });
+
+  it("checks the password against a hash of the same cost for an unknown e-mail", async () => {
+    // Port of AuthServiceLoginTimingTests: the response time must not reveal whether the account exists.
+    const compare = vi.spyOn(bcrypt, "compare");
+    try {
+      const response = await loginAs("Missing@Example.com");
+      expect(response.status).toBe(401);
+      expect(compare).toHaveBeenCalledTimes(1);
+      const [password, hash] = compare.mock.calls[0];
+      expect(password).toBe(PASSWORD);
+      expect(hash).toMatch(/^\$2a\$12\$/);
+    } finally {
+      compare.mockRestore();
     }
   });
 
