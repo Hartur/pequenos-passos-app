@@ -49,7 +49,7 @@ describe("account profile policy", () => {
     expectViolation(() => timezoneForRegistration("Not/AZone"), "INVALID_TIMEZONE");
   });
 
-  it("is case-sensitive and keeps the id as given, like Java ZoneId", () => {
+  it("follows Java ZoneId: case-sensitive, region ids as given, offsets normalized", () => {
     expectViolation(() => parseTimezone("utc"), "INVALID_TIMEZONE");
     expectViolation(() => parseTimezone(" UTC"), "INVALID_TIMEZONE");
     expectViolation(() => parseTimezone("america/sao_paulo"), "INVALID_TIMEZONE");
@@ -58,6 +58,7 @@ describe("account profile policy", () => {
     expect(parseTimezone("Etc/UTC")).toBe("Etc/UTC");
     expect(parseTimezone("US/Eastern")).toBe("US/Eastern");
     expect(parseTimezone("+03:00")).toBe("+03:00");
+    expect(parseTimezone("+3")).toBe("+03:00");
   });
 
   it("does not trim a display name with Unicode spaces that Java keeps", () => {

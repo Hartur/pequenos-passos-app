@@ -1,12 +1,12 @@
 import { isJavaBlank, javaTrim } from "./text";
-import { isValidTimeZone } from "./time-zone";
+import { INVALID_TIMEZONE, parseZoneId } from "@/domain/time/zone-id";
 
 /** Profile rules shared by registration and profile updates, free of HTTP and persistence. */
 
 export const DEFAULT_TIMEZONE = "UTC";
 
 export const INVALID_DISPLAY_NAME = "INVALID_DISPLAY_NAME";
-export const INVALID_TIMEZONE = "INVALID_TIMEZONE";
+export { INVALID_TIMEZONE };
 
 export type AccountProfileViolationCode = typeof INVALID_DISPLAY_NAME | typeof INVALID_TIMEZONE;
 
@@ -48,10 +48,14 @@ export function applyProfileUpdate(
   return { displayName, timezone };
 }
 
-/** Strict parse: any value that is not a valid zone id, blank included, is rejected. The id is kept as given. */
+/**
+ * Strict parse with Java `ZoneId.of` semantics: any value that is not a valid
+ * zone id, blank included, is rejected; the result is `ZoneId.getId()`.
+ */
 export function parseTimezone(timezone: string | null | undefined): string {
-  if (timezone == null || !isValidTimeZone(timezone)) {
+  const zone = timezone == null ? null : parseZoneId(timezone);
+  if (zone === null) {
     throw new AccountProfileViolation(INVALID_TIMEZONE);
   }
-  return timezone;
+  return zone.id;
 }
