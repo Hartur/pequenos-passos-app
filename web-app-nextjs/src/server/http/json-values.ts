@@ -99,13 +99,18 @@ export function jsonInstant() {
 
 const DECIMAL_TEXT = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
-/** A decimal number in plain notation, without trailing zeros (`BigDecimal.stripTrailingZeros`). */
+/**
+ * A decimal number. `text` is plain notation without trailing zeros, for a
+ * `numeric` parameter; the digit counts are those of the `BigDecimal` Jackson
+ * builds from the input (its precision and scale, trailing zeros included),
+ * which is what Hibernate's `@Digits` checks.
+ */
 export interface Decimal {
-  /** Plain text such as `10`, `1.5` or `-0.001`, suitable for a `numeric` parameter. */
+  /** Plain text such as `10`, `1.5` or `-0.001`. */
   readonly text: string;
-  /** Digits before the decimal point (0 for values below 1). */
+  /** `precision - scale`: digits before the decimal point (zero or less for values below 1). */
   readonly integerDigits: number;
-  /** Digits after the decimal point. */
+  /** `max(scale, 0)`: digits after the decimal point as written (`1.50` has 2). */
   readonly fractionDigits: number;
   readonly value: number;
 }
@@ -123,32 +128,34 @@ export function parseDecimal(text: string): Decimal | null {
     return null;
   }
   const [whole, fraction = ""] = mantissa.split(".");
-  let digits = `${whole}${fraction}`.replace(/^0+/, "");
-  let scale = fraction.length - exponent;
-  if (digits === "") {
-    return { text: "0", integerDigits: 0, fractionDigits: 0, value: 0 };
+  const unscaled = `${whole}${fraction}`.replace(/^0+/, "");
+  const scale = fraction.length - exponent;
+  // BigDecimal precision: digits of the unscaled value (1 for zero).
+  const precision = Math.max(unscaled.length, 1);
+  const integerDigits = precision - scale;
+  const fractionDigits = Math.max(scale, 0);
+  if (unscaled === "") {
+    return { text: "0", integerDigits, fractionDigits, value: 0 };
   }
-  const trailingZeros = digits.length - digits.replace(/0+$/, "").length;
-  digits = digits.slice(0, digits.length - trailingZeros);
-  scale -= trailingZeros;
+  const digits = unscaled.replace(/0+$/, "");
+  const strippedScale = scale - (unscaled.length - digits.length);
   let plain: string;
-  if (scale <= 0) {
-    plain = digits + "0".repeat(-scale);
-  } else if (scale >= digits.length) {
-    plain = `0.${"0".repeat(scale - digits.length)}${digits}`;
+  if (strippedScale <= 0) {
+    plain = digits + "0".repeat(-strippedScale);
+  } else if (strippedScale >= digits.length) {
+    plain = `0.${"0".repeat(strippedScale - digits.length)}${digits}`;
   } else {
-    plain = `${digits.slice(0, digits.length - scale)}.${digits.slice(digits.length - scale)}`;
+    plain = `${digits.slice(0, digits.length - strippedScale)}.${digits.slice(digits.length - strippedScale)}`;
   }
   const signed = negative ? `-${plain}` : plain;
-  return {
-    text: signed,
-    integerDigits: Math.max(digits.length - scale, 0),
-    fractionDigits: Math.max(scale, 0),
-    value: Number(signed),
-  };
+  return { text: signed, integerDigits, fractionDigits, value: Number(signed) };
 }
 
-/** A `java.math.BigDecimal`: a JSON number or numeric text. */
+/**
+ * A `java.math.BigDecimal`: a JSON number or numeric text. A JSON number has
+ * already lost its written form (`1.50` arrives as `1.5`), so trailing zeros
+ * of JSON numbers do not count in `@Digits`; in text they do, as in Spring.
+ */
 export function jsonDecimal() {
   return bound<Decimal>("number", (value) => {
     if (typeof value === "number") {

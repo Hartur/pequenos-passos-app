@@ -63,7 +63,7 @@ describe("Jackson-like binding", () => {
       date: "2026-12-22",
       time: "08:00:00",
       at: expect.any(BigInt),
-      goal: { text: "1.5", integerDigits: 1, fractionDigits: 1, value: 1.5 },
+      goal: { text: "1.5", integerDigits: 1, fractionDigits: 3, value: 1.5 },
       minutes: 15,
       status: "NOT_DONE",
       days: [1, null, 3],
@@ -102,13 +102,14 @@ describe("Jackson-like binding", () => {
 });
 
 describe("parseDecimal", () => {
-  it("strips trailing zeros and counts digits like Hibernate's @Digits", () => {
-    expect(parseDecimal("1.5000")).toMatchObject({ text: "1.5", fractionDigits: 1, integerDigits: 1 });
+  it("counts digits from the written scale, like @Digits on a BigDecimal", () => {
+    expect(parseDecimal("1.5000")).toMatchObject({ text: "1.5", fractionDigits: 4, integerDigits: 1 });
+    expect(parseDecimal("10.000")).toMatchObject({ text: "10", fractionDigits: 3, integerDigits: 2 });
     expect(parseDecimal("1e3")).toMatchObject({ text: "1000", fractionDigits: 0, integerDigits: 4 });
-    expect(parseDecimal("0.001")).toMatchObject({ text: "0.001", fractionDigits: 3, integerDigits: 0 });
-    expect(parseDecimal("-12.340")).toMatchObject({ text: "-12.34", value: -12.34 });
+    expect(parseDecimal("0.001")).toMatchObject({ text: "0.001", fractionDigits: 3, integerDigits: -2 });
+    expect(parseDecimal("-12.340")).toMatchObject({ text: "-12.34", value: -12.34, fractionDigits: 3 });
     expect(parseDecimal("1e-7")).toMatchObject({ text: "0.0000001", fractionDigits: 7 });
-    expect(parseDecimal("000")).toMatchObject({ text: "0" });
+    expect(parseDecimal("000")).toMatchObject({ text: "0", integerDigits: 1, fractionDigits: 0 });
     expect(parseDecimal("1..2")).toBeNull();
   });
 });
