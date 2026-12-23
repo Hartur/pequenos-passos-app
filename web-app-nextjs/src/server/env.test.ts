@@ -20,7 +20,24 @@ describe("parseServerEnv", () => {
       MAIL_SMTP_AUTH: false,
       MAIL_SMTP_STARTTLS: false,
       MAIL_FROM: "no-reply@pequenos-passos.app",
+      DATA_EXPORT_RECOVERY_STALE_AFTER: 600_000,
+      DATA_EXPORT_RECOVERY_FAIL_AFTER: 3_600_000,
     });
+  });
+
+  it("reads the data export recovery durations as Spring does and requires fail-after > stale-after", () => {
+    const env = parseServerEnv({ ...required, DATA_EXPORT_RECOVERY_STALE_AFTER: "PT5M", DATA_EXPORT_RECOVERY_FAIL_AFTER: "2h" });
+    expect(env.DATA_EXPORT_RECOVERY_STALE_AFTER).toBe(300_000);
+    expect(env.DATA_EXPORT_RECOVERY_FAIL_AFTER).toBe(7_200_000);
+    expect(captureError(() => parseServerEnv({ ...required, DATA_EXPORT_RECOVERY_STALE_AFTER: "soon" })).variables).toEqual([
+      "DATA_EXPORT_RECOVERY_STALE_AFTER",
+    ]);
+    expect(captureError(() => parseServerEnv({ ...required, DATA_EXPORT_RECOVERY_STALE_AFTER: "-1m" })).variables).toEqual([
+      "DATA_EXPORT_RECOVERY_STALE_AFTER",
+    ]);
+    expect(captureError(() => parseServerEnv({ ...required, DATA_EXPORT_RECOVERY_FAIL_AFTER: "10m" })).variables).toEqual([
+      "DATA_EXPORT_RECOVERY_FAIL_AFTER",
+    ]);
   });
 
   it("coerces the pool size", () => {

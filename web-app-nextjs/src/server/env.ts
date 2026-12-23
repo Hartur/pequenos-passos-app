@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { parseDuration } from "@/domain/time/duration";
 
 const postgresUrl = z
   .string()
@@ -46,6 +47,20 @@ const webBaseUrl = z
 /** Rejects line breaks, so the value can never inject mail headers. */
 const singleLine = z.string().refine((value) => !/[\r\n]/.test(value), "não pode conter quebras de linha");
 
+/** A duration as Spring Boot reads it (`10m`, `1h`, `PT10M`), in milliseconds. */
+const springDuration = (defaultValue: string) =>
+  z
+    .string()
+    .default(defaultValue)
+    .transform((value, context) => {
+      const millis = parseDuration(value);
+      if (millis === null || millis < 0) {
+        context.addIssue({ code: "custom", message: "deve ser uma duração não negativa (por exemplo 10m, 1h ou PT10M)" });
+        return z.NEVER;
+      }
+      return millis;
+    });
+
 const serverEnvSchema = z.object({
   DATABASE_URL: postgresUrl,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
@@ -60,6 +75,13 @@ const serverEnvSchema = z.object({
   MAIL_SMTP_AUTH: booleanFlag(false),
   MAIL_SMTP_STARTTLS: booleanFlag(false),
   MAIL_FROM: singleLine.default("no-reply@pequenos-passos.app"),
+  /** Spring's `data-export.recovery.stale-after`: pending exports older than this are generated again. */
+  DATA_EXPORT_RECOVERY_STALE_AFTER: springDuration("10m"),
+  /** Spring's `data-export.recovery.fail-after`: pending exports older than this are marked FAILED. */
+  DATA_EXPORT_RECOVERY_FAIL_AFTER: springDuration("1h"),
+}).refine((env) => env.DATA_EXPORT_RECOVERY_FAIL_AFTER > env.DATA_EXPORT_RECOVERY_STALE_AFTER, {
+  path: ["DATA_EXPORT_RECOVERY_FAIL_AFTER"],
+  message: "deve ser maior que DATA_EXPORT_RECOVERY_STALE_AFTER",
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

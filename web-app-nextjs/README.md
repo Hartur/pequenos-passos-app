@@ -62,6 +62,8 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH` | credenciais SMTP, usadas só com `MAIL_SMTP_AUTH=true` (padrão `false`). |
 | `MAIL_SMTP_STARTTLS` | `true` exige STARTTLS (padrão `false`, para o MailHog). No deploy, use `true` com a porta 587. |
 | `MAIL_FROM` | remetente dos e-mails; padrão `no-reply@pequenos-passos.app`. |
+| `DATA_EXPORT_RECOVERY_STALE_AFTER` | exportações de dados pendentes há mais que isso são geradas de novo pela recuperação; padrão `10m` (como `data-export.recovery.stale-after` do Spring; aceita `30s`, `10m`, `1h`, `PT10M`). |
+| `DATA_EXPORT_RECOVERY_FAIL_AFTER` | exportações pendentes há mais que isso são marcadas como `FAILED`; padrão `1h`. Deve ser maior que `DATA_EXPORT_RECOVERY_STALE_AFTER`. |
 
 As demais variáveis previstas (seção 8 do plano: `CRON_SECRET`, `SUBSCRIPTION_PERIOD` e outras) entram junto com as fases que as usam.
 
@@ -89,6 +91,17 @@ Os endpoints de hábitos, registros, `/me/plan` e `/reports/daily` seguem o cont
 - `nextChangeSeq()`, `reserveChangeSeqs()`, `resendLogsOfHabit()`, `recordTombstone()` e `clearTombstone()` (`sync-sequence.ts`) mantêm `change_seq`, `version` e as marcações de remoção que a sincronização do Android vai ler. Toda alteração aceita sobe a versão e recebe um número.
 
 Os campos tipados do corpo (UUID, datas, horários, instantes, decimais, inteiros, enums) usam os esquemas de `src/server/http/json-values.ts`, que respondem `HTTP_400` para valores que o Jackson não converteria e deixam as regras para `VALIDATION_FAILED`. Parâmetros de rota e de consulta usam `src/server/http/request-params.ts`.
+
+## Exportação de dados (LGPD)
+
+`/me/data-requests` segue o contrato e o formato do Spring (seção 9 da especificação da API): o ZIP traz `conta.csv`, `assinaturas.csv`, `habitos.csv`, `metas.csv` e `registros.csv`, com as mesmas colunas e formatos, e é guardado em `BYTEA` na própria solicitação. O formato fica em `src/server/services/data-export-format.ts` e a montagem em `data-export-zip.ts`.
+
+Sem threads em segundo plano, a solicitação responde `202` e gera o arquivo em `after()`, reservando a linha com `FOR UPDATE SKIP LOCKED`; uma falha marca a solicitação como `FAILED`, e o log traz só o id da solicitação e o tipo do erro. Uma geração perdida é retomada de duas formas: a consulta de andamento de uma solicitação pendente há mais de `DATA_EXPORT_RECOVERY_STALE_AFTER` agenda a recuperação dela depois da resposta, e a rota de manutenção chama as tarefas exportadas por `src/server/services/data-export-service.ts`:
+
+- `recoverStaleExports(now)`: gera de novo até 20 pendentes antigas e marca como `FAILED` as pendentes há mais de `DATA_EXPORT_RECOVERY_FAIL_AFTER`;
+- `cleanupExpiredExports(now)`: remove as solicitações expiradas (7 dias) e os arquivos.
+
+A geração cabe com folga na duração máxima de função da Vercel (300 s no Hobby) para o volume de testes.
 
 ## Segurança
 
