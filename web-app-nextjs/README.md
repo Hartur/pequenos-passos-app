@@ -14,13 +14,14 @@ O projeto usa o mesmo banco PostgreSQL do Spring (`backend-api/`), com as mesmas
 Na raiz do repositório, suba o PostgreSQL do `compose.yaml`:
 
 ```sh
-docker compose up -d database
+docker compose up -d database mailhog
 ```
 
 Nesta pasta:
 
 ```sh
 cp .env.example .env.local   # valores locais do compose.yaml; ajuste se precisar
+# preencha SECURITY_JWT_SECRET em .env.local (openssl rand -base64 32)
 npm install
 npm run db:migrate           # aplica as migrações Flyway de backend-api/
 npm run dev                  # http://localhost:3000
@@ -54,8 +55,15 @@ O Next.js lê `.env.local` em desenvolvimento; os scripts `db:migrate` e `db:pul
 | `DATABASE_URL` | conexão com o PostgreSQL (`postgres://usuario:senha@host:porta/banco`). No deploy, a string do pooler do Supabase em modo transação (porta 6543). |
 | `DATABASE_POOL_MAX` | máximo de conexões por instância; padrão 5. Na Vercel, prefira 1 a 3. |
 | `MIGRATION_DATABASE_URL` | só para `db:migrate`; se ausente, usa `DATABASE_URL`. No Supabase, use a conexão direta ou o pooler em modo sessão (porta 5432), porque o Flyway precisa de sessão. Aceita `?sslmode=require`. |
+| `SECURITY_JWT_SECRET` | obrigatória. Segredo dos access tokens (JWT HS256), em Base64 padrão com pelo menos 32 bytes, lido como no Spring: com o mesmo valor, os dois aceitam os tokens um do outro. Gere com `openssl rand -base64 32`. |
+| `SECURE_COOKIES` | atributo `Secure` do cookie `refresh_token`; padrão `true`. Navegadores aceitam cookies `Secure` em `http://localhost`, então só desative em último caso, e nunca no deploy. |
+| `WEB_BASE_URL` | base dos links dos e-mails (`/confirmar-email` e `/redefinir-senha`), URL `http(s)` sem query nem fragmento; padrão `http://localhost:3000`. No deploy, o domínio público da aplicação. |
+| `MAIL_HOST`, `MAIL_PORT` | servidor SMTP; padrão `localhost:1025` (o MailHog do `compose.yaml`, com a interface em http://localhost:8025). |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH` | credenciais SMTP, usadas só com `MAIL_SMTP_AUTH=true` (padrão `false`). |
+| `MAIL_SMTP_STARTTLS` | `true` exige STARTTLS (padrão `false`, para o MailHog). No deploy, use `true` com a porta 587. |
+| `MAIL_FROM` | remetente dos e-mails; padrão `no-reply@pequenos-passos.app`. |
 
-As demais variáveis previstas (seção 8 do plano: segredo do JWT, SMTP, `WEB_BASE_URL`, `CRON_SECRET` e outras) entram junto com as fases que as usam.
+As demais variáveis previstas (seção 8 do plano: `CRON_SECRET`, `SUBSCRIPTION_PERIOD` e outras) entram junto com as fases que as usam.
 
 ## Banco e pooler do Supabase
 
@@ -65,6 +73,12 @@ As demais variáveis previstas (seção 8 do plano: segredo do JWT, SMTP, `WEB_B
 ## Testes de integração
 
 `npm run test:integration` sobe um único contêiner `postgres:18`, aplica as migrações em ordem numérica num banco modelo e cria um banco novo por arquivo de teste a partir dele. Em hosts com SELinux (Fedora, RHEL), o Ryuk, contêiner do Testcontainers que remove os demais, precisa ser privilegiado para acessar o socket do Docker; por isso o padrão aqui é `TESTCONTAINERS_RYUK_PRIVILEGED=true`, como no Testcontainers para Java. Defina a variável como `false` para mudar.
+
+## Autenticação
+
+A API usa as tabelas do Spring (`app.user_account`, `app.refresh_token` e as de códigos) com os mesmos formatos: senhas BCrypt com custo 12 (contas criadas pelo Spring continuam entrando), refresh token guardado só como SHA-256 e códigos de 5 dígitos guardados só como SHA-256 de `<id do token>:<código>`. Os e-mails saem depois do commit, com `after()` do Next.js, sem atrasar a resposta; uma falha de envio só gera um aviso no log, sem endereço nem código.
+
+Para proteger um route handler, use `authenticatedRoute()` de `src/server/auth/require-account.ts`, que entrega `accountId` ao handler e responde `401` sem corpo, como o Spring, quando não há access token válido. Filtre toda consulta por esse `accountId`.
 
 ## Segurança
 
