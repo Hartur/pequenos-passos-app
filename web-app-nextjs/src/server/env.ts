@@ -1,5 +1,7 @@
 import "server-only";
 import { z } from "zod";
+import { DEFAULT_SUBSCRIPTION_PERIOD, parseSubscriptionPeriod } from "@/domain/subscription/subscription-period-policy";
+import { parseDuration } from "@/domain/time/duration";
 
 const postgresUrl = z
   .string()
@@ -46,6 +48,35 @@ const webBaseUrl = z
 /** Rejects line breaks, so the value can never inject mail headers. */
 const singleLine = z.string().refine((value) => !/[\r\n]/.test(value), "não pode conter quebras de linha");
 
+/** `SUBSCRIPTION_PERIOD` in the Spring formats (`30d`, `5m`, `PT5M`), as milliseconds. */
+const subscriptionPeriod = z.string().transform((value, context) => {
+  try {
+    return parseSubscriptionPeriod(value);
+  } catch {
+    context.addIssue({ code: "custom", message: "deve ser uma duração positiva (30d, 5m, PT5M)" });
+    return z.NEVER;
+  }
+});
+
+/** A positive duration in the Spring formats (`P90D`, `90d`), as milliseconds. */
+const positiveDuration = z.string().transform((value, context) => {
+  const millis = parseDuration(value);
+  if (millis === null || millis <= 0) {
+    context.addIssue({ code: "custom", message: "deve ser uma duração positiva (P90D, 90d)" });
+    return z.NEVER;
+  }
+  return millis;
+});
+
+/**
+ * Secret the Vercel cron sends as `Authorization: Bearer <CRON_SECRET>`. Only
+ * letters and digits (it travels in a header), at least 32 characters.
+ * Optional: without it, the cron routes refuse every call.
+ */
+const cronSecret = z
+  .string()
+  .refine((value) => /^[A-Za-z0-9]{32,}$/.test(value), "deve ter pelo menos 32 letras ou números");
+
 const serverEnvSchema = z.object({
   DATABASE_URL: postgresUrl,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
@@ -60,6 +91,11 @@ const serverEnvSchema = z.object({
   MAIL_SMTP_AUTH: booleanFlag(false),
   MAIL_SMTP_STARTTLS: booleanFlag(false),
   MAIL_FROM: singleLine.default("no-reply@pequenos-passos.app"),
+  /** Length of a premium period, in milliseconds (Spring's `subscription.period`). */
+  SUBSCRIPTION_PERIOD: subscriptionPeriod.prefault(DEFAULT_SUBSCRIPTION_PERIOD),
+  /** How long sync removal markers are kept, in milliseconds (Spring's `sync.tombstone-retention`). */
+  SYNC_TOMBSTONE_RETENTION: positiveDuration.prefault("P90D"),
+  CRON_SECRET: cronSecret.optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

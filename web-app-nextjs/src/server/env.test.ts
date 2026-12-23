@@ -20,6 +20,8 @@ describe("parseServerEnv", () => {
       MAIL_SMTP_AUTH: false,
       MAIL_SMTP_STARTTLS: false,
       MAIL_FROM: "no-reply@pequenos-passos.app",
+      SUBSCRIPTION_PERIOD: 30 * 86_400_000,
+      SYNC_TOMBSTONE_RETENTION: 90 * 86_400_000,
     });
   });
 
@@ -82,6 +84,30 @@ describe("parseServerEnv", () => {
       "MAIL_FROM",
     ]);
     expect(captureError(() => parseServerEnv({ ...required, SECURE_COOKIES: "yes" })).variables).toEqual(["SECURE_COOKIES"]);
+  });
+
+  it("reads the subscription period and tombstone retention in the Spring formats", () => {
+    const env = parseServerEnv({ ...required, SUBSCRIPTION_PERIOD: "5m", SYNC_TOMBSTONE_RETENTION: "PT1H" });
+
+    expect(env).toMatchObject({ SUBSCRIPTION_PERIOD: 300_000, SYNC_TOMBSTONE_RETENTION: 3_600_000 });
+    for (const value of ["0d", "-1d", "P1M", "abc"]) {
+      expect(captureError(() => parseServerEnv({ ...required, SUBSCRIPTION_PERIOD: value })).variables).toEqual([
+        "SUBSCRIPTION_PERIOD",
+      ]);
+      expect(captureError(() => parseServerEnv({ ...required, SYNC_TOMBSTONE_RETENTION: value })).variables).toEqual([
+        "SYNC_TOMBSTONE_RETENTION",
+      ]);
+    }
+  });
+
+  it("accepts only a long alphanumeric CRON_SECRET, without echoing it", () => {
+    const secret = "a".repeat(64);
+    expect(parseServerEnv({ ...required, CRON_SECRET: secret }).CRON_SECRET).toBe(secret);
+    for (const value of ["short1", `${"b".repeat(40)} x`, `${"c".repeat(40)}\r\n`]) {
+      const error = captureError(() => parseServerEnv({ ...required, CRON_SECRET: value }));
+      expect(error.variables).toEqual(["CRON_SECRET"]);
+      expect(error.message).not.toContain(value);
+    }
   });
 });
 
