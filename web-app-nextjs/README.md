@@ -80,6 +80,16 @@ A API usa as tabelas do Spring (`app.user_account`, `app.refresh_token` e as de 
 
 Para proteger um route handler, use `authenticatedRoute()` de `src/server/auth/require-account.ts`, que entrega `accountId` ao handler e responde `401` sem corpo, como o Spring, quando não há access token válido. Filtre toda consulta por esse `accountId`.
 
+## Hábitos, registros e limites
+
+Os endpoints de hábitos, registros, `/me/plan` e `/reports/daily` seguem o contrato do Spring. Ao escrever um novo caso de uso que grave hábitos ou registros, reaproveite os apoios de `src/server/services/`:
+
+- `lockAccountForWrite()` (`account-guard.ts`) trava a linha da conta (`SELECT ... FOR UPDATE`) antes de qualquer contagem, para que requisições simultâneas não passem dos limites, e devolve o relógio do banco (`clock_timestamp()`, com microssegundos) usado em todas as datas gravadas na transação. `requireActiveHabitChoiceResolved()` responde `ACTIVE_HABIT_CHOICE_REQUIRED`.
+- `requireActiveHabitCapacity()` e `requireDailyLogCapacity()` (`plan-limits.ts`) convertem a política de limites em `409` com `limit`.
+- `nextChangeSeq()`, `reserveChangeSeqs()`, `resendLogsOfHabit()`, `recordTombstone()` e `clearTombstone()` (`sync-sequence.ts`) mantêm `change_seq`, `version` e as marcações de remoção que a sincronização do Android vai ler. Toda alteração aceita sobe a versão e recebe um número.
+
+Os campos tipados do corpo (UUID, datas, horários, instantes, decimais, inteiros, enums) usam os esquemas de `src/server/http/json-values.ts`, que respondem `HTTP_400` para valores que o Jackson não converteria e deixam as regras para `VALIDATION_FAILED`. Parâmetros de rota e de consulta usam `src/server/http/request-params.ts`.
+
 ## Segurança
 
 Os cabeçalhos de segurança ficam no `next.config.ts`: CSP restritiva (estática, com `'unsafe-inline'` em `script-src`, porque nonces não funcionam com o pré-renderizado do Cache Components), `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`, `X-Frame-Options`, HSTS e `Permissions-Policy`. O cabeçalho `X-Powered-By` é desativado. As demais regras estão na [seção 7 do plano](docs/plano.md#7-segurança-vale-para-todas-as-fases).
