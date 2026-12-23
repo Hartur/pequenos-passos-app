@@ -1,0 +1,103 @@
+.page {
+  display: flex;
+  max-width: 880px;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: var(--pp-space-block);
+}
+
+.back {
+  display: flex;
+  min-height: 44px;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  color: var(--pp-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.header {
+  text-align: center;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 2.375rem;
+}
+
+.header p {
+  margin: 8px 0 0;
+}
+
+.page > p {
+  text-align: center;
+}
+
+.plans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.plan {
+  flex: 1 1 300px;
+  align-items: stretch;
+  padding: 24px;
+  border-radius: var(--pp-radius-panel);
+}
+
+.plan.premium {
+  border: 2px solid var(--pp-done);
+}
+
+.planHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan h2 {
+  font-size: 1.25rem;
+}
+
+.badge {
+  padding: 3px 10px;
+  border-radius: var(--pp-radius-tag);
+  background: var(--pp-surface-secondary);
+  color: var(--pp-text-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.features {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li::before {
+  content: "✓" / "";
+  margin-right: 10px;
+  color: var(--pp-done);
+  font-weight: 700;
+}
+
+.planButton {
+  min-height: 50px;
+  margin-top: auto;
+}
+
+.footnote {
+  font-size: var(--pp-font-size-meta);
+}
+
+@media (max-width: 599.98px) {
+  .header h1 {
+    font-size: 1.75rem;
+  }
+}
