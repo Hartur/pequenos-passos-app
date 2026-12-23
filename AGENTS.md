@@ -7,6 +7,7 @@
 | [docs/](docs/) | Regras de negócio, visão, planos, telas e roadmap, comuns a todas as aplicações. Sem decisões de tecnologia. |
 | [backend-api/](backend-api/AGENTS.md) | API backend (primeira versão): instruções e especificação técnica. |
 | [web-app/](web-app/AGENTS.md) | Aplicação web (primeira versão): instruções e especificação técnica. |
+| [web-app-nextjs/](web-app-nextjs/AGENTS.md) | API e aplicação web num único projeto Next.js, alternativa de deploy gratuito (Vercel e Supabase) que coexiste com as duas acima: instruções, README e [plano](web-app-nextjs/docs/plano.md). |
 | [android-app/](android-app/AGENTS.md) | Aplicativo Android (depois da web): instruções, arquitetura e planejamento específicos. |
 | [requests/](requests/README.md) | Coleção Bruno para chamar a API local. |
 | [deploy/](deploy/README.md) | Ambiente de testes numa única máquina (Docker Compose com Caddy, API e PostgreSQL). |

@@ -15,6 +15,12 @@ As regras do projeto ficam no `AGENTS.md`, importado acima. Este arquivo acresce
 | `web-app/` | `npm start` | servidor em http://localhost:4200, com `/api` encaminhado para a porta 8080 |
 | `web-app/` | `npm test -- --watch=false` | testes unitários (Vitest) |
 | `web-app/` | `npm run build` | build de produção |
+| `web-app-nextjs/` | `npm install` | instalar dependências |
+| `web-app-nextjs/` | `npm run db:migrate` | aplicar as migrações Flyway de `backend-api/` no banco do `.env.local` (Docker) |
+| `web-app-nextjs/` | `npm run dev` | servidor em http://localhost:3000, com a API em `/api/v1` |
+| `web-app-nextjs/` | `npm test` | testes unitários (Vitest) |
+| `web-app-nextjs/` | `npm run test:integration` | testes de integração com Testcontainers (exigem Docker) |
+| `web-app-nextjs/` | `npm run lint` / `npm run build` | lint e build de produção |
 | `android-app/` | `./gradlew build` | compilar, testar e rodar o lint (JDK e Android SDK instalados; `local.properties` com `sdk.dir`) |
 | `android-app/` | `./gradlew test` | testes unitários |
 
