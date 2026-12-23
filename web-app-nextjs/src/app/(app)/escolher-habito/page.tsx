@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PagePlaceholder } from "@/shared/page-placeholder/PagePlaceholder";
+import { ActiveHabitPage as ActiveHabitScreen } from "@/features/subscription/ActiveHabitPage";
 import styles from "./page.module.css";
 
 // Só aparece depois de a sessão em memória ser recuperada no navegador (RequireAuth), então não há
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Escolha o hábito | Pequenos Passos"
 export default function ActiveHabitPage() {
   return (
     <main className={styles.content}>
-      <PagePlaceholder title="Escolha o hábito que continua ativo" />
+      <ActiveHabitScreen />
     </main>
   );
 }

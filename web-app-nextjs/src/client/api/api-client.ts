@@ -20,6 +20,8 @@ export interface RequestOptions {
   body?: unknown;
   signal?: AbortSignal;
   headers?: Record<string, string>;
+  /** `"blob"` lê o corpo de sucesso como arquivo (downloads); o padrão é JSON ou texto. */
+  responseType?: "json" | "blob";
 }
 
 export interface ApiClientOptions {
@@ -66,8 +68,9 @@ export function createApiClient({ session, navigate, fetch: fetchImpl }: ApiClie
     }
   }
 
-  async function parse<T>(response: Response): Promise<T> {
+  async function parse<T>(response: Response, responseType: RequestOptions["responseType"] = "json"): Promise<T> {
     if (response.status === 204) return undefined as T;
+    if (responseType === "blob") return (await response.blob()) as T;
     const text = await response.text();
     if (!text) return undefined as T;
     const type = response.headers.get("content-type") ?? "";
@@ -108,7 +111,7 @@ export function createApiClient({ session, navigate, fetch: fetchImpl }: ApiClie
       if (error.status === 409 && error.code === ACTIVE_HABIT_CHOICE_REQUIRED) navigate("/escolher-habito");
       throw error;
     }
-    return parse<T>(response);
+    return parse<T>(response, options.responseType);
   }
 
   /** Avisa quem mostra dados da conta (nome e plano na navegação) que eles mudaram. */
