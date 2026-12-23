@@ -5,9 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Habit, HabitReport } from "@/client/api/habit-models";
 import { dailyReport, listHabits } from "@/client/api/habits-api";
 import { useApi } from "@/client/auth/AppProviders";
-import buttons from "@/shared/button-styles/buttons.module.css";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { dateKey } from "@/shared/records/record-state";
-import { useReloadOnReturn } from "@/shared/reload/useReloadOnReturn";
+import { useReloadTriggers } from "@/shared/reload-triggers";
 import { buildRecords, reportStart, type Period } from "./records-data";
 import { RecordsChart } from "./RecordsChart";
 import styles from "./RecordsPage.module.css";
@@ -72,7 +72,7 @@ export function RecordsPage() {
     setError("");
     load();
   }, [load]);
-  useReloadOnReturn(reload);
+  useReloadTriggers(reload);
 
   function changePeriod(next: Period): void {
     if (next === periodRef.current) return;
@@ -142,7 +142,7 @@ export function RecordsPage() {
       {error && (
         <div className={styles.loadError} role="alert">
           <p>{error}</p>
-          <button type="button" className={buttons.outlined} onClick={reload}>
+          <button type="button" className={blocks.stroked} onClick={reload}>
             Tentar novamente
           </button>
         </div>
@@ -157,7 +157,7 @@ export function RecordsPage() {
         <section className={`${styles.card} ${styles.empty}`}>
           <h2>Seu histórico vai aparecer aqui</h2>
           <p>Os registros dos seus hábitos ativos são mostrados por semana, mês e ano.</p>
-          <Link href="/habitos" className={buttons.filled}>
+          <Link href="/habitos" className={blocks.button}>
             Ver hábitos
           </Link>
         </section>

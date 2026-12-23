@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Habit, HabitLog } from "@/client/api/habit-models";
 import { listHabits, listLogs } from "@/client/api/habits-api";
 import { useApi } from "@/client/auth/AppProviders";
-import buttons from "@/shared/button-styles/buttons.module.css";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { dateKey, formatNumber, parseDateKey, STATE_LABELS, stateOf } from "@/shared/records/record-state";
-import { useReloadOnReturn } from "@/shared/reload/useReloadOnReturn";
-import { CategoryIcon } from "@/shared/status-icons/CategoryIcon";
+import { useReloadTriggers } from "@/shared/reload-triggers";
+import { CategoryIcon } from "@/shared/category-icon/CategoryIcon";
 import { LogStatusIcon } from "@/shared/status-icons/LogStatusIcon";
 import { daysLabel, goalLabel } from "./habit-form";
 import styles from "./HabitDetailPage.module.css";
@@ -76,11 +76,11 @@ export function HabitDetailPage({ id }: { id: string }) {
     load();
     return () => controllerRef.current?.abort();
   }, [load]);
-  useReloadOnReturn(load);
+  useReloadTriggers(load);
 
   return (
     <div className={styles.page}>
-      <Link className={`${buttons.text} ${styles.back}`} href="/habitos">
+      <Link className={`${blocks.text} ${styles.back}`} href="/habitos">
         <span aria-hidden="true">‹&nbsp;</span>Voltar para Hábitos
       </Link>
 
@@ -92,7 +92,7 @@ export function HabitDetailPage({ id }: { id: string }) {
       {error && (
         <div className={styles.error} role="alert">
           <span>{error}</span>
-          <button type="button" className={buttons.outlined} onClick={load}>
+          <button type="button" className={blocks.stroked} onClick={load}>
             Tentar novamente
           </button>
         </div>
@@ -109,7 +109,7 @@ export function HabitDetailPage({ id }: { id: string }) {
             {habit.archivedAt ? (
               <span className={styles.tag}>Arquivado</span>
             ) : (
-              <Link className={buttons.outlined} href={`/habitos?${new URLSearchParams({ editar: habit.id }).toString()}`}>
+              <Link className={blocks.stroked} href={`/habitos?${new URLSearchParams({ editar: habit.id }).toString()}`}>
                 Editar hábito
               </Link>
             )}

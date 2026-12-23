@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "./OfflineNotice.module.css";
-import { useOnline } from "./useReloadOnReturn";
+import { useOnline } from "./useOnline";
 
 /** Aviso discreto sem conexão: nada é guardado no navegador para enviar depois. */
 export function OfflineNotice({ message }: { message: string }) {

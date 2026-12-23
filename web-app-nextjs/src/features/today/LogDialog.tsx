@@ -1,10 +1,9 @@
 "use client";
 
-import * as Dialog from "@radix-ui/react-dialog";
 import { useState, type FormEvent } from "react";
 import type { Habit, HabitLog, LogStatus } from "@/client/api/habit-models";
-import buttons from "@/shared/button-styles/buttons.module.css";
-import dialog from "@/shared/dialog-styles/dialog.module.css";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
+import { AppDialog, DialogClose, dialogStyles } from "@/shared/dialog/AppDialog";
 import { formatNumber, stateOf, statusForQuantity } from "@/shared/records/record-state";
 import { LogStatusIcon } from "@/shared/status-icons/LogStatusIcon";
 import { ProgressBar } from "@/shared/status-icons/ProgressBar";
@@ -54,7 +53,8 @@ function parseQuantity(text: string): number | null {
 
 /**
  * Complementação opcional de um registro ("Detalhar"). Monte o componente a cada abertura: ele parte
- * do registro recebido. O diálogo do Radix prende o foco e o devolve ao botão que o abriu.
+ * do registro recebido. O `AppDialog` prende o foco, devolve-o ao botão que o abriu e, enquanto salva,
+ * não fecha.
  */
 export function LogDialog({ habit, log, when, save, errorMessage, onClose }: LogDialogProps) {
   const goal = habit.goal;
@@ -120,111 +120,92 @@ export function LogDialog({ habit, log, when, save, errorMessage, onClose }: Log
 
   const amountState = stateOf(status);
   return (
-    <Dialog.Root
+    <AppDialog
       open
       onOpenChange={(open) => {
-        if (!open && !saving) onClose();
+        if (!open) onClose();
       }}
+      title={habit.name}
+      description={`${when}${goal ? ` · Meta: ${formatNumber(goal)} ${habit.unit ?? ""}`.trimEnd() : ""}`}
+      locked={saving}
     >
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={dialog.content} aria-describedby={undefined}>
-          <form className={styles.form} onSubmit={submit} noValidate>
-            <header className={styles.header}>
-              <div>
-                <Dialog.Title className={`${dialog.title} ${styles.title}`}>{habit.name}</Dialog.Title>
-                <p className={styles.when}>
-                  {when}
-                  {goal ? ` · Meta: ${formatNumber(goal)} ${habit.unit ?? ""}`.trimEnd() : ""}
-                </p>
-              </div>
-              <Dialog.Close className={styles.close} aria-label="Fechar" disabled={saving}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </Dialog.Close>
-            </header>
-
-            <div className={dialog.body}>
-              <div className={styles.field}>
-                <label htmlFor="log-quantity">Quanto você fez?</label>
-                <div className={styles.stepper}>
-                  <button type="button" className={styles.step} aria-label="Diminuir" onClick={() => step(-1)}>
-                    −
-                  </button>
-                  <div className={styles.value}>
-                    <input
-                      id="log-quantity"
-                      type="number"
-                      min={0}
-                      inputMode="decimal"
-                      value={quantityText}
-                      aria-invalid={invalidQuantity || undefined}
-                      onChange={(event) => changeQuantity(event.target.value)}
-                    />
-                    {habit.unit && <span>{habit.unit}</span>}
-                  </div>
-                  <button type="button" className={styles.step} aria-label="Aumentar" onClick={() => step(1)}>
-                    +
-                  </button>
-                </div>
-                {invalidQuantity && <p className={styles.error}>Informe um número de 0 a 999.999.999.</p>}
-              </div>
-
-              {goal ? (
-                <>
-                  <ProgressBar value={quantity !== null && !Number.isNaN(quantity) ? quantity : 0} max={goal} />
-                  <p className={styles.status} aria-live="polite" data-state={amountState} data-testid="log-status">
-                    <LogStatusIcon state={amountState} />
-                    {describe()}
-                  </p>
-                </>
-              ) : null}
-
-              <div className={styles.row} role="group" aria-label="Resultado">
-                {CHOICES.map((choice) => (
-                  <button
-                    key={choice.status}
-                    type="button"
-                    className={styles.choice}
-                    data-state={stateOf(choice.status)}
-                    aria-pressed={status === choice.status}
-                    onClick={() => choose(choice)}
-                  >
-                    <LogStatusIcon state={stateOf(choice.status)} />
-                    {choice.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className={styles.field}>
-                <label htmlFor="log-observation">Observação (opcional)</label>
-                <textarea
-                  id="log-observation"
-                  rows={2}
-                  maxLength={1000}
-                  value={observation}
-                  onChange={(event) => setObservation(event.target.value)}
-                />
-              </div>
-              {error && (
-                <p className={styles.error} role="alert">
-                  {error}
-                </p>
-              )}
+      <form className={dialogStyles.form} onSubmit={submit} noValidate>
+        <div className={styles.field}>
+          <label htmlFor="log-quantity">Quanto você fez?</label>
+          <div className={styles.stepper}>
+            <button type="button" className={styles.step} aria-label="Diminuir" onClick={() => step(-1)}>
+              −
+            </button>
+            <div className={styles.value}>
+              <input
+                id="log-quantity"
+                type="number"
+                min={0}
+                inputMode="decimal"
+                value={quantityText}
+                aria-invalid={invalidQuantity || undefined}
+                onChange={(event) => changeQuantity(event.target.value)}
+              />
+              {habit.unit && <span>{habit.unit}</span>}
             </div>
+            <button type="button" className={styles.step} aria-label="Aumentar" onClick={() => step(1)}>
+              +
+            </button>
+          </div>
+          {invalidQuantity && <p className={styles.error}>Informe um número de 0 a 999.999.999.</p>}
+        </div>
 
-            <div className={dialog.actions}>
-              <Dialog.Close className={buttons.outlined} disabled={saving}>
-                Cancelar
-              </Dialog.Close>
-              <button type="submit" className={buttons.filled} disabled={!status || invalidQuantity || saving}>
-                {saving ? "Salvando…" : "Salvar registro"}
-              </button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        {goal ? (
+          <>
+            <ProgressBar value={quantity !== null && !Number.isNaN(quantity) ? quantity : 0} max={goal} />
+            <p className={styles.status} aria-live="polite" data-state={amountState} data-testid="log-status">
+              <LogStatusIcon state={amountState} />
+              {describe()}
+            </p>
+          </>
+        ) : null}
+
+        <div className={styles.row} role="group" aria-label="Resultado">
+          {CHOICES.map((choice) => (
+            <button
+              key={choice.status}
+              type="button"
+              className={styles.choice}
+              data-state={stateOf(choice.status)}
+              aria-pressed={status === choice.status}
+              onClick={() => choose(choice)}
+            >
+              <LogStatusIcon state={stateOf(choice.status)} />
+              {choice.label}
+            </button>
+          ))}
+        </div>
+
+        <div className={styles.field}>
+          <label htmlFor="log-observation">Observação (opcional)</label>
+          <textarea
+            id="log-observation"
+            rows={2}
+            maxLength={1000}
+            value={observation}
+            onChange={(event) => setObservation(event.target.value)}
+          />
+        </div>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className={dialogStyles.actions}>
+          <DialogClose className={blocks.stroked} disabled={saving}>
+            Cancelar
+          </DialogClose>
+          <button type="submit" className={blocks.button} disabled={!status || invalidQuantity || saving}>
+            {saving ? "Salvando…" : "Salvar registro"}
+          </button>
+        </div>
+      </form>
+    </AppDialog>
   );
 }

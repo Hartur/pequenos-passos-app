@@ -105,3 +105,9 @@
   background: var(--pp-partial-soft);
   color: var(--pp-partial-icon);
 }
+
+/* Ocupado ou indisponível: o botão continua focável e anunciado como desabilitado. */
+.card [aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}

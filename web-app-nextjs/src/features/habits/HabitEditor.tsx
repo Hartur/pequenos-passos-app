@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Habit, HabitWrite } from "@/client/api/habit-models";
-import buttons from "@/shared/button-styles/buttons.module.css";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { dateKey } from "@/shared/records/record-state";
 import {
   CATEGORY_CHOICES,
@@ -258,10 +258,10 @@ export function HabitEditor({ habit, saving, error, focusRequest, onSave, onCanc
         )}
 
         <div className={styles.actions}>
-          <button type="button" className={buttons.outlined} onClick={onCancel}>
+          <button type="button" className={blocks.stroked} onClick={onCancel}>
             Cancelar
           </button>
-          <button type="submit" className={buttons.filled} disabled={saving}>
+          <button type="submit" className={blocks.button} disabled={saving}>
             {saving ? "Salvando…" : "Salvar hábito"}
           </button>
         </div>

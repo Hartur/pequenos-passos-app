@@ -1,7 +1,7 @@
 import type { Habit, HabitWrite } from "@/client/api/habit-models";
 import { apiCode, isOffline, problemLimit } from "@/client/api/habits-api";
 import { formatNumber } from "@/shared/records/record-state";
-import { categoryKind } from "@/shared/status-icons/category";
+import { categoryKind } from "@/shared/category-icon/category-kind";
 
 export const WEEKDAYS = [
   { id: 1, short: "Seg", name: "Segunda-feira" },

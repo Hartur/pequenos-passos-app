@@ -8,11 +8,11 @@ import type { PlanInfo } from "@/client/api/models";
 import type { Habit, HabitWrite } from "@/client/api/habit-models";
 import { apiCode, archiveHabit, deleteHabit, listHabits, saveHabit, unarchiveHabit } from "@/client/api/habits-api";
 import { useApi } from "@/client/auth/AppProviders";
-import buttons from "@/shared/button-styles/buttons.module.css";
-import { ConfirmActionDialog } from "@/shared/confirm-action-dialog/ConfirmActionDialog";
-import { OfflineNotice } from "@/shared/reload/OfflineNotice";
-import { useReloadOnReturn } from "@/shared/reload/useReloadOnReturn";
-import { CategoryIcon } from "@/shared/status-icons/CategoryIcon";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
+import { ConfirmDialog } from "@/shared/dialog/ConfirmDialog";
+import { OfflineNotice } from "@/shared/online/OfflineNotice";
+import { useReloadTriggers } from "@/shared/reload-triggers";
+import { CategoryIcon } from "@/shared/category-icon/CategoryIcon";
 import { HabitEditor } from "./HabitEditor";
 import { activeDays, habitErrorMessage, limitMessage, scheduleOf, toHabitWrite, toggledDays, withGoal } from "./habit-form";
 import { HabitListCard } from "./HabitListCard";
@@ -176,7 +176,7 @@ export function HabitsPage() {
     load();
     return () => controllerRef.current?.abort();
   }, [load]);
-  useReloadOnReturn(load);
+  useReloadTriggers(load);
 
   function retry(): void {
     setLoadError("");
@@ -334,11 +334,11 @@ export function HabitsPage() {
         </div>
         <div className={styles.headingActions}>
           {(bulk || active.length > 0) && (
-            <button type="button" className={buttons.outlined} disabled={deleting} onClick={toggleBulk}>
+            <button type="button" className={blocks.stroked} disabled={deleting} onClick={toggleBulk}>
               {bulk ? "Cancelar seleção" : "Remover vários"}
             </button>
           )}
-          <button type="button" ref={createButton} className={buttons.filled} disabled={!loaded} onClick={() => openCreate()}>
+          <button type="button" ref={createButton} className={blocks.button} disabled={!loaded} onClick={() => openCreate()}>
             <span aria-hidden="true">＋&nbsp;</span>Novo hábito
           </button>
         </div>
@@ -361,7 +361,7 @@ export function HabitsPage() {
       {loadError && (
         <div className={styles.error} role="alert">
           <span>{loadError}</span>
-          <button type="button" className={buttons.outlined} onClick={retry}>
+          <button type="button" className={blocks.stroked} onClick={retry}>
             Tentar novamente
           </button>
         </div>
@@ -431,7 +431,7 @@ export function HabitsPage() {
               <div className={styles.bulkBar}>
                 <button
                   type="button"
-                  className={buttons.danger}
+                  className={`${blocks.button} ${blocks.danger}`}
                   disabled={deleting}
                   onClick={() => confirmRemoval(active.filter((habit) => selected.has(habit.id)))}
                 >
@@ -452,7 +452,7 @@ export function HabitsPage() {
                       </Link>
                       <button
                         type="button"
-                        className={buttons.outlined}
+                        className={blocks.stroked}
                         aria-label={`Reativar ${habit.name}`}
                         aria-disabled={busy.has(habit.id)}
                         onClick={() =>
@@ -476,12 +476,15 @@ export function HabitsPage() {
         )
       )}
 
-      <ConfirmActionDialog
-        open={!!confirming}
-        title={confirming ? (one ? `Excluir “${confirming[0].name}”?` : `Excluir ${confirming.length} hábitos?`) : ""}
-        message={`${one ? "O hábito e os registros dele" : "Os hábitos e os registros deles"} serão removidos. Não é possível desfazer.`}
-        confirm={one ? "Excluir hábito" : `Excluir ${confirming?.length ?? 0} hábitos`}
-        onCancel={() => setConfirming(null)}
+      <ConfirmDialog
+        data={
+          confirming && {
+            title: one ? `Excluir “${confirming[0].name}”?` : `Excluir ${confirming.length} hábitos?`,
+            message: `${one ? "O hábito e os registros dele" : "Os hábitos e os registros deles"} serão removidos. Não é possível desfazer.`,
+            confirm: one ? "Excluir hábito" : `Excluir ${confirming.length} hábitos`,
+          }
+        }
+        onClose={() => setConfirming(null)}
         onConfirm={() => {
           const list = confirming ?? [];
           setConfirming(null);

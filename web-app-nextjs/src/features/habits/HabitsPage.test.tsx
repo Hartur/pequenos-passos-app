@@ -170,7 +170,7 @@ describe("HabitsPage", () => {
     expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(2);
     fireEvent.click(button("Excluir 2 hábitos"));
 
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading").textContent).toBe("Excluir 2 hábitos?");
     expect(changes(requests)).toHaveLength(0);
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir 2 hábitos" }));
@@ -184,9 +184,9 @@ describe("HabitsPage", () => {
   it("does not remove when the confirmation is cancelled", async () => {
     const { requests } = await render({ habits: [habit("a")] });
     fireEvent.click(button("Remover Hábito a"));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(changes(requests)).toHaveLength(0);
   });
 

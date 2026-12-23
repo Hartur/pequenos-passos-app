@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Habit } from "@/client/api/habit-models";
-import buttons from "@/shared/button-styles/buttons.module.css";
-import { CategoryIcon } from "@/shared/status-icons/CategoryIcon";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
+import { CategoryIcon } from "@/shared/category-icon/CategoryIcon";
 import { MAX_GOAL, MIN_GOAL, WEEKDAYS, activeDays, daysLabel, goalLabel } from "./habit-form";
 import styles from "./HabitListCard.module.css";
 
@@ -126,13 +126,13 @@ export function HabitListCard(props: HabitListCardProps) {
       )}
 
       <div className={styles.actions}>
-        <button type="button" className={buttons.text} aria-label={`Editar detalhes de ${habit.name}`} onClick={props.onEdit}>
+        <button type="button" className={blocks.text} aria-label={`Editar detalhes de ${habit.name}`} onClick={props.onEdit}>
           Editar detalhes
         </button>
-        <button type="button" className={buttons.text} aria-label={`Arquivar ${habit.name}`} onClick={props.onArchive}>
+        <button type="button" className={blocks.text} aria-label={`Arquivar ${habit.name}`} onClick={props.onArchive}>
           Arquivar
         </button>
-        <button type="button" className={`${buttons.text} ${styles.delete}`} aria-label={`Remover ${habit.name}`} onClick={props.onRemove}>
+        <button type="button" className={`${blocks.text} ${blocks.danger}`} aria-label={`Remover ${habit.name}`} onClick={props.onRemove}>
           Remover
         </button>
       </div>

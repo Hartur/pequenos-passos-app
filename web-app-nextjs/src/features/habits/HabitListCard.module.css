@@ -183,6 +183,3 @@
   border-top: 1px solid var(--pp-border);
 }
 
-.delete {
-  color: var(--pp-danger);
-}

@@ -1,8 +1,8 @@
-import { CategoryIcon } from "@/shared/status-icons/CategoryIcon";
+import { CategoryIcon } from "@/shared/category-icon/CategoryIcon";
 import { LogStatusIcon } from "@/shared/status-icons/LogStatusIcon";
 import { ProgressBar } from "@/shared/status-icons/ProgressBar";
 import { stateOf } from "@/shared/records/record-state";
-import buttons from "@/shared/button-styles/buttons.module.css";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { habitMeta, logAmount, progressText } from "./habit-card-text";
 import styles from "./HabitCard.module.css";
 import type { TodayItem } from "./today-data";
@@ -47,7 +47,7 @@ export function HabitCard({ item, premium, busy, locked, onToggle, onDetail }: H
       <div className={styles.actions}>
         <button
           type="button"
-          className={buttons.outlined}
+          className={blocks.stroked}
           aria-disabled={detailDisabled}
           aria-label={`Detalhar ${habit.name}`}
           onClick={() => {

@@ -6,10 +6,10 @@ import { useAccountSummary } from "@/client/account/useAccountSummary";
 import type { Habit, HabitLog } from "@/client/api/habit-models";
 import { apiCode, deleteLog, saveLog } from "@/client/api/habits-api";
 import { useApi } from "@/client/auth/AppProviders";
-import buttons from "@/shared/button-styles/buttons.module.css";
+import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { addDays, capitalize, dateKey, parseDateKey, stateOf, weekOf } from "@/shared/records/record-state";
-import { OfflineNotice } from "@/shared/reload/OfflineNotice";
-import { useReloadOnReturn } from "@/shared/reload/useReloadOnReturn";
+import { OfflineNotice } from "@/shared/online/OfflineNotice";
+import { useReloadTriggers } from "@/shared/reload-triggers";
 import { LogStatusIcon } from "@/shared/status-icons/LogStatusIcon";
 import { HabitCard } from "./HabitCard";
 import { LogDialog, type LogValues } from "./LogDialog";
@@ -121,7 +121,7 @@ export function TodayPage() {
     load(selectedRef.current);
     return () => controllerRef.current?.abort();
   }, [load]);
-  useReloadOnReturn(reload);
+  useReloadTriggers(reload);
 
   function retry(): void {
     setLoadError("");
@@ -244,7 +244,7 @@ export function TodayPage() {
           <p>{longDate(today)}</p>
           <h1 title={account.name ?? ""}>{greetingFor(account.name)}</h1>
         </div>
-        <Link href="/habitos?novo=1" className={buttons.outlined}>
+        <Link href="/habitos?novo=1" className={blocks.stroked}>
           <span aria-hidden="true">＋&nbsp;</span>Novo hábito
         </Link>
       </header>
@@ -252,11 +252,11 @@ export function TodayPage() {
       <OfflineNotice message="Sem conexão. É preciso estar online para registrar." />
 
       <nav className={styles.weekNav} aria-label="Semana">
-        <button type="button" className={buttons.outlined} aria-label="Semana anterior" onClick={() => selectDay(addDays(selected, -7))}>
+        <button type="button" className={blocks.stroked} aria-label="Semana anterior" onClick={() => selectDay(addDays(selected, -7))}>
           <span aria-hidden="true">‹</span>
         </button>
         <p aria-live="polite">{weekLabel}</p>
-        <button type="button" className={buttons.outlined} aria-label="Próxima semana" onClick={() => selectDay(addDays(selected, 7))}>
+        <button type="button" className={blocks.stroked} aria-label="Próxima semana" onClick={() => selectDay(addDays(selected, 7))}>
           <span aria-hidden="true">›</span>
         </button>
       </nav>
@@ -282,7 +282,7 @@ export function TodayPage() {
       {loadError && (
         <div className={styles.error} role="alert">
           <span>{loadError}</span>
-          <button type="button" className={buttons.outlined} onClick={retry}>
+          <button type="button" className={blocks.stroked} onClick={retry}>
             Tentar novamente
           </button>
         </div>
@@ -328,7 +328,7 @@ export function TodayPage() {
               <>
                 <h2>Nenhum hábito neste dia</h2>
                 <p>Não há hábitos programados para este dia.</p>
-                <Link href="/habitos" className={buttons.outlined}>
+                <Link href="/habitos" className={blocks.stroked}>
                   Ver meus hábitos
                 </Link>
               </>
@@ -336,7 +336,7 @@ export function TodayPage() {
               <>
                 <h2>Comece com um hábito</h2>
                 <p>Você ainda não tem hábitos ativos.</p>
-                <Link href="/habitos?novo=1" className={buttons.filled}>
+                <Link href="/habitos?novo=1" className={blocks.button}>
                   Criar hábito
                 </Link>
               </>
