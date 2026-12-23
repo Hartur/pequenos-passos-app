@@ -91,8 +91,9 @@ As regras ficam em `domain/` e `server/services/`, nunca em route handlers nem e
 | F5a | concluída |
 | F2 | concluída |
 | F5b | concluída (partes 1 e 2) |
-| F3 | em andamento |
-| F4, F6 | pendente |
+| F3 | concluída |
+| F4 | em andamento |
+| F6 | pendente (após o deploy) |
 
 | Fase | Entrega | Depende de | Paralela a |
 |---|---|---|---|
