@@ -88,7 +88,8 @@ As regras ficam em `domain/` e `server/services/`, nunca em route handlers nem e
 | F0 | concluída (mesclada em `main`) |
 | F7 | concluída: [migracao-infraestrutura.md](migracao-infraestrutura.md) |
 | F1 | concluída |
-| F2, F5a | em andamento |
+| F5a | concluída |
+| F2 | em andamento |
 | F3, F4, F5b, F6 | pendente |
 
 | Fase | Entrega | Depende de | Paralela a |
@@ -141,3 +142,4 @@ Resultado: `web-app-nextjs/docs/migracao-infraestrutura.md`, com o passo a passo
 - Documentação OpenAPI. O Spring gera a dele com o springdoc; no Next.js, proponho deixar a do Spring como referência e não gerar outra por enquanto.
 - O aviso dos termos de uso sobre a fase de testes continua valendo no deploy gratuito.
 - No deploy aberto, qualquer pessoa obtém o premium simulado sem pagar. Abrir o deploy ao público é uma decisão consciente, conforme o [roadmap](../../docs/roadmap.md#pagamento-simulado).
+- A seção 8 dos termos de uso cita a AWS e servidores nos EUA. Com Vercel e Supabase, o texto e a `TERMS_VERSION` (API, web e Android) precisam mudar antes da virada de infraestrutura.
