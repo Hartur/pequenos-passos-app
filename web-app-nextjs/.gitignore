@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# drizzle-kit pull output (only schema.ts/relations.ts are copied to src/server/db)
+/drizzle-pull/
