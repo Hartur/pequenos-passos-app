@@ -8,16 +8,19 @@ import { apiRoute, describeErrorForLog, type ApiContext } from "@/server/http/ro
 import type { EpochMicros } from "@/server/time/micro-instant";
 import { isAuthorizedCronRequest } from "./cron-auth";
 
-/** One step of a cron route; returns how many items it changed. */
+/** Counts reported by a task, such as `{ removed: 2 }`: technical numbers only, never personal data. */
+export type CronCounts = Record<string, number>;
+
+/** One step of a cron route. */
 export interface CronTask {
   name: string;
-  run(db: Database, now: EpochMicros): Promise<number>;
+  run(db: Database, now: EpochMicros): Promise<CronCounts>;
 }
 
 export interface CronTaskResult {
   name: string;
   ok: boolean;
-  count: number;
+  counts: CronCounts;
 }
 
 function requireCronSecret({ request }: ApiContext<unknown>): Promise<void> {
@@ -27,15 +30,15 @@ function requireCronSecret({ request }: ApiContext<unknown>): Promise<void> {
   return Promise.resolve();
 }
 
-/** Runs the tasks in order; a failing task is logged without its message and the next ones still run. */
+/** Runs the tasks in order; a failing task is logged (database errors without SQL or parameters) and the next ones still run. */
 export async function runCronTasks(tasks: readonly CronTask[], db: Database, now: EpochMicros): Promise<CronTaskResult[]> {
   const results: CronTaskResult[] = [];
   for (const task of tasks) {
     try {
-      results.push({ name: task.name, ok: true, count: await task.run(db, now) });
+      results.push({ name: task.name, ok: true, counts: await task.run(db, now) });
     } catch (error) {
       console.error(`Falha na tarefa agendada ${task.name}: ${describeErrorForLog(error)}`);
-      results.push({ name: task.name, ok: false, count: 0 });
+      results.push({ name: task.name, ok: false, counts: {} });
     }
   }
   return results;

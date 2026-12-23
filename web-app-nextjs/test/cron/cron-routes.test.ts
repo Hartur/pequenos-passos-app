@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import * as subscriptionsCron from "@/app/api/cron/subscriptions/route";
 import * as maintenanceCron from "@/app/api/cron/maintenance/route";
@@ -42,7 +43,7 @@ describe("cron routes", () => {
     const response = await call(subscriptionsCron.GET, "GET", "/api/cron/subscriptions", authorized);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ tasks: [{ name: "subscriptions", ok: true, count: 1 }] });
+    expect(await response.json()).toEqual({ tasks: [{ name: "subscriptions", ok: true, counts: { processed: 1 } }] });
     expect(await accountRow(harness.database, account.id)).toEqual({ plan: "FREE", pending: false });
   });
 
@@ -58,14 +59,19 @@ describe("cron routes", () => {
     await harness.database.client`
       INSERT INTO app.sync_tombstone (account_id, entity_type, entity_id, reason, version, change_seq, created_at)
       VALUES (${account.id}, 'HABIT', ${hidden}, 'HIDDEN', 2, ${seq}, now() - interval '91 days')`;
+    await harness.database.client`
+      INSERT INTO app.data_export_request (id, account_id, status, created_at, expires_at)
+      VALUES (${randomUUID()}, ${account.id}, 'FAILED', now() - interval '8 days', now() - interval '1 day')`;
 
     const response = await call(maintenanceCron.GET, "GET", "/api/cron/maintenance", authorized);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       tasks: [
-        { name: "hiddenHabitRemoval", ok: true, count: 1 },
-        { name: "syncTombstoneCleanup", ok: true, count: 1 },
+        { name: "hiddenHabitRemoval", ok: true, counts: { removed: 1 } },
+        { name: "syncTombstoneCleanup", ok: true, counts: { purged: 1 } },
+        { name: "dataExportRecovery", ok: true, counts: { regenerated: 0, failed: 0 } },
+        { name: "dataExportCleanup", ok: true, counts: { deleted: 1 } },
       ],
     });
     expect(await habitRow(harness.database, hidden)).toBeUndefined();
