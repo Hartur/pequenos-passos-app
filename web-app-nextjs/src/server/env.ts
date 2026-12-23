@@ -96,6 +96,11 @@ const springDuration = (defaultValue: string) =>
 /** Default of WEB_BASE_URL outside Vercel: the local `next dev` server. */
 const LOCAL_WEB_BASE_URL = "http://localhost:3000";
 
+/** Vercel deployments; `development` is `vercel dev` or `vercel env pull` on a local machine. */
+function isDeployedVercelEnv(value: string | undefined): boolean {
+  return value === "production" || value === "preview";
+}
+
 /** SMTP over implicit TLS (SMTPS): the connection is encrypted from the start. */
 export const SMTPS_PORT = 465;
 
@@ -132,10 +137,13 @@ const serverEnvSchema = z.object({
   // Credentials never travel in plain text: STARTTLS required, or implicit TLS on port 465.
   path: ["MAIL_SMTP_STARTTLS"],
   message: "deve ser true quando MAIL_SMTP_AUTH=true, salvo na porta 465 (TLS implícito)",
-}).refine((env) => env.VERCEL_ENV === undefined || env.WEB_BASE_URL?.startsWith("https://"), {
-  // On Vercel, e-mail links must point to the public domain, never to the local default.
+}).refine((env) => env.VERCEL_ENV === undefined || env.WEB_BASE_URL !== undefined, {
+  // On Vercel, e-mail links must point to the deployed domain, never to the local default.
   path: ["WEB_BASE_URL"],
-  message: "é obrigatória na Vercel (VERCEL_ENV definida) e deve usar https://",
+  message: "é obrigatória na Vercel (VERCEL_ENV definida)",
+}).refine((env) => !isDeployedVercelEnv(env.VERCEL_ENV) || env.WEB_BASE_URL === undefined || env.WEB_BASE_URL.startsWith("https://"), {
+  path: ["WEB_BASE_URL"],
+  message: "deve usar https:// nos deploys da Vercel (production e preview)",
 }).transform((env) => ({ ...env, WEB_BASE_URL: env.WEB_BASE_URL ?? LOCAL_WEB_BASE_URL }));
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

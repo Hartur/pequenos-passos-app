@@ -123,6 +123,11 @@ describe("parseServerEnv", () => {
       );
     }
     expect(parseServerEnv(required).WEB_BASE_URL).toBe("http://localhost:3000");
+    // `vercel dev` and `vercel env pull` set VERCEL_ENV=development on a local machine.
+    expect(captureError(() => parseServerEnv({ ...required, VERCEL_ENV: "development" })).variables).toEqual(["WEB_BASE_URL"]);
+    expect(parseServerEnv({ ...required, VERCEL_ENV: "development", WEB_BASE_URL: "http://localhost:3000" }).WEB_BASE_URL).toBe(
+      "http://localhost:3000",
+    );
   });
 
   it("parses the mail settings and rejects line breaks in the sender", () => {
