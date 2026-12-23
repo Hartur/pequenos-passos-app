@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Subscription } from "@/client/api/models";
+import { Hideable, leaveAndReturn } from "@/client/testing/activity";
 import { jsonResponse, renderWithApi, type RecordedRequest } from "@/client/testing/fake-api";
 import { navigation } from "@/client/testing/navigation-mock";
 import { ActiveHabitPage } from "./ActiveHabitPage";
@@ -90,6 +91,35 @@ describe("SubscriptionPage", () => {
     expect(text()).toContain("voltaram como arquivados");
     expect(screen.getByRole("status").textContent).toBe("Premium ativado. Nenhuma cobrança foi feita.");
     expect(changed).toHaveBeenCalled();
+  });
+
+  it("does not show the old confirmation again after leaving the screen and coming back (E1)", async () => {
+    const api = server(
+      { plan: "FREE", subscription: { ...free, status: "EXPIRED", hiddenHabitCount: 2, removalAt: "2027-03-10T12:00:00Z" } },
+      {
+        "/api/v1/me/subscription": () => {
+          api.state.plan = "PREMIUM";
+          api.state.subscription = active;
+          return jsonResponse(200, active);
+        },
+      },
+    );
+    renderWithApi(
+      <Hideable>
+        <SubscriptionPage />
+      </Hideable>,
+      api.respond,
+    );
+    await screen.findByText("Você está no plano gratuito.");
+    await click("Assinar Premium");
+    await click("Confirmar assinatura", screen.getByRole("dialog"));
+    await screen.findByText("Você está no plano Premium.");
+
+    leaveAndReturn();
+
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(text()).not.toContain("voltaram como arquivados");
+    expect(text()).toContain("Você está no plano Premium.");
   });
 
   it("sends the person back to the app when the choice was pending", async () => {

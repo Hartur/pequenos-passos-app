@@ -8,6 +8,7 @@ import { useApi } from "@/client/auth/AppProviders";
 import blocks from "@/shared/account-blocks/AccountBlocks.module.css";
 import { formatLongDate } from "@/shared/dates/pt-br-dates";
 import { useReloadTriggers } from "@/shared/reload-triggers";
+import { useResetOnHide } from "@/shared/reset-on-hide";
 import { UserAvatar } from "@/shared/user-avatar/UserAvatar";
 import { profileError } from "./account-errors";
 import { DataExport } from "./DataExport";
@@ -72,6 +73,8 @@ export function MorePage() {
     };
   }, [api, reload]);
   useReloadTriggers(reload);
+  // A tela fica guardada oculta ao sair dela; a confirmação de um salvamento anterior não deve reaparecer.
+  useResetOnHide(() => setStatus(""));
 
   useEffect(() => {
     if (window.location.hash === "#meus-dados") dataHeading.current?.focus();
