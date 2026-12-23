@@ -1,3 +1,4 @@
+import "server-only";
 import { zipSync } from "fflate";
 import { toInstantJson } from "@/server/http/instant";
 
