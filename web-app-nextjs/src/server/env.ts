@@ -13,9 +13,53 @@ const postgresUrl = z
     }
   }, "deve ser uma URL postgres:// ou postgresql://");
 
+const STANDARD_BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}(?:==)?|[A-Za-z0-9+/]{3}=?)?$/;
+
+/**
+ * Same rule as Spring's AccessTokenService: standard Base64 decoding to at
+ * least 256 bits, so one secret signs tokens both APIs accept.
+ */
+const jwtSecret = z
+  .string()
+  .refine((value) => STANDARD_BASE64.test(value), "deve ser uma chave Base64 válida")
+  .refine((value) => Buffer.from(value, "base64").length >= 32, "deve conter pelo menos 256 bits");
+
+const booleanFlag = (defaultValue: boolean) =>
+  z
+    .enum(["true", "false"], { message: "deve ser true ou false" })
+    .default(defaultValue ? "true" : "false")
+    .transform((value) => value === "true");
+
+/** Base for e-mail links: an http(s) origin with an optional path, without query or fragment. */
+const webBaseUrl = z
+  .string()
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return (url.protocol === "https:" || url.protocol === "http:") && url.search === "" && url.hash === "" && url.username === "" && url.password === "";
+    } catch {
+      return false;
+    }
+  }, "deve ser uma URL http(s) sem query, fragmento ou credenciais")
+  .transform((value) => value.replace(/\/+$/, ""));
+
+/** Rejects line breaks, so the value can never inject mail headers. */
+const singleLine = z.string().refine((value) => !/[\r\n]/.test(value), "não pode conter quebras de linha");
+
 const serverEnvSchema = z.object({
   DATABASE_URL: postgresUrl,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
+  SECURITY_JWT_SECRET: jwtSecret,
+  /** `false` only for local HTTP without a secure context; production always uses `true`. */
+  SECURE_COOKIES: booleanFlag(true),
+  WEB_BASE_URL: webBaseUrl.default("http://localhost:3000"),
+  MAIL_HOST: singleLine.default("localhost"),
+  MAIL_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  MAIL_USERNAME: singleLine.optional(),
+  MAIL_PASSWORD: z.string().optional(),
+  MAIL_SMTP_AUTH: booleanFlag(false),
+  MAIL_SMTP_STARTTLS: booleanFlag(false),
+  MAIL_FROM: singleLine.default("no-reply@pequenos-passos.app"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

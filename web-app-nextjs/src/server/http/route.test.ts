@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { z } from "zod";
 import { ApiError } from "./api-error";
 import { MAX_BODY_BYTES } from "./request-body";
@@ -73,6 +74,33 @@ describe("apiRoute", () => {
     expect(logged).not.toContain("secret@example.com");
   });
 
+  it("never logs the SQL parameters of a Drizzle-wrapped database error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const driverError = Object.assign(new Error("duplicate key value violates unique constraint"), {
+      name: "PostgresError",
+      code: "23505",
+      severity: "ERROR",
+    });
+    const wrapped = new DrizzleQueryError(
+      'insert into "app"."user_account" ("email", "password_hash") values ($1, $2)',
+      ["ana@example.com", "$2a$12$hash"],
+      driverError,
+    );
+    const handler = apiRoute(async () => {
+      throw wrapped;
+    });
+
+    const response = await handler(post(null), routeContext);
+
+    expect(response.status).toBe(500);
+    const logged = log.mock.calls.flat().join(" ");
+    expect(logged).toContain("SQLSTATE 23505");
+    expect(logged).toContain("DrizzleQueryError <- PostgresError");
+    expect(logged).not.toContain("ana@example.com");
+    expect(logged).not.toContain("$2a$12$hash");
+    expect(logged).not.toContain("user_account");
+  });
+
   it("maps schema failures to VALIDATION_FAILED with field names only", async () => {
     const response = await echo(post(JSON.stringify({ name: "" })), routeContext);
 
@@ -135,5 +163,34 @@ describe("apiRoute", () => {
     const response = await echo(post(body), routeContext);
 
     expect(response.status).toBe(200);
+  });
+
+  it("answers HTTP_400 for JSON that cannot be bound and VALIDATION_FAILED for broken rules", async () => {
+    const typed = apiRoute(async ({ readJson }) =>
+      Response.json(await readJson(z.object({ name: z.string().min(1), kind: z.enum(["A", "B"]).nullish() }))),
+    );
+    for (const body of ['{"name":{}}', '{"name":["x"]}', '{"name":"x","kind":"C"}', "[]", '"text"', "null"]) {
+      const response = await typed(post(body), routeContext);
+      expect(await response.json(), body).toMatchObject({ code: "HTTP_400" });
+    }
+    for (const body of ["{}", '{"name":null}', '{"name":""}']) {
+      const response = await typed(post(body), routeContext);
+      expect(await response.json(), body).toMatchObject({ code: "VALIDATION_FAILED", fields: ["name"] });
+    }
+    const ok = await typed(post('{"name":"x","kind":null,"unknown":1}'), routeContext);
+    expect(await ok.json()).toEqual({ name: "x", kind: null });
+  });
+
+  it("reads an optional body as null when it is missing or empty", async () => {
+    const optional = apiRoute(async ({ readOptionalJson }) =>
+      Response.json({ body: await readOptionalJson(z.object({ token: z.string().max(3).nullish() })) }),
+    );
+
+    expect(await (await optional(post(null, {}), routeContext)).json()).toEqual({ body: null });
+    expect(await (await optional(post("", { "content-type": "application/json" }), routeContext)).json()).toEqual({ body: null });
+    expect(await (await optional(post("null"), routeContext)).json()).toEqual({ body: null });
+    expect(await (await optional(post('{"token":"abc"}'), routeContext)).json()).toEqual({ body: { token: "abc" } });
+    expect((await optional(post('{"token":"abcd"}'), routeContext)).status).toBe(400);
+    expect((await optional(post('{"token":"a"}', { "content-type": "text/plain" }), routeContext)).status).toBe(415);
   });
 });
