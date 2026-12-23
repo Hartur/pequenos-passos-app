@@ -215,3 +215,23 @@ describe("ActiveHabitPage", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/hoje"));
   });
 });
+
+describe("ConfirmDialog focus", () => {
+  it("returns the focus to the button that opened it", async () => {
+    navigation.reset("/assinatura");
+    renderWithApi(<SubscriptionPage />, (request) => {
+      if (request.url === "/api/v1/me/plan") return jsonResponse(200, { plan: "FREE", limits: { activeHabits: 1, dailyLogsPerHabit: 1 }, usage: { activeHabits: 0, dailyLogs: 0 } });
+      if (request.url === "/api/v1/me/active-habit") return jsonResponse(200, { pending: false, candidates: [] });
+      return jsonResponse(200, { status: "", paymentSimulated: true, hiddenHabitCount: 0 });
+    });
+    const open = await screen.findByRole("button", { name: "Assinar Premium" });
+    open.focus();
+    await click("Assinar Premium");
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(open);
+  });
+});
